@@ -1,6 +1,6 @@
 # 0007 — One SSRF-safe, DNS-pinned HTTP client for all outbound requests
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0089](0089-outbound-fetches-use-one-connection-per-request.md) (the pinned connection is one Mint connection per request, never a per-host Finch pool)
 - **Date:** Recorded retroactively 2026-08-09
 
 ## Context

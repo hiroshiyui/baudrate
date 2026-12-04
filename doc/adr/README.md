@@ -26,7 +26,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0004](0004-federation-gate-for-non-public-boards.md) | A single federation gate for every inbound interaction | Accepted, except exception 2, superseded by [0083](0083-the-inbound-gate-is-the-outbound-gate.md); the outbound half is [0043](0043-the-outbound-federation-gate-and-withdrawals.md) |
 | [0005](0005-rust-nifs-for-untrusted-parsing.md) | Rust NIFs (Rustler) for sanitizing and parsing untrusted input | Accepted; the NIF table is a 2026-08-09 snapshot and is now incomplete; amended by [0087](0087-the-feed-parser-nif-is-built-on-feed-rs.md) |
 | [0006](0006-media-proxy-no-third-party-subresources.md) | No third-party subresources: proxy all remote media | Accepted; click-to-load embeds refined by [0045](0045-the-video-player-loads-on-a-click.md) |
-| [0007](0007-single-ssrf-safe-http-client.md) | One SSRF-safe, DNS-pinned HTTP client for all outbound requests | Accepted |
+| [0007](0007-single-ssrf-safe-http-client.md) | One SSRF-safe, DNS-pinned HTTP client for all outbound requests | Accepted; amended by [0089](0089-outbound-fetches-use-one-connection-per-request.md) |
 | [0008](0008-server-side-dual-token-sessions.md) | Server-side sessions with dual rotating tokens | Accepted; amended by [0086](0086-a-session-ends-ninety-days-after-sign-in.md) |
 | [0009](0009-mandatory-2fa-and-admin-sudo-mode.md) | Mandatory 2FA for privileged roles, plus admin sudo mode | Accepted |
 | [0010](0010-encrypt-secrets-at-rest.md) | Encrypt TOTP secrets and federation private keys at rest | Accepted; amended by [0038](0038-encryption-keys-are-separate-and-rotatable.md); `send_accept`/`send_reject` queued by [0034](0034-federation-work-is-committed-before-it-is-acknowledged.md) |
@@ -49,7 +49,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0027](0027-ci-runs-in-a-pinned-attested-image.md) | CI runs in a digest-pinned, attested image built from verified inputs | Accepted; amended by [0036](0036-production-runs-releases-built-and-attested-in-ci.md) |
 | [0028](0028-backups-are-complete-folders-with-count-based-retention.md) | Backups are complete folders with count-based retention, pulled off-host | Accepted; amended by [0038](0038-encryption-keys-are-separate-and-rotatable.md) |
 | [0029](0029-sanctions-are-rows-with-an-explicit-end.md) | Sanctions are rows with an explicit end, enforced by one gate | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
-| [0030](0030-domain-blocks-are-rows-and-hiding-is-reversible.md) | Domain blocks are rows, and blocking hides content instead of deleting it | Accepted |
+| [0030](0030-domain-blocks-are-rows-and-hiding-is-reversible.md) | Domain blocks are rows, and blocking hides content instead of deleting it | Accepted; amended by [0088](0088-a-domain-block-covers-its-subdomains.md) |
 | [0031](0031-terms-acceptance-is-recorded-and-versioned.md) | Terms acceptance is recorded and versioned, and the pause runs through the interaction gate | Accepted |
 | [0032](0032-rules-are-records-and-retired-not-deleted.md) | Site rules are records, retired rather than deleted, and a report may cite one | Accepted |
 | [0033](0033-baudrate-runs-on-one-node.md) | Baudrate runs on one node | Accepted; `FeedWorker` renamed by [0041](0041-rss-and-atom-are-syndication.md) |
@@ -107,6 +107,8 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0085](0085-a-members-comment-is-forwarded-by-others-only-from-a-thread-that-federates.md) | A member's comment is forwarded by others only from a thread that federates | Accepted |
 | [0086](0086-a-session-ends-ninety-days-after-sign-in.md) | A session ends ninety days after sign-in | Accepted |
 | [0087](0087-the-feed-parser-nif-is-built-on-feed-rs.md) | The feed parser NIF is built on feed-rs | Accepted |
+| [0088](0088-a-domain-block-covers-its-subdomains.md) | A domain block covers its subdomains | Accepted |
+| [0089](0089-outbound-fetches-use-one-connection-per-request.md) | Outbound fetches use one connection per request, never a per-host pool | Accepted |
 
 ## Writing a new ADR
 

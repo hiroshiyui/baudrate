@@ -3287,6 +3287,7 @@ msgstr "您還沒有產生任何邀請碼。"
 #: lib/baudrate_web/helpers.ex
 #: lib/baudrate_web/live/article_live.ex
 #: lib/baudrate_web/live/safety_actions.ex
+#: lib/baudrate_web/live/timeline_live.ex
 #: lib/baudrate_web/live/user_profile_live.ex
 #, elixir-autogen, elixir-format
 msgid "Too many actions. Please try again later."

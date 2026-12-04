@@ -1,6 +1,6 @@
 # 0030 — Domain blocks are rows, and blocking hides content instead of deleting it
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0088](0088-a-domain-block-covers-its-subdomains.md) (a block covers its subdomains)
 - **Date:** 2026-09-16
 - **Deciders:** Baudrate maintainers
 - **Related:** extends [0026](0026-blocks-stop-interaction-locally.md) (a member's

@@ -145,7 +145,9 @@ that kind goes in it.
   (`remote_follow_test.exs`).
 - Only `Federation.HTTPClient` fetches: SSRF-safe, DNS-pinned, HTTPS on 443 only, bodies
   capped while streaming; non-AP POSTs use `post_raw/3`. `HTTPClient.private_ip?/1` is the single
-  deny-list (every IPv4-in-IPv6 form decoded; Teredo refused).
+  deny-list (every IPv4-in-IPv6 form decoded; Teredo refused). It pins through
+  `PinnedAdapter`, one Mint connection per request; never per-host `connect_options`, for
+  which Req leaks a Finch pool and its atoms per host (ADR 0089).
 
 ### Visibility and domain blocks
 - Non-public remote rows (`followers_only`/`direct`) stay off public surfaces: every
@@ -159,7 +161,8 @@ that kind goes in it.
   `blocked_domain_hiding_test.exs`); a suspended remote actor is the same predicate.
   Blocks are `domain_blocks` rows written only through `Federation.DomainBlocks`;
   resolvers refuse blocked domains and callers pass `refuse_blocked: true`.
-  `remote_actors.domain` is stored downcased.
+  `remote_actors.domain` is stored downcased. A block covers its subdomains in the gate,
+  the hiding query and follow severing; an allowlist entry stays exact (ADR 0088).
 - `timeline_items` are global; every client-supplied id goes through
   `Federation.timeline_item_accessible?/2` (source actor = booster for `Announce`).
 - User-page and timeline listings are viewer-gated (`viewer:` option).
@@ -213,14 +216,17 @@ that kind goes in it.
   (ADR 0032).
 - Forwarding checks the source board's view gate and refuses soft-deleted sources, in
   the context (clients supply the id). Another member's local comment forwards only from
-  a thread that federates, and only while its author may act (ADR 0085).
+  a thread that federates, and only while its author may act (ADR 0085). A local comment
+  materializes once (`articles.forwarded_from_comment_id`); every forward handler is
+  rate-limited (`ArticleHelpers.check_forward_rate_limit/1`).
 - A locked or soft-deleted article refuses inbound replies.
 - Only the author edits a comment; edits keep a revision (ADR 0060). Image descriptions
   save against the upload row, never as form fields (ADR 0061).
 - A notice shows its actor only for `Notification.actor_named_types/0`; moderation notices
   name no moderator, and always-delivered types ignore blocks and mutes (ADR 0076).
 - Poll votes are anonymous (ADR 0048, `poll_anonymity_test.exs`); inbound votes go
-  through `handle_poll_vote_for_article/3`.
+  through `handle_poll_vote_for_article/3`, refused on a remote poll (its owner's
+  `Update(Question)` alone sets the counts).
 - DM authorization is enforced in `Messaging.create_message/3`. DMs make no
   notification row, push with an empty body, and their images are private files served
   only by `/messages/images/:id`, never federated (ADR 0071, `dm_privacy_test.exs`).
@@ -261,7 +267,8 @@ that kind goes in it.
   `LOG_FORMAT=json` must never raise.
 - Rate limiting: Hammer 7 through the `BaudrateWeb.RateLimiter` behaviour; never call
   `Hammer.*` directly (ADR 0012, fails open). Every IP-keyed bucket uses
-  `RateLimits.ip_bucket/1` (IPv6 keyed by /64).
+  `RateLimits.ip_bucket/1` (IPv6 keyed by /64). Chain buckets narrowest first: a refused
+  hit still counts, so a shared bucket checked first is spent by requests a per-IP one refuses.
 - Caches: settings (`SettingsCache`), boards (`BoardCache`) and domain blocks refresh via
   their context writes; a direct DB write must refresh manually.
 - Secrets at rest: `Crypto.Keyring` (`:auth`, `:signing`) through `TotpVault`,
