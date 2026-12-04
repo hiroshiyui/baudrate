@@ -2551,6 +2551,16 @@ defmodule Baudrate.Federation.InboxHandler do
           is_nil(option) ->
             :not_a_vote
 
+          # A vote goes to the poll's owner. Another server's poll takes its
+          # counts from its owner's `Update(Question)` alone: a third host's
+          # vote stored here made `recalc_poll_counts/1` replace the owner's
+          # tally with a count of our rows (a host-B signer rewriting host A's
+          # object, ADR 0046).
+          not is_nil(article.remote_actor_id) ->
+            Logger.info("federation.activity: type=Create(Note/PollVote) rejected remote_poll")
+
+            :ok
+
           # Same federation gate as Like / Announce / reply: a poll on an
           # article that does not participate in federation must not accept
           # remote votes.

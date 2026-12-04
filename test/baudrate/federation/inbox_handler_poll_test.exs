@@ -450,6 +450,54 @@ defmodule Baudrate.Federation.InboxHandlerPollTest do
       y_opt = Enum.find(poll.options, &(&1.text == "Y"))
       assert x_opt.votes_count == 10
       assert y_opt.votes_count == 7
+
+      # A third host cannot vote on the owner's poll here: its counts come from
+      # the owner's Update(Question) alone, and a stored third-party vote made
+      # the recount replace 10/7 with 1/0.
+      third = create_remote_actor_on("third.example")
+
+      vote = %{
+        "type" => "Create",
+        "id" => "#{third.ap_id}/votes/#{System.unique_integer([:positive])}",
+        "actor" => third.ap_id,
+        "object" => %{
+          "type" => "Note",
+          "id" => "#{third.ap_id}/notes/#{System.unique_integer([:positive])}",
+          "name" => "X",
+          "inReplyTo" => ap_id,
+          "attributedTo" => third.ap_id,
+          "to" => [remote_actor.ap_id]
+        }
+      }
+
+      assert :ok = InboxHandler.handle(vote, third, :shared)
+
+      poll = Content.get_poll_for_article(article.id)
+      assert poll.voters_count == 17
+      assert Enum.find(poll.options, &(&1.text == "X")).votes_count == 10
+      assert Enum.find(poll.options, &(&1.text == "Y")).votes_count == 7
+      refute Content.remote_actor_voted?(poll.id, third.id)
+      # Dropped as a vote, not handled as a comment on the poll.
+      assert Repo.aggregate(
+               from(c in Baudrate.Content.Comment, where: c.article_id == ^article.id),
+               :count
+             ) == 0
     end
+  end
+
+  defp create_remote_actor_on(domain) do
+    unique = System.unique_integer([:positive])
+
+    %RemoteActor{}
+    |> RemoteActor.changeset(%{
+      ap_id: "https://#{domain}/users/actor_#{unique}",
+      username: "actor_#{unique}",
+      domain: domain,
+      inbox: "https://#{domain}/users/actor_#{unique}/inbox",
+      public_key_pem:
+        "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END PUBLIC KEY-----",
+      fetched_at: DateTime.utc_now() |> DateTime.truncate(:second)
+    })
+    |> Repo.insert!()
   end
 end
