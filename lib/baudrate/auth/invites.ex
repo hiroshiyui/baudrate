@@ -174,7 +174,10 @@ defmodule Baudrate.Auth.Invites do
   end
 
   defp do_generate_invite_code(%User{} = user, opts) do
-    code = :crypto.strong_rand_bytes(4) |> Base.encode16(case: :lower)
+    # 128 bits. The 32-bit codes this replaced were a search space a patient
+    # attacker could walk through the registration form; the codes already
+    # issued still validate (lookup is by exact string).
+    code = :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
     max_uses = Keyword.get(opts, :max_uses, 1)
 
     expires_in_days =

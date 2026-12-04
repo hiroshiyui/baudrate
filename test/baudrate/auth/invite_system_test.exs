@@ -14,7 +14,9 @@ defmodule Baudrate.Auth.InviteSystemTest do
     test "generates a code", %{admin: admin} do
       assert {:ok, invite} = Auth.generate_invite_code(admin)
       assert is_binary(invite.code)
-      assert String.length(invite.code) == 8
+      # 128 bits, URL-safe: 22 base64url characters.
+      assert invite.code =~ ~r/\A[A-Za-z0-9_-]{22}\z/
+      assert invite.code != elem(Auth.generate_invite_code(admin), 1).code
       assert invite.max_uses == 1
       assert invite.use_count == 0
       assert invite.revoked == false
