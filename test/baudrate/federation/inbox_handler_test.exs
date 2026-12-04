@@ -1615,6 +1615,49 @@ defmodule Baudrate.Federation.InboxHandlerTest do
       assert article.body == "Updated body"
     end
 
+    test "a soft-deleted remote article is not rewritten by an Update" do
+      board = create_board()
+      remote_actor = create_remote_actor()
+      board_uri = Federation.actor_uri(:board, board.slug)
+      ap_id = "https://remote.example/articles/withdrawn-#{System.unique_integer([:positive])}"
+
+      create_activity = %{
+        "id" => "https://remote.example/activities/create-#{System.unique_integer([:positive])}",
+        "type" => "Create",
+        "actor" => remote_actor.ap_id,
+        "object" => %{
+          "id" => ap_id,
+          "type" => "Article",
+          "name" => "Original Title",
+          "content" => "Original body",
+          "attributedTo" => remote_actor.ap_id,
+          "audience" => [board_uri]
+        }
+      }
+
+      assert :ok = InboxHandler.handle(create_activity, remote_actor, :shared)
+      {:ok, _} = Content.soft_delete_article(Content.get_article_by_ap_id(ap_id), remote: true)
+
+      update_activity = %{
+        "id" => "https://remote.example/activities/update-#{System.unique_integer([:positive])}",
+        "type" => "Update",
+        "actor" => remote_actor.ap_id,
+        "object" => %{
+          "id" => ap_id,
+          "type" => "Article",
+          "name" => "Brought back",
+          "content" => "Brought back",
+          "attributedTo" => remote_actor.ap_id
+        }
+      }
+
+      assert :ok = InboxHandler.handle(update_activity, remote_actor, :shared)
+
+      article = Content.get_article_by_ap_id(ap_id)
+      assert article.title == "Original Title"
+      assert article.body == "Original body"
+    end
+
     test "updates a remote comment" do
       user = setup_user_with_role("user")
       board = create_board()

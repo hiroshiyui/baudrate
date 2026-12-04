@@ -851,6 +851,11 @@ defmodule Baudrate.Federation.InboxHandler do
     with {:ok, ap_id} <- Validator.validate_object_id(object),
          :ok <- Validator.validate_object_origin(object, remote_actor) do
       case Content.get_article_by_ap_id(ap_id) do
+        # Like a deleted comment: an article a moderator or its author
+        # withdrew is not rewritten, or the revision would carry the text back.
+        %{remote_actor_id: actor_id, deleted_at: %DateTime{}} when actor_id == remote_actor.id ->
+          :ok
+
         %{remote_actor_id: actor_id} = article when actor_id == remote_actor.id ->
           with {:ok, body, _body_html} <- sanitize_content(object) do
             attrs =

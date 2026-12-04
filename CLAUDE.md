@@ -222,7 +222,8 @@ that kind goes in it.
   a thread that federates, and only while its author may act (ADR 0085). A local comment
   materializes once (`articles.forwarded_from_comment_id`); every forward handler is
   rate-limited (`ArticleHelpers.check_forward_rate_limit/1`).
-- A locked or soft-deleted article refuses inbound replies.
+- A locked or soft-deleted article refuses inbound replies; a soft-deleted article or
+  comment ignores an inbound `Update`.
 - Only the author edits a comment; edits keep a revision (ADR 0060). Image descriptions
   save against the upload row, never as form fields (ADR 0061).
 - A notice shows its actor only for `Notification.actor_named_types/0`; moderation notices
