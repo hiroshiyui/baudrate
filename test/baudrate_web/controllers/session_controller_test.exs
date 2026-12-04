@@ -16,7 +16,7 @@ defmodule BaudrateWeb.SessionControllerTest do
   describe "POST /auth/session" do
     test "redirects to / for user role (no TOTP needed)", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
       conn = post(conn, "/auth/session", %{"token" => token})
       assert redirected_to(conn) == "/"
       assert get_session(conn, :session_token) != nil
@@ -30,7 +30,7 @@ defmodule BaudrateWeb.SessionControllerTest do
 
     test "redirects to /totp/setup for admin without TOTP", %{conn: conn} do
       user = setup_user("admin")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
       conn = post(conn, "/auth/session", %{"token" => token})
       assert redirected_to(conn) == "/totp/setup"
       assert get_session(conn, :user_id) == user.id
@@ -42,7 +42,7 @@ defmodule BaudrateWeb.SessionControllerTest do
       user = setup_user("user")
       secret = Auth.generate_totp_secret()
       {:ok, _} = Auth.enable_totp(user, secret)
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
       conn = post(conn, "/auth/session", %{"token" => token})
       assert redirected_to(conn) == "/totp/verify"
     end
@@ -228,7 +228,7 @@ defmodule BaudrateWeb.SessionControllerTest do
           })
         )
         |> post("/auth/session", %{
-          "token" => Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", victim.id)
+          "token" => Baudrate.TestSignInTokens.user_auth(victim.id)
         })
 
       assert redirected_to(conn) == "/totp/verify"
@@ -505,7 +505,7 @@ defmodule BaudrateWeb.SessionControllerTest do
       assert user.totp_enabled
 
       token =
-        Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{user_id: user.id, mode: :reset})
+        Baudrate.TestSignInTokens.totp_reset(user.id, :reset)
 
       conn = post(conn, "/auth/totp-reset", %{"token" => token})
       assert redirected_to(conn) == "/totp/setup"
@@ -533,10 +533,7 @@ defmodule BaudrateWeb.SessionControllerTest do
       refute user.totp_enabled
 
       token =
-        Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{
-          user_id: user.id,
-          mode: :enable
-        })
+        Baudrate.TestSignInTokens.totp_reset(user.id, :enable)
 
       conn = post(conn, "/auth/totp-reset", %{"token" => token})
       assert redirected_to(conn) == "/totp/setup"
@@ -552,13 +549,75 @@ defmodule BaudrateWeb.SessionControllerTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Invalid or expired token"
     end
 
-    test "token for nonexistent user redirects to /login", %{conn: conn} do
+    test "a token for a nonexistent user is refused: no nonce can be outstanding",
+         %{conn: conn} do
       token =
-        Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{user_id: 0, mode: :reset})
+        Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{
+          user_id: 0,
+          mode: :reset,
+          nonce: "guess"
+        })
 
       conn = post(conn, "/auth/totp-reset", %{"token" => token})
+      assert redirected_to(conn) == "/profile/security"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Invalid or expired token"
+    end
+
+    test "a token works once: a replay neither signs out nor disables TOTP again",
+         %{conn: conn} do
+      user = setup_user("user")
+      token = Baudrate.TestSignInTokens.totp_reset(user.id, :reset)
+
+      first = post(conn, "/auth/totp-reset", %{"token" => token})
+      assert redirected_to(first) == "/totp/setup"
+
+      {:ok, _} = Auth.enable_totp(Auth.get_user(user.id), Auth.generate_totp_secret())
+
+      replay = post(build_conn(), "/auth/totp-reset", %{"token" => token})
+      assert redirected_to(replay) == "/profile/security"
+      assert Auth.get_user(user.id).totp_enabled
+    end
+  end
+
+  describe "the sign-in token is single-use" do
+    test "a replayed user_auth token starts no second sign-in", %{conn: conn} do
+      user = setup_user("user")
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
+
+      first = post(conn, "/auth/session", %{"token" => token})
+      assert redirected_to(first) == "/"
+      assert get_session(first, :session_token)
+
+      replay = post(build_conn(), "/auth/session", %{"token" => token})
+      assert redirected_to(replay) == "/login"
+      assert is_nil(get_session(replay, :session_token))
+    end
+
+    test "a token without a nonce, as minted before, is refused", %{conn: conn} do
+      user = setup_user("user")
+      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+
+      conn = post(conn, "/auth/session", %{"token" => token})
       assert redirected_to(conn) == "/login"
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) != nil
+      assert is_nil(get_session(conn, :session_token))
+    end
+
+    test "issuing a newer token retires the older one", %{conn: conn} do
+      user = setup_user("user")
+      older = Baudrate.TestSignInTokens.user_auth(user.id)
+      newer = Baudrate.TestSignInTokens.user_auth(user.id)
+
+      assert redirected_to(post(conn, "/auth/session", %{"token" => older})) == "/login"
+      assert redirected_to(post(build_conn(), "/auth/session", %{"token" => newer})) == "/"
+    end
+
+    test "a nonce issued for one purpose does not redeem the other" do
+      user = setup_user("user")
+      nonce = Auth.issue_sign_in_nonce(user.id, :totp_reset)
+
+      assert :error = Auth.consume_sign_in_nonce(user.id, :user_auth, nonce)
+      assert :ok = Auth.consume_sign_in_nonce(user.id, :totp_reset, nonce)
+      assert :error = Auth.consume_sign_in_nonce(user.id, :totp_reset, nonce)
     end
   end
 
@@ -883,7 +942,7 @@ defmodule BaudrateWeb.SessionControllerTest do
   describe "establish_session with :return_to" do
     test "redirects to stored return_to path after login", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         conn
@@ -917,7 +976,7 @@ defmodule BaudrateWeb.SessionControllerTest do
 
     test "sanitizes malicious return_to with double slashes", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         conn
@@ -929,7 +988,7 @@ defmodule BaudrateWeb.SessionControllerTest do
 
     test "sanitizes malicious return_to with path traversal", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         conn
@@ -941,7 +1000,7 @@ defmodule BaudrateWeb.SessionControllerTest do
 
     test "sanitizes malicious return_to with @ authority", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         conn
@@ -953,7 +1012,7 @@ defmodule BaudrateWeb.SessionControllerTest do
 
     test "falls back to / when return_to is nil", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
       conn = post(conn, "/auth/session", %{"token" => token})
       assert redirected_to(conn) == "/"
     end

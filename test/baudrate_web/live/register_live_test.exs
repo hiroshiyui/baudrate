@@ -117,8 +117,10 @@ defmodule BaudrateWeb.RegisterLiveTest do
     assert html =~ ~s(phx-trigger-action)
     assert [_, token] = Regex.run(~r/name="token" value="([^"]+)"/, html)
 
-    assert {:ok, user_id} =
+    assert {:ok, %{user_id: user_id, nonce: nonce}} =
              Phoenix.Token.verify(BaudrateWeb.Endpoint, "user_auth", token, max_age: 60)
+
+    assert is_binary(nonce)
 
     assert Baudrate.Auth.get_user(user_id).username == "newuser2"
   end

@@ -142,7 +142,7 @@ defmodule BaudrateWeb.AccountRecoveryWebTest do
 
     test "an off-site return_to posted straight at the controller is refused" do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         build_conn()
@@ -153,7 +153,7 @@ defmodule BaudrateWeb.AccountRecoveryWebTest do
 
     test "a local return_to is honoured" do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn = post(build_conn(), "/auth/session", %{"token" => token, "return_to" => "/bookmarks"})
       assert redirected_to(conn) == "/bookmarks"

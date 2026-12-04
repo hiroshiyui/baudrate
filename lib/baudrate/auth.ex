@@ -22,6 +22,7 @@ defmodule Baudrate.Auth do
     Sanctions,
     SecondFactor,
     Sessions,
+    SignInNonces,
     Trust,
     Users,
     WebAuthn
@@ -71,6 +72,10 @@ defmodule Baudrate.Auth do
   defdelegate update_user_role(user, role_id, admin_id), to: Users
 
   # --- Sessions & Throttling ---
+  # Single-use nonces for the sign-in tokens (`user_auth`, `totp_reset`).
+  defdelegate issue_sign_in_nonce(user_id, purpose), to: SignInNonces, as: :issue
+  defdelegate consume_sign_in_nonce(user_id, purpose, nonce), to: SignInNonces, as: :consume
+
   defdelegate generate_token, to: Sessions
   defdelegate hash_token(raw_token), to: Sessions
   defdelegate create_user_session(user_id, opts \\ []), to: Sessions

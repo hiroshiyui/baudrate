@@ -228,7 +228,7 @@ defmodule Baudrate.Auth.IpBanTest do
       user = setup_user("user")
       insert_ban!("8.8.8.0/24")
 
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       conn =
         %{conn | remote_ip: {8, 8, 8, 8}}
@@ -243,7 +243,7 @@ defmodule Baudrate.Auth.IpBanTest do
       user = setup_user("user")
       insert_ban!("8.8.8.0/24")
 
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
       conn = %{conn | remote_ip: {9, 9, 9, 9}} |> post("/auth/session", %{"token" => token})
 
       assert redirected_to(conn) == "/"

@@ -111,7 +111,12 @@ defmodule BaudrateWeb.LoginLive do
         case Auth.authenticate_by_password(username, password) do
           {:ok, user} ->
             Auth.record_login_attempt(username, ip, true)
-            token = Phoenix.Token.sign(socket.endpoint, "user_auth", user.id)
+
+            token =
+              Phoenix.Token.sign(socket.endpoint, "user_auth", %{
+                user_id: user.id,
+                nonce: Auth.issue_sign_in_nonce(user.id, :user_auth)
+              })
 
             socket =
               socket

@@ -78,47 +78,50 @@ defmodule BaudrateWeb.SessionController do
 
   @doc "Verifies the short-lived Phoenix.Token from LoginLive and routes to the next auth step."
   def create(conn, %{"token" => token} = params) do
-    case Phoenix.Token.verify(conn, "user_auth", token, max_age: 60) do
-      {:ok, user_id} ->
-        user = Auth.get_user(user_id)
+    # The token is single-use: its nonce is redeemed once, so a copy of the
+    # POST (a proxy log, devtools) cannot sign in again within the minute.
+    with {:ok, %{user_id: user_id, nonce: nonce}} <-
+           Phoenix.Token.verify(conn, "user_auth", token, max_age: 60),
+         :ok <- Auth.consume_sign_in_nonce(user_id, :user_auth, nonce) do
+      user = Auth.get_user(user_id)
 
-        # The token is minted the moment the password verifies, so a
-        # suspension issued in between must still be caught here (ADR 0029).
-        if user && user.status not in ["banned", "deleted"] && not Auth.suspended?(user) do
-          Logger.info(
-            "auth.login_success: user_id=#{user.id} username=#{user.username} ip=#{remote_ip(conn)}"
-          )
+      # The token is minted the moment the password verifies, so a
+      # suspension issued in between must still be caught here (ADR 0029).
+      if user && user.status not in ["banned", "deleted"] && not Auth.suspended?(user) do
+        Logger.info(
+          "auth.login_success: user_id=#{user.id} username=#{user.username} ip=#{remote_ip(conn)}"
+        )
 
-          conn =
-            conn
-            |> configure_session(renew: true)
-            |> forget_half_login()
-            |> HalfLogin.put(user)
-
-          case Auth.login_next_step(user) do
-            :totp_verify ->
-              conn
-              |> delete_session(:totp_attempts)
-              |> redirect(to: "/totp/verify")
-
-            :totp_setup ->
-              secret = Auth.generate_totp_secret()
-
-              conn
-              |> put_totp_setup_secret(user, secret)
-              |> delete_session(:totp_attempts)
-              |> redirect(to: "/totp/setup")
-
-            :authenticated ->
-              establish_session(conn, user, login_landing(params))
-          end
-        else
+        conn =
           conn
-          |> put_flash(:error, gettext("Invalid session."))
-          |> redirect(to: "/login")
-        end
+          |> configure_session(renew: true)
+          |> forget_half_login()
+          |> HalfLogin.put(user)
 
-      {:error, _reason} ->
+        case Auth.login_next_step(user) do
+          :totp_verify ->
+            conn
+            |> delete_session(:totp_attempts)
+            |> redirect(to: "/totp/verify")
+
+          :totp_setup ->
+            secret = Auth.generate_totp_secret()
+
+            conn
+            |> put_totp_setup_secret(user, secret)
+            |> delete_session(:totp_attempts)
+            |> redirect(to: "/totp/setup")
+
+          :authenticated ->
+            establish_session(conn, user, login_landing(params))
+        end
+      else
+        conn
+        |> put_flash(:error, gettext("Invalid session."))
+        |> redirect(to: "/login")
+      end
+    else
+      _ ->
         Logger.warning("auth.invalid_token: ip=#{remote_ip(conn)}")
 
         conn
@@ -251,46 +254,50 @@ defmodule BaudrateWeb.SessionController do
 
   @doc "Handles TOTP reset: invalidates all sessions, disables TOTP, and redirects to setup."
   def totp_reset(conn, %{"token" => token}) do
-    case Phoenix.Token.verify(conn, "totp_reset", token, max_age: 60) do
-      {:ok, %{user_id: user_id, mode: mode}} ->
-        user = Auth.get_user(user_id)
+    # Single-use, like the sign-in token: a replay within the minute would
+    # sign the member out everywhere again and disable a factor they had just
+    # enrolled.
+    with {:ok, %{user_id: user_id, mode: mode, nonce: nonce}} <-
+           Phoenix.Token.verify(conn, "totp_reset", token, max_age: 60),
+         :ok <- Auth.consume_sign_in_nonce(user_id, :totp_reset, nonce) do
+      user = Auth.get_user(user_id)
 
-        if user do
-          Logger.info(
-            "auth.totp_reset_start: user_id=#{user.id} mode=#{mode} ip=#{remote_ip(conn)}"
-          )
+      if user do
+        Logger.info(
+          "auth.totp_reset_start: user_id=#{user.id} mode=#{mode} ip=#{remote_ip(conn)}"
+        )
 
-          # Delete all existing sessions for this user
-          Auth.delete_all_sessions_for_user(user.id)
+        # Delete all existing sessions for this user
+        Auth.delete_all_sessions_for_user(user.id)
 
-          # Disable TOTP if resetting (not enabling for first time). The
-          # half-login below is bound to the account as it is *after* this,
-          # so it is started from the reloaded row.
-          user =
-            if mode == :reset do
-              {:ok, updated} = Auth.disable_totp(user)
-              updated
-            else
-              user
-            end
+        # Disable TOTP if resetting (not enabling for first time). The
+        # half-login below is bound to the account as it is *after* this,
+        # so it is started from the reloaded row.
+        user =
+          if mode == :reset do
+            {:ok, updated} = Auth.disable_totp(user)
+            updated
+          else
+            user
+          end
 
-          # Generate new TOTP secret and put in session for /totp/setup
-          secret = Auth.generate_totp_secret()
+        # Generate new TOTP secret and put in session for /totp/setup
+        secret = Auth.generate_totp_secret()
 
-          conn
-          |> configure_session(renew: true)
-          |> forget_half_login()
-          |> HalfLogin.put(user)
-          |> put_totp_setup_secret(user, secret)
-          |> delete_session(:totp_attempts)
-          |> redirect(to: "/totp/setup")
-        else
-          conn
-          |> put_flash(:error, gettext("Invalid session."))
-          |> redirect(to: "/login")
-        end
-
-      {:error, _reason} ->
+        conn
+        |> configure_session(renew: true)
+        |> forget_half_login()
+        |> HalfLogin.put(user)
+        |> put_totp_setup_secret(user, secret)
+        |> delete_session(:totp_attempts)
+        |> redirect(to: "/totp/setup")
+      else
+        conn
+        |> put_flash(:error, gettext("Invalid session."))
+        |> redirect(to: "/login")
+      end
+    else
+      _ ->
         Logger.warning("auth.totp_reset_invalid_token: ip=#{remote_ip(conn)}")
 
         conn

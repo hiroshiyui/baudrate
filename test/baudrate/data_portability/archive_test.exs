@@ -136,6 +136,7 @@ defmodule Baudrate.DataPortability.ArchiveTest do
     m = %{
       hashed_password: marker("PWHASH"),
       totp_secret: marker("TOTP"),
+      sign_in_nonce: marker("SIGNINNONCE"),
       ap_private_key: marker("APKEY"),
       board_ap_private_key: marker("BOARDAPKEY"),
       site_ap_private_key: marker("SITEAPKEY"),
@@ -166,6 +167,7 @@ defmodule Baudrate.DataPortability.ArchiveTest do
       set: [
         hashed_password: m.hashed_password,
         totp_secret: m.totp_secret,
+        sign_in_nonce_hash: m.sign_in_nonce,
         totp_enabled: true,
         ap_private_key_encrypted: m.ap_private_key
       ]

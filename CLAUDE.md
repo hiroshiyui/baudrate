@@ -179,6 +179,7 @@ that kind goes in it.
   `Auth.verify_totp_code/3` (single-use, ADR 0024). A TOTP enrolment secret is bound to
   its account (`totp_setup_secret_for/2`); a sign-in starts with `forget_half_login/1`. The
   half-login is read only through `HalfLogin.user/1` (10 min, bound to credentials, ADR 0084).
+  The `user_auth`/`totp_reset` tokens are single-use (`Auth.SignInNonces`, ADR 0090).
 - WebAuthn: store the full `Wax.Challenge`; `pop/3` requires the purpose; `wax_` origin
   must equal `window.location.origin` exactly.
 - Session deletion only through `Auth.Sessions`; keep "this" session by row id, never token.

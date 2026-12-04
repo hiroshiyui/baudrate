@@ -115,6 +115,8 @@ defmodule Baudrate.Setup.User do
     field :totp_enabled, :boolean, default: false
     field :totp_enabled_at, :utc_datetime
     field :totp_last_used_step, :integer
+    # Hash of the one outstanding sign-in token nonce (`Auth.SignInNonces`).
+    field :sign_in_nonce_hash, :binary, redact: true
     field :also_known_as, {:array, :string}, default: []
     field :moved_to, :string
     field :moved_at, :utc_datetime
@@ -479,6 +481,7 @@ defmodule Baudrate.Setup.User do
       totp_enabled: false,
       totp_enabled_at: nil,
       totp_last_used_step: nil,
+      sign_in_nonce_hash: nil,
       preferred_locales: [],
       time_zone: nil,
       notification_preferences: %{},

@@ -109,6 +109,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0087](0087-the-feed-parser-nif-is-built-on-feed-rs.md) | The feed parser NIF is built on feed-rs | Accepted |
 | [0088](0088-a-domain-block-covers-its-subdomains.md) | A domain block covers its subdomains | Accepted |
 | [0089](0089-outbound-fetches-use-one-connection-per-request.md) | Outbound fetches use one connection per request, never a per-host pool | Accepted |
+| [0090](0090-sign-in-tokens-are-single-use.md) | Sign-in tokens are single-use | Accepted |
 
 ## Writing a new ADR
 

@@ -197,7 +197,7 @@ defmodule BaudrateWeb.AccountDeletionWebTest do
       {:ok, _} =
         AccountDeletion.request(member, %{password: @password}, ip_address: "203.0.113.4")
 
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", member.id)
+      token = Baudrate.TestSignInTokens.user_auth(member.id)
 
       conn = post(conn, "/auth/session", %{"token" => token})
 
@@ -214,7 +214,7 @@ defmodule BaudrateWeb.AccountDeletionWebTest do
         set: [status: "executing"]
       )
 
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", member.id)
+      token = Baudrate.TestSignInTokens.user_auth(member.id)
 
       conn = post(conn, "/auth/session", %{"token" => token})
 
@@ -224,7 +224,7 @@ defmodule BaudrateWeb.AccountDeletionWebTest do
 
     test "a deleted account cannot finish a sign-in begun before it was deleted",
          %{conn: conn, member: member} do
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", member.id)
+      token = Baudrate.TestSignInTokens.user_auth(member.id)
       delete!(member)
 
       conn = post(conn, "/auth/session", %{"token" => token})

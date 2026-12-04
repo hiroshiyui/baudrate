@@ -152,7 +152,11 @@ defmodule BaudrateWeb.RegisterLive do
         {:noreply, redirect(socket, to: ~p"/login")}
 
       user_id ->
-        token = Phoenix.Token.sign(socket.endpoint, "user_auth", user_id)
+        token =
+          Phoenix.Token.sign(socket.endpoint, "user_auth", %{
+            user_id: user_id,
+            nonce: Baudrate.Auth.issue_sign_in_nonce(user_id, :user_auth)
+          })
 
         {:noreply,
          socket
