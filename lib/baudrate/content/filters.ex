@@ -191,7 +191,9 @@ defmodule Baudrate.Content.Filters do
   different scales, and keeping them in one place is what stops them diverging
   as listings are added.
 
-  In blocklist mode the domain half is a semi-join against `domain_blocks`, so
+  In blocklist mode the domain half is a semi-join against `domain_blocks`,
+  matching the actor's domain and each parent domain (a block covers
+  subdomains, as in `DomainBlockCache.domain_blocked?/1`), so
   the blocked set never travels through the query as a parameter list. In
   allowlist mode the allowed domains are a setting and a small list, so they
   are passed in — an empty allowlist hides every remote actor, matching
@@ -201,8 +203,16 @@ defmodule Baudrate.Content.Filters do
     case DomainBlockCache.config() do
       {:blocklist, _blocked} ->
         from(ra in RemoteActor,
+          # A block covers subdomains: match the actor's domain and each of
+          # its parents, as `= ANY(array)` so the unique index on
+          # `domain_blocks.domain` serves each probe.
           left_join: db in DomainBlock,
-          on: db.domain == ra.domain,
+          on:
+            fragment(
+              "? = ANY(ARRAY(SELECT array_to_string(l.labels[i:], '.') FROM (SELECT string_to_array(rtrim(?, '.'), '.') AS labels) AS l, generate_series(1, cardinality(l.labels)) AS i))",
+              db.domain,
+              ra.domain
+            ),
           where: not is_nil(db.id) or not is_nil(ra.suspended_at),
           select: ra.id
         )

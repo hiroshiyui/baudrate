@@ -117,6 +117,56 @@ defmodule Baudrate.Federation.BlockedDomainHidingTest do
 
   defp titles(articles), do: Enum.map(articles, & &1.title)
 
+  describe "subdomains of a blocked domain" do
+    test "are refused and hidden: wildcard DNS does not walk around a block", ctx do
+      sub_actor = create_remote_actor("a." <> @blocked)
+      deep_actor = create_remote_actor("x.y." <> @blocked)
+      sub_marker = "zqxsub#{System.unique_integer([:positive])}"
+      {:ok, _} = create_remote_article(ctx.board, sub_actor, sub_marker)
+      {:ok, _} = create_remote_article(ctx.board, deep_actor, sub_marker <> "deep")
+
+      block!()
+
+      assert DomainBlockCache.domain_blocked?("a." <> @blocked)
+      assert DomainBlockCache.domain_blocked?("X.Y." <> String.upcase(@blocked))
+      assert DomainBlockCache.domain_blocked?(@blocked <> ".")
+      assert DomainBlocks.actor_hidden?(sub_actor)
+
+      result = Content.paginate_articles_for_board(ctx.board, user: ctx.user)
+      shown = titles(result.articles)
+      refute sub_marker in shown
+      refute (sub_marker <> "deep") in shown
+      assert ctx.safe in shown
+    end
+
+    test "a lookalike that only ends with the same letters is not covered", ctx do
+      lookalike = create_remote_actor("not" <> @blocked)
+      marker = "zqxlookalike#{System.unique_integer([:positive])}"
+      {:ok, _} = create_remote_article(ctx.board, lookalike, marker)
+
+      block!()
+
+      refute DomainBlockCache.domain_blocked?("not" <> @blocked)
+      refute DomainBlockCache.domain_blocked?("example")
+
+      assert marker in titles(
+               Content.paginate_articles_for_board(ctx.board, user: ctx.user).articles
+             )
+    end
+
+    test "blocking severs follows with subdomain actors too", ctx do
+      sub_actor = create_remote_actor("a." <> @blocked)
+      {:ok, _} = Follows.create_user_follow(ctx.user, sub_actor, system: true)
+
+      block!()
+
+      refute Repo.exists?(
+               from uf in Baudrate.Federation.UserFollow,
+                 where: uf.remote_actor_id == ^sub_actor.id
+             )
+    end
+  end
+
   describe "board listings" do
     test "paginate_articles_for_board/2 hides it from a guest", ctx do
       block!()

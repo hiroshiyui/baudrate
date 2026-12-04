@@ -15,6 +15,11 @@ defmodule Baudrate.Federation.DomainBlockCache do
   (`DomainBlocks` calls `refresh/0`) and whenever the federation mode or
   allowlist setting is written (`Setup.set_setting/2` calls it), so every path
   that blocks a domain takes effect immediately.
+
+  A block covers the domain's subdomains: blocking `spam.example` also refuses
+  `a.spam.example`, as on other fediverse servers. Exact-host matching let a
+  blocked operator walk around the block with wildcard DNS and a wildcard
+  certificate. An allowlist entry stays exact: it admits only the host named.
   """
 
   use GenServer
@@ -37,7 +42,7 @@ defmodule Baudrate.Federation.DomainBlockCache do
   concurrent tests cannot leak blocklist state into each other.
   """
   def domain_blocked?(domain) when is_binary(domain) do
-    domain = String.downcase(domain)
+    domain = domain |> String.downcase() |> String.trim_trailing(".")
 
     if cache_enabled?() do
       case :ets.lookup(@table, @key) do
@@ -123,7 +128,17 @@ defmodule Baudrate.Federation.DomainBlockCache do
   end
 
   defp blocked_in_mode?(:blocklist, blocked, domain) do
-    MapSet.member?(blocked, domain)
+    domain |> covering_domains() |> Enum.any?(&MapSet.member?(blocked, &1))
+  end
+
+  @doc """
+  The domain and each parent domain a block on which covers it:
+  `"a.spam.example"` gives `["a.spam.example", "spam.example", "example"]`.
+  """
+  @spec covering_domains(String.t()) :: [String.t()]
+  def covering_domains(domain) when is_binary(domain) do
+    labels = String.split(domain, ".")
+    for n <- length(labels)..1//-1, do: labels |> Enum.take(-n) |> Enum.join(".")
   end
 
   defp cache_enabled? do

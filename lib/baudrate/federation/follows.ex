@@ -610,7 +610,13 @@ defmodule Baudrate.Federation.Follows do
     domain = String.downcase(domain)
 
     actor_ids =
-      from(ra in RemoteActor, where: ra.domain == ^domain, select: ra.id)
+      from(ra in RemoteActor,
+        # A block covers subdomains; a stored host may carry a trailing dot.
+        where:
+          fragment("rtrim(?, '.')", ra.domain) == ^domain or
+            like(fragment("rtrim(?, '.')", ra.domain), ^("%." <> Repo.sanitize_like(domain))),
+        select: ra.id
+      )
       |> Repo.all()
 
     if actor_ids == [] do
