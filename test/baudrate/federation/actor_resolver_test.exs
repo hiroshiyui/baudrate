@@ -120,6 +120,47 @@ defmodule Baudrate.Federation.ActorResolverTest do
       assert Repo.get_by(RemoteActor, ap_id: "https://remote.example/users/new-actor")
     end
 
+    # Sanitizing first and cutting after could store half a tag: the link
+    # straddling the bound came out as `<a href="…" rel="nof`. Cutting the
+    # source first leaves the sanitizer to repair it, so what is stored is
+    # well-formed, which sanitizing it again leaves unchanged.
+    test "bounds summary and profile-field HTML without storing a cut tag" do
+      {public_pem, _private_pem} = KeyStore.generate_keypair()
+
+      link =
+        ~s(<a href="https://elsewhere.example/a/long/path">a link that straddles the bound</a>)
+
+      actor_json =
+        Jason.encode!(%{
+          "id" => "https://remote.example/users/long-bio",
+          "type" => "Person",
+          "preferredUsername" => "long-bio",
+          "inbox" => "https://remote.example/users/long-bio/inbox",
+          "summary" => "<p>" <> String.duplicate("a", 4_960) <> link <> "</p>",
+          "attachment" => [
+            %{
+              "type" => "PropertyValue",
+              "name" => "Site",
+              "value" => String.duplicate("b", 960) <> link
+            }
+          ],
+          "publicKey" => %{
+            "id" => "https://remote.example/users/long-bio#main-key",
+            "publicKeyPem" => public_pem
+          }
+        })
+
+      Req.Test.stub(HTTPClient, fn conn -> Plug.Conn.send_resp(conn, 200, actor_json) end)
+
+      assert {:ok, actor} = ActorResolver.resolve("https://remote.example/users/long-bio")
+      [%{"value" => value}] = actor.profile_fields
+
+      for html <- [actor.summary, value] do
+        assert Baudrate.Federation.Sanitizer.sanitize(html) == html
+        refute html =~ ~r/<[^>]*\z/
+      end
+    end
+
     test "extracts and stores url from actor JSON" do
       {public_pem, _private_pem} = KeyStore.generate_keypair()
 

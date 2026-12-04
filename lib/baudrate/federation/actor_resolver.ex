@@ -388,10 +388,14 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_summary(nil), do: nil
   defp sanitize_summary(""), do: nil
 
+  # Cut the source, then sanitize: cutting sanitized HTML can leave half a tag
+  # or an unclosed attribute in what is stored, which would turn into markup
+  # injection the day anything renders it raw. The sanitizer repairs a cut
+  # source into well-formed output, and never parses more than the bound.
   defp sanitize_summary(summary) when is_binary(summary) do
     summary
-    |> Sanitizer.sanitize()
     |> Baudrate.Text.truncate(5000)
+    |> Sanitizer.sanitize()
   end
 
   defp extract_profile_fields(%{"attachment" => attachments}) when is_list(attachments) do
@@ -424,7 +428,8 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_field_name(_name), do: nil
 
   defp sanitize_field_value(value) when is_binary(value) do
-    value |> Sanitizer.sanitize() |> Baudrate.Text.truncate(1000)
+    # Cut, then sanitize, as for the summary.
+    value |> Baudrate.Text.truncate(1000) |> Sanitizer.sanitize()
   end
 
   defp sanitize_field_value(_), do: ""
