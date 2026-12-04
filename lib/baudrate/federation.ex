@@ -223,7 +223,7 @@ defmodule Baudrate.Federation do
   # --- Board Follows ---
 
   defdelegate create_board_follow(board, remote_actor), to: Follows
-  defdelegate follow_remote_actor_as_board(board, remote_actor), to: Follows
+  defdelegate follow_remote_actor_as_board(board, remote_actor, acting_user), to: Follows
   defdelegate unfollow_remote_actor_as_board(board, remote_actor), to: Follows
   defdelegate accept_board_follow(follow_ap_id, signer \\ nil), to: Follows
   defdelegate reject_board_follow(follow_ap_id, signer \\ nil), to: Follows

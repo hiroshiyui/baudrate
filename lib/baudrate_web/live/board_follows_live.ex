@@ -155,7 +155,12 @@ defmodule BaudrateWeb.BoardFollowsLive do
          remote_actor when not is_nil(remote_actor) <-
            Federation.get_remote_actor(actor_id),
          {:ok, board} <- KeyStore.ensure_board_keypair(board),
-         {:ok, _board_follow} <- Federation.follow_remote_actor_as_board(board, remote_actor) do
+         {:ok, _board_follow} <-
+           Federation.follow_remote_actor_as_board(
+             board,
+             remote_actor,
+             socket.assigns.current_user
+           ) do
       follows = Federation.list_board_follows(board.id)
 
       {:noreply,
@@ -168,6 +173,14 @@ defmodule BaudrateWeb.BoardFollowsLive do
     else
       nil ->
         {:noreply, put_flash(socket, :error, gettext("Remote actor not found."))}
+
+      {:error, reason} when is_atom(reason) ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           BaudrateWeb.Helpers.interaction_refused_message(reason, socket.assigns.current_user)
+         )}
 
       {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, gettext("Failed to create board follow."))}

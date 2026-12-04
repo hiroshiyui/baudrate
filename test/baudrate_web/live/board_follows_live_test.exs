@@ -196,4 +196,36 @@ defmodule BaudrateWeb.BoardFollowsLiveTest do
       assert Federation.list_board_follows(board.id) == []
     end
   end
+
+  # ADR 0029: a silenced account makes no follows, a board follow included —
+  # it publishes a Follow and routes the actor's posts into the board.
+  describe "a silenced board moderator" do
+    test "cannot follow a remote actor as the board, and can still unfollow", %{conn: conn} do
+      board = create_board()
+      user = setup_user("user")
+      admin = setup_user("admin")
+      actor = create_remote_actor()
+      followed = create_remote_actor()
+      {:ok, _} = Content.add_board_moderator(board.id, user.id)
+      {:ok, _} = Federation.follow_remote_actor_as_board(board, followed, admin)
+
+      {:ok, _} =
+        Baudrate.Auth.issue_sanction(admin, user, "silence",
+          reason: "Spam",
+          expires_at: DateTime.utc_now() |> DateTime.add(3600) |> DateTime.truncate(:second)
+        )
+
+      {:ok, lv, _html} = live(log_in_user(conn, user), ~p"/boards/#{board.slug}/follows")
+
+      html = render_click(lv, "follow", %{"id" => to_string(actor.id)})
+      refute html =~ "Board follow request sent."
+      refute Enum.any?(Federation.list_board_follows(board.id), &(&1.remote_actor_id == actor.id))
+
+      assert {:error, :account_silenced} =
+               Federation.follow_remote_actor_as_board(board, actor, user)
+
+      render_click(lv, "unfollow", %{"id" => to_string(followed.id)})
+      assert Federation.list_board_follows(board.id) == []
+    end
+  end
 end

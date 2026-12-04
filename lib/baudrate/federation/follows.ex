@@ -809,17 +809,26 @@ defmodule Baudrate.Federation.Follows do
   end
 
   @doc """
-  Follows `remote_actor` as `board`: inserts the pending board follow and
-  queues the `Follow` activity in one transaction (Phase 2C).
+  Follows `remote_actor` as `board`, on behalf of the moderator `acting_user`:
+  inserts the pending board follow and queues the `Follow` activity in one
+  transaction (Phase 2C).
+
+  The moderator must be free to act (ADR 0029): a board follow publishes a
+  `Follow` and routes the actor's posts into the board, and a silenced or
+  suspended account makes no follows. Unfollowing stays open.
 
   Returns `{:ok, %BoardFollow{}}` or `{:error, reason}`.
   """
-  @spec follow_remote_actor_as_board(Baudrate.Content.Board.t(), RemoteActor.t()) ::
-          {:ok, BoardFollow.t()} | {:error, term()}
-  def follow_remote_actor_as_board(board, %RemoteActor{} = remote_actor) do
+  @spec follow_remote_actor_as_board(
+          Baudrate.Content.Board.t(),
+          RemoteActor.t(),
+          Baudrate.Setup.User.t()
+        ) :: {:ok, BoardFollow.t()} | {:error, term()}
+  def follow_remote_actor_as_board(board, %RemoteActor{} = remote_actor, acting_user) do
     alias Baudrate.Federation.{Delivery, KeyStore, Publisher}
 
-    with {:ok, board} <- KeyStore.ensure_board_keypair(board) do
+    with :ok <- Baudrate.Auth.ensure_can_interact(acting_user),
+         {:ok, board} <- KeyStore.ensure_board_keypair(board) do
       Baudrate.Federation.federate(
         fn -> create_board_follow(board, remote_actor) end,
         fn follow ->
