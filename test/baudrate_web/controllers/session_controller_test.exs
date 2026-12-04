@@ -307,6 +307,32 @@ defmodule BaudrateWeb.SessionControllerTest do
       assert is_nil(get_session(conn, :session_token))
     end
 
+    # A suspension issued between the password step and the second factor:
+    # the sessions revoked at issue do not include the one about to be minted.
+    test "refuses a TOTP code once the account was suspended after the password step",
+         %{conn: conn} do
+      user = setup_user("user")
+      admin = setup_user("admin")
+      secret = Auth.generate_totp_secret()
+      {:ok, _} = Auth.enable_totp(user, secret)
+      half = BaudrateWeb.HalfLogin.session(Repo.reload!(user))
+
+      {:ok, _} =
+        Auth.issue_sanction(admin, Repo.reload!(user), "suspend",
+          reason: "Spam",
+          expires_at: DateTime.utc_now() |> DateTime.add(3600) |> DateTime.truncate(:second)
+        )
+
+      conn =
+        conn
+        |> Plug.Test.init_test_session(half)
+        |> post("/auth/totp-verify", %{"code" => totp_code(secret)})
+
+      assert redirected_to(conn) == "/login"
+      assert is_nil(get_session(conn, :session_token))
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "suspended"
+    end
+
     test "refuses a TOTP code more than ten minutes after the password step", %{conn: conn} do
       user = setup_user("user")
       secret = Auth.generate_totp_secret()

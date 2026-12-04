@@ -681,6 +681,8 @@ defmodule BaudrateWeb.SessionController do
   # is refused before their password is tested; this is the backstop that no
   # new sign-in path can route around.
   #
+  # A suspension is checked again here for the same reason as the status.
+  #
   # And it is where a pending account deletion is cancelled (ADR 0072):
   # signing in is how a member says they are staying. It runs after the IP
   # ban, so a banned address cannot cancel one, and after a status backstop —
@@ -701,6 +703,14 @@ defmodule BaudrateWeb.SessionController do
         )
 
         refuse_sign_in(conn, gettext("Invalid session."))
+
+      # The password step refuses a suspended member, but a suspension can
+      # land during the ten minutes before the second factor: `Sanctions`
+      # revokes the sessions that exist then, and nothing would revoke the
+      # one minted here.
+      suspension = Auth.active_sanction(user, "suspend") ->
+        Logger.warning("auth.suspended_login: user_id=#{user.id} step=establish_session")
+        refuse_sign_in(conn, BaudrateWeb.Helpers.suspended_login_message(suspension))
 
       true ->
         case Baudrate.AccountDeletion.cancel_pending(user.id, "signed_in") do
