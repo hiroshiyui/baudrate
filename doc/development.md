@@ -133,7 +133,11 @@ added later cannot route around it.
 
 The login flow uses the **phx-trigger-action** pattern: LiveView handles
 credential validation, then triggers a hidden form POST to the
-`SessionController` which writes session tokens into the cookie.
+`SessionController` which writes session tokens into the cookie. The token in
+that POST (`"user_auth"`, and `"totp_reset"` for a TOTP reset) lives 60
+seconds and redeems once: it carries a nonce whose hash is stored in
+`users.sign_in_nonce_hash` and cleared by the conditional `UPDATE` that
+accepts it (`Auth.SignInNonces`, ADR 0090).
 
 ### Brute-Force Protection
 
@@ -951,7 +955,8 @@ Design notes:
   diff for every avatar on every patch.
 - **Not an open proxy.** Only a URL this instance itself signed can be
   requested, and the fetch still goes through `Federation.HTTPClient`
-  (HTTPS-only, DNS-pinned, private-IP-rejecting, size-capped). SVG is never
+  (HTTPS-only, DNS-pinned on one connection per request (ADR 0089),
+  private-IP-rejecting, size-capped). SVG is never
   accepted or served.
 - **Rewrite at render, not ingest.** Applying the rewrite in
   `Markdown.to_html/1` and `SafeHTML.body_html/1` covers every row written
@@ -1020,7 +1025,9 @@ Hashtags (`#tag`) in article bodies are extracted, stored, and linkified:
 
 1. **Extraction**: `Content.extract_tags/1` scans text with a Unicode-aware
    regex (`\p{L}[\w]{0,63}`) supporting Latin, CJK, and other scripts.
-   Code blocks and inline code are stripped before scanning.
+   Code blocks and inline code are stripped before scanning. At most 30
+   distinct tags are kept (`Content.Tags.max_tags/0`), in the order written;
+   every hashtag in the body is still linkified.
 2. **Storage**: Tags are persisted in the `article_tags` table (article_id, tag)
    via `Content.sync_article_tags/1`, called automatically on article
    create/update. Tags are stored as lowercase strings.
@@ -2643,7 +2650,8 @@ key rotation, blocklist audit).
 **Instance blocks** ([ADR 0030](adr/0030-domain-blocks-are-rows-and-hiding-is-reversible.md)):
 
 A domain block is a row in `domain_blocks` with a reason and an author, not a
-setting, and it is reversible. `Federation.DomainBlocks` is the only write path
+setting, and it is reversible. It covers the domain's subdomains in the gate,
+the hiding query and follow severing; an allowlist entry stays exact (ADR 0088). `Federation.DomainBlocks` is the only write path
 and refreshes `DomainBlockCache`, which every per-activity check still reads.
 
 - Blocking severs follows in both directions for every actor on the domain and
@@ -2882,6 +2890,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 | `:require_admin_or_moderator` | Requires admin or moderator role; redirects others to `/` with access denied flash |
 | `:require_admin_totp` | Admin re-verification (10-min sudo mode); non-admin users (e.g. moderators) pass through. Admins without TOTP are redirected to `/profile/security`; admins with expired verification are redirected to `/admin/verify` (supports both TOTP and WebAuthn) |
 | `:optional_auth` | Loads user if session exists; assigns `nil` for guests or banned users (no redirect) |
+| `GuestEventGuard` | On `:public_browsable`, after `:optional_auth`: a guest may send only the events the page lists in `GuestEventGuard`; anything else is halted with a sign-in flash |
 | `:require_password_auth` | Requires password-level auth (for TOTP flow); redirects banned users to `/login` |
 | `:redirect_if_authenticated` | Redirects authenticated users to `/` (for login/register pages); allows banned users through |
 | `:rate_limit_mount` | Rate limits WebSocket connections: 60/min per IP. Fails open on backend errors. Only checked on connected mounts |

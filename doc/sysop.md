@@ -1279,6 +1279,10 @@ reason, an optional public comment, and the admin who made it — see
 [ADR 0030](adr/0030-domain-blocks-are-rows-and-hiding-is-reversible.md) for why
 it is not a setting.
 
+Blocking a domain also blocks every subdomain of it (`example.com` covers
+`social.example.com`); an allowlist entry, by contrast, admits exactly the
+domain named ([ADR 0088](adr/0088-a-domain-block-covers-its-subdomains.md)).
+
 Blocking a domain:
 
 - **Inbound**: activities are accepted (202) but dropped. Signature
