@@ -44,6 +44,8 @@ defmodule Baudrate.Federation.HTTPClient do
   `body` is the response body truncated to 4 KB for diagnostic logging.
   """
 
+  alias Baudrate.Federation.PinnedAdapter
+
   @max_redirects 5
   @default_request_timeout 60_000
   @default_max_payload_size 262_144
@@ -400,8 +402,12 @@ defmodule Baudrate.Federation.HTTPClient do
   end
 
   # Builds Req options pinned to the resolved IP address. The connection
-  # goes to the IP directly while SNI and Host header use the original hostname.
-  defp build_pinned_opts(resolved, headers, config) do
+  # goes to the IP directly while SNI, certificate verification and the Host
+  # header use the original hostname. The `PinnedAdapter` carries the hostname:
+  # never per-host `connect_options`, for which Req starts (and never stops) a
+  # Finch instance named by a fresh atom per distinct value.
+  @doc false
+  def build_pinned_opts(resolved, headers, config) do
     %{ip: ip, host: host, uri: %URI{} = uri} = resolved
     ip_string = :inet.ntoa(ip) |> to_string()
     port = uri.port || if(uri.scheme == "https", do: 443, else: 80)
@@ -415,10 +421,7 @@ defmodule Baudrate.Federation.HTTPClient do
     base_opts = [
       url: pinned_url,
       headers: headers_with_host,
-      connect_options: [
-        timeout: config[:http_connect_timeout],
-        transport_opts: [server_name_indication: String.to_charlist(host)]
-      ],
+      adapter: PinnedAdapter.new(host, connect_timeout: config[:http_connect_timeout]),
       receive_timeout: config[:http_receive_timeout],
       # Whole-request deadline. `receive_timeout` alone is per read, so a
       # server trickling a byte every 29 s would never trip it.
