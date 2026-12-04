@@ -1218,7 +1218,11 @@ defmodule Baudrate.Federation.InboxHandler do
   # directly, so the handlers' existing idempotency (unique `ap_id`) is what
   # makes the double delivery harmless.
   defp handle_group_announce(announce, inner, group_actor, target) do
-    with {:ok, inner} <- Validator.validate_activity(inner),
+    # Only a community relays. A person's key vouches for that person, not for
+    # their instance, so a `Person` (or a bot) wrapping another account's
+    # `Delete` or `Update` in an Announce is refused before the host test.
+    with :ok <- validate_relaying_group(group_actor),
+         {:ok, inner} <- Validator.validate_activity(inner),
          :ok <- validate_not_local(inner),
          {:ok, inner_actor} <- resolve_carried_actor(inner["actor"]),
          :ok <- validate_domain(inner_actor),
@@ -1235,6 +1239,9 @@ defmodule Baudrate.Federation.InboxHandler do
         :ok
     end
   end
+
+  defp validate_relaying_group(%{actor_type: "Group"}), do: :ok
+  defp validate_relaying_group(_actor), do: {:error, :not_a_group}
 
   # A `Create` is content arriving in the community, and the announced-content
   # path already knows exactly what to do with it — including the part that is

@@ -93,8 +93,8 @@ that kind goes in it.
   send `Undo(Follow)` + a pending `Follow`; timeline items move with the follow; one Move
   per origin per 30 days (ADR 0025).
 - Every `baudrate:` term is declared in `Federation.Context` (`protocol_hygiene_test.exs`).
-- Group `Announce` of an activity (Lemmy) is a carrier: carried `Create` goes to the
-  announce path; other carried types only if on the group's host (ADR 0053,
+- Group `Announce` of an activity (Lemmy) is a carrier, from a `Group` only: carried `Create`
+  goes to the announce path; other carried types only if on the group's host (ADR 0053,
   `group_announce_test.exs`).
 - Remote strings reaching a column need a bound (truncate at ingest + `validate_length`);
   `TitleDeriver.truncate_title/2` counts the ellipsis. Bound in codepoints with

@@ -344,6 +344,27 @@ defmodule Baudrate.Federation.GroupAnnounceTest do
   end
 
   describe "the carried activity faces every other check" do
+    test "only a Group relays: a Person announcing a same-host Delete is ignored", ctx do
+      article = remote_article(ctx.member, ctx.board)
+
+      person =
+        create_actor_at(
+          "https://#{@community_host}/u/relayer-#{System.unique_integer([:positive])}",
+          "relayer"
+        )
+
+      inner = %{
+        "id" =>
+          "https://#{@community_host}/activities/delete-#{System.unique_integer([:positive])}",
+        "type" => "Delete",
+        "actor" => ctx.member.ap_id,
+        "object" => article.ap_id
+      }
+
+      assert :ok = InboxHandler.handle(announce(person, inner), person, :shared)
+      refute Repo.get!(Content.Article, article.id).deleted_at
+    end
+
     test "an inner activity whose id is on another host is refused", ctx do
       inner =
         ctx.member
