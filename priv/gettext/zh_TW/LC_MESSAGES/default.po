@@ -11916,3 +11916,8 @@ msgstr "無法移除書籤。"
 #, elixir-autogen, elixir-format
 msgid "a removed post"
 msgstr "一篇已移除的文章"
+
+#: lib/baudrate_web/live/guest_event_guard.ex
+#, elixir-autogen, elixir-format
+msgid "Please sign in to do that."
+msgstr "請先登入才能這樣做。"

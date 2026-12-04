@@ -510,7 +510,10 @@ defmodule BaudrateWeb.Router do
       layout: {BaudrateWeb.Layouts, :app},
       on_mount: [
         {BaudrateWeb.AuthHooks, :rate_limit_mount},
-        {BaudrateWeb.AuthHooks, :optional_auth}
+        {BaudrateWeb.AuthHooks, :optional_auth},
+        # After :optional_auth, so `current_user` is set and the shared event
+        # hooks it attaches answer first.
+        BaudrateWeb.GuestEventGuard
       ] do
       live "/", HomeLive
       live "/search", SearchLive

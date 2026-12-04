@@ -11916,3 +11916,8 @@ msgstr "ブックマークを解除できませんでした。"
 #, elixir-autogen, elixir-format
 msgid "a removed post"
 msgstr "削除された投稿"
+
+#: lib/baudrate_web/live/guest_event_guard.ex
+#, elixir-autogen, elixir-format
+msgid "Please sign in to do that."
+msgstr "この操作にはログインが必要です。"

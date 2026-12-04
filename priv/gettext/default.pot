@@ -11957,3 +11957,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "a removed post"
 msgstr ""
+
+#: lib/baudrate_web/live/guest_event_guard.ex
+#, elixir-autogen, elixir-format
+msgid "Please sign in to do that."
+msgstr ""
