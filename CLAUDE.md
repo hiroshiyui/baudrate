@@ -264,7 +264,8 @@ that kind goes in it.
   lives in the database, never ETS.
 - Health report only on the loopback listener (ADR 0035); alerts after two failing polls,
   repeated daily (ADR 0044, `alerts_test.exs`). Workers beat after a completed run.
-  `LOG_FORMAT=json` must never raise.
+  `LOG_FORMAT=json` must never raise. Our log messages stay on one line:
+  `Logger.LineFilter` escapes CR/LF (interpolated input could forge entries).
 - Rate limiting: Hammer 7 through the `BaudrateWeb.RateLimiter` behaviour; never call
   `Hammer.*` directly (ADR 0012, fails open). Every IP-keyed bucket uses
   `RateLimits.ip_bucket/1` (IPv6 keyed by /64). Chain buckets narrowest first: a refused
