@@ -99,6 +99,11 @@ defmodule BaudrateWeb.LocaleControllerTest do
         "/@evil.example",
         "/x\\y",
         "/x\ny",
+        # A browser strips tabs, so these are //evil.example; Phoenix's
+        # redirect/2 raised on them (a 500), never redirected.
+        "/\t/evil.example",
+        "/%09/evil.example",
+        "/%09%09/evil.example",
         "javascript:alert(1)",
         "evil.example"
       ]

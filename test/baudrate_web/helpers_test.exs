@@ -12,6 +12,16 @@ defmodule BaudrateWeb.HelpersTest do
     end
   end
 
+  describe "local_path/2" do
+    test "refuses a raw or encoded tab, which a browser strips" do
+      for path <- ["/\t/evil.example", "/%09/evil.example", "/x/%09/y", "/a\tb"] do
+        assert BaudrateWeb.Helpers.local_path(path, "/") == "/", inspect(path)
+      end
+
+      assert BaudrateWeb.Helpers.local_path("/boards/x?q=a", "/") == "/boards/x?q=a"
+    end
+  end
+
   describe "local_admin_path/1" do
     test "keeps a path in the admin area" do
       assert Helpers.local_admin_path("/admin") == "/admin"

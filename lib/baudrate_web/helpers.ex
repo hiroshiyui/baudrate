@@ -1083,7 +1083,11 @@ defmodule BaudrateWeb.Helpers do
     * `..` — traversal, which can climb out of a scope a caller assumed;
     * `\\` — some parsers fold it to `/`, so `/\\evil.example` is `//evil.example`;
     * `@` — the authority separator, so `/@evil.example` can be read as a host;
-    * CR, LF, NUL — header and terminator injection.
+    * CR, LF, NUL — header and terminator injection;
+    * a tab, raw or as `%09` — a browser strips it, so `/\t/evil.example` is
+      `//evil.example`. Phoenix's `redirect/2` refuses such a path by raising,
+      so letting one through turned a crafted `return_to` into a 500 at the end
+      of the victim's sign-in.
 
   It deliberately does **not** try to parse the value as a URI and inspect the
   host: a rejection list of shapes is what the rest of the codebase already
@@ -1108,7 +1112,9 @@ defmodule BaudrateWeb.Helpers do
          not String.contains?(path, "\n") and
          not String.contains?(path, "\r") and
          not String.contains?(path, "@") and
-         not String.contains?(path, "\0") do
+         not String.contains?(path, "\0") and
+         not String.contains?(path, "\t") and
+         not String.contains?(String.downcase(path), "%09") do
       path
     else
       fallback
