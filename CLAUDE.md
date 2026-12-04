@@ -72,7 +72,7 @@ that kind goes in it.
 - A hook's `pushEvent` that can fire on any page is handled in a shared `AuthHooks`
   `attach_hook`, never per LiveView.
 - Guests send only the events `GuestEventGuard` lists per page (`:public_browsable`);
-  a new guest-facing event goes in its list (`guest_event_guard_test.exs`).
+  a new guest-facing event goes in its list (ADR 0091, `guest_event_guard_test.exs`).
 
 ### Federation — trust and origin (ADR 0046)
 - An identity claim is honoured only from the host that can prove it:

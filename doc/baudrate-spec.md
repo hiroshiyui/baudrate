@@ -188,6 +188,7 @@ What an authenticated account may do. Every one of these is enforced at a contex
 | Every seeded permission is either checked somewhere in lib/ or named in the known-unenforced list | [0042](adr/0042-roles-are-ordered-and-capabilities-are-not-configurable.md) | `Baudrate.Setup.default_permissions/0`, `Baudrate.Setup.has_permission?/2` | [`permissions_are_enforced_test.exs`](../test/baudrate/setup/permissions_are_enforced_test.exs) |
 | admin.manage_roles gates role reassignment in the context; a moderator cannot change a role | [0042](adr/0042-roles-are-ordered-and-capabilities-are-not-configurable.md) | `Baudrate.Auth.update_user_role/3` | [`permissions_are_enforced_test.exs`](../test/baudrate/setup/permissions_are_enforced_test.exs) |
 | No account changes its own role, admins included | [0042](adr/0042-roles-are-ordered-and-capabilities-are-not-configurable.md) | `Baudrate.Auth.update_user_role/3` | [`permissions_are_enforced_test.exs`](../test/baudrate/setup/permissions_are_enforced_test.exs) |
+| On a page guests browse, a guest's event the page does not list is halted with a sign-in flash, never reaching a handler | [0091](adr/0091-guests-send-only-the-events-a-page-lists.md) | `BaudrateWeb.GuestEventGuard.on_mount/4` | [`guest_event_guard_test.exs`](../test/baudrate_web/live/guest_event_guard_test.exs) |
 
 ## Privacy
 
