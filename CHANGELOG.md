@@ -9,6 +9,61 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [2.4.5] — 2026-12-04
+
+A security release from a full audit, with the dependency advisories cleared
+since 2.4.4. Deploy promptly. There are **two migrations**
+(`articles.forwarded_from_comment_id`, `users.sign_in_nonce_hash`) and no
+server setup changes. Anyone mid-sign-in during the deploy signs in again.
+
+### Security
+
+- `mdex` 0.15.0 fixes the EEF-CVE-2026-129522 … 137162 advisories in Markdown
+  rendering.
+- Outbound fetches are DNS-pinned on one connection per request instead of a
+  connection pool per host, which leaked a pool and its atoms for every host
+  fetched ([ADR 0089](doc/adr/0089-outbound-fetches-use-one-connection-per-request.md)).
+- A domain block now covers its subdomains, in the federation gate, the
+  content hiding and follow severing; an allowlist entry stays exact
+  ([ADR 0088](doc/adr/0088-a-domain-block-covers-its-subdomains.md)).
+- The sign-in and TOTP-reset tokens work once; a copied token can no longer
+  sign in again or replay a reset within its minute
+  ([ADR 0090](doc/adr/0090-sign-in-tokens-are-single-use.md)).
+- An account suspended between its password check and the session is refused
+  the session.
+- Federation trust: inbound votes on another server's poll are refused; a
+  boost credits its booster only for an object on the booster's own host; only
+  a Group relays a carried activity; a repeat `Move` within 30 days is dropped
+  before its target is fetched; an `Update` no longer rewrites a soft-deleted
+  remote article; remote profile HTML is cut before it is sanitized.
+- Forwarding a local comment makes one article per comment and is rate-limited;
+  a silenced moderator can no longer make board follows.
+- Guests can send only the events a public page lists; a hand-sent member
+  event no longer crashes the page
+  ([ADR 0091](doc/adr/0091-guests-send-only-the-events-a-page-lists.md)).
+- Invite codes carry 128 bits instead of 32. Codes already issued still work.
+- Secret-bearing schema fields are redacted from crash reports and `inspect`.
+- Baudrate's log messages escape CR and LF, so interpolated input cannot
+  forge a log line.
+- The avatar check no longer admits any RIFF file as WebP; the open-redirect
+  guard refuses a raw or encoded tab; LiveView websocket frames are capped at
+  2 MB; the media proxy checks its narrowest rate bucket first.
+
+### Fixed
+
+- Column strings from remote peers are bounded in codepoints, as the database
+  counts them, not graphemes.
+- An article is indexed and federated under at most 30 tags; every hashtag in
+  the body is still linked.
+- A member's vote on a remote poll no longer replaces the owner's counts with
+  this instance's votes alone.
+
+### Changed
+
+- Dependencies: ecto_sql 3.15.0 (ecto 3.15.0), gettext 1.1.0, wax_ 0.7.1;
+  the sanitizer NIF's crates; `pin-project-lite` 0.2.19 in the feed parser
+  (0.2.17 was yanked).
+
 ## [2.4.4] — 2026-11-28
 
 The bot feed parser moves to `feed-rs`, which takes the unmaintained `chrono`
