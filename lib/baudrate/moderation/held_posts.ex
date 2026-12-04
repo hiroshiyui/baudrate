@@ -475,7 +475,7 @@ defmodule Baudrate.Moderation.HeldPosts do
   @spec reject(HeldPost.t(), map(), String.t() | nil) ::
           {:ok, HeldPost.t()} | {:error, :not_found | Ecto.Changeset.t()}
   def reject(%HeldPost{} = held, reviewer, note) do
-    note = note |> to_string() |> String.trim() |> String.slice(0, 1000)
+    note = note |> to_string() |> String.trim() |> Baudrate.Text.truncate(1000)
     note = if note == "", do: nil, else: note
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 

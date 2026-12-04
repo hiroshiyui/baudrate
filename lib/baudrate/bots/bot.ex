@@ -200,7 +200,7 @@ defmodule Baudrate.Bots.Bot do
 
     Enum.find_value(patterns, fn %{"kind" => kind, "pattern" => pattern} ->
       cond do
-        String.length(pattern) > max ->
+        Baudrate.Text.codepoint_length(pattern) > max ->
           {"\"%{pattern}\" is longer than %{max} characters", pattern: pattern, max: max}
 
         ContentFilter.pattern_error(kind, pattern) == "has no letters or numbers" ->

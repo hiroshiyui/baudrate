@@ -124,7 +124,7 @@ defmodule Baudrate.Federation.DeliveryCircuits do
     |> Ecto.Changeset.change(
       Map.merge(changes, %{
         failures: failures,
-        last_error: error |> inspect() |> String.slice(0, 1000),
+        last_error: error |> inspect() |> Baudrate.Text.truncate(1000),
         updated_at: now
       })
     )

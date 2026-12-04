@@ -434,7 +434,7 @@ defmodule Baudrate.Setup.User do
       |> String.trim()
       # Collapse consecutive whitespace to single space
       |> String.replace(~r/\s+/, " ")
-      |> String.slice(0, 64)
+      |> Baudrate.Text.truncate(64)
 
     if result == "", do: nil, else: result
   end

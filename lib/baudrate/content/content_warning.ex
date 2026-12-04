@@ -76,7 +76,7 @@ defmodule Baudrate.Content.ContentWarning do
   defp normalize(text) when is_binary(text) do
     case String.trim(text) do
       "" -> nil
-      trimmed -> String.slice(trimmed, 0, @max_length)
+      trimmed -> Baudrate.Text.truncate(trimmed, @max_length)
     end
   end
 

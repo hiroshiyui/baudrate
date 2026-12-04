@@ -2440,7 +2440,10 @@ defmodule Baudrate.Federation.InboxHandler do
 
   # Mastodon sends the reporter's comment as plain text, and may send none.
   defp flag_reason(content) when is_binary(content) do
-    content |> Baudrate.Sanitizer.Native.strip_tags() |> String.trim() |> String.slice(0, 2000)
+    content
+    |> Baudrate.Sanitizer.Native.strip_tags()
+    |> String.trim()
+    |> Baudrate.Text.truncate(2000)
   end
 
   defp flag_reason(_content), do: ""

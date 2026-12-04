@@ -296,6 +296,14 @@ defmodule Baudrate.Federation.SanitizerTest do
       assert String.length(result) == 100
     end
 
+    test "bounds a name in codepoints, never splitting a grapheme" do
+      family = "👨\u200D👩\u200D👧\u200D👦"
+      result = Sanitizer.sanitize_display_name(String.duplicate(family, 20))
+
+      assert Baudrate.Text.codepoint_length(result) <= 100
+      assert result == String.duplicate(family, 14)
+    end
+
     test "preserves unicode display names" do
       assert Sanitizer.sanitize_display_name("アリス") == "アリス"
       assert Sanitizer.sanitize_display_name("Ålice Böb") == "Ålice Böb"

@@ -51,7 +51,8 @@ lib/
 │   ├── messaging/, moderation/, notification/, bots/, media/, crypto/, backup/,
 │   ├── health/, setup/, data_portability/, account_deletion/, account_migration/,
 │   └── announcements/, sanitizer/, html_parser/, logger/
-│      (release.ex: release tasks; retention.ex, dashboard.ex, pagination.ex, repo.ex)
+│      (release.ex: release tasks; retention.ex, dashboard.ex, pagination.ex, repo.ex,
+│       text.ex: codepoint-bounded length and truncation for column limits)
 ├── baudrate_web/          # Web layer
 │   ├── components/        #   layouts, core and comment components
 │   ├── controllers/       #   ActivityPub, feeds, sessions, media, pages

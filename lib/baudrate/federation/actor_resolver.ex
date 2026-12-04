@@ -391,7 +391,7 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_summary(summary) when is_binary(summary) do
     summary
     |> Sanitizer.sanitize()
-    |> String.slice(0, 5000)
+    |> Baudrate.Text.truncate(5000)
   end
 
   defp extract_profile_fields(%{"attachment" => attachments}) when is_list(attachments) do
@@ -416,7 +416,7 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_field_name(name) when is_binary(name) do
     name
     |> Sanitizer.sanitize_display_name()
-    |> String.slice(0, 255)
+    |> Baudrate.Text.truncate(255)
   end
 
   # `nil` or any non-string name (a number or a map had no clause and raised);
@@ -424,7 +424,7 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_field_name(_name), do: nil
 
   defp sanitize_field_value(value) when is_binary(value) do
-    value |> Sanitizer.sanitize() |> String.slice(0, 1000)
+    value |> Sanitizer.sanitize() |> Baudrate.Text.truncate(1000)
   end
 
   defp sanitize_field_value(_), do: ""

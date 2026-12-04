@@ -266,7 +266,7 @@ defmodule Baudrate.Bots do
 
     changes = %{
       error_count: new_error_count,
-      last_error: String.slice(error_message, 0, 1000),
+      last_error: Baudrate.Text.truncate(error_message, 1000),
       next_fetch_at: next_fetch
     }
 

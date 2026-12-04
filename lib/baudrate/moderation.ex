@@ -367,7 +367,7 @@ defmodule Baudrate.Moderation do
 
     from(r in Report, where: r.id == ^report.id)
     |> Repo.update_all(
-      set: [evidence_body: String.slice(body, 0, @evidence_limit), evidence_taken_at: now]
+      set: [evidence_body: Baudrate.Text.truncate(body, @evidence_limit), evidence_taken_at: now]
     )
 
     :ok

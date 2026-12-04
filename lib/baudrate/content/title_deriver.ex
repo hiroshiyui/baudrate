@@ -58,10 +58,10 @@ defmodule Baudrate.Content.TitleDeriver do
   """
   @spec truncate_title(String.t(), pos_integer()) :: String.t()
   def truncate_title(text, max_len) when is_binary(text) do
-    if String.length(text) <= max_len do
+    if Baudrate.Text.codepoint_length(text) <= max_len do
       text
     else
-      chunk = String.slice(text, 0, max_len - 1)
+      chunk = Baudrate.Text.truncate(text, max_len - 1)
 
       case String.contains?(chunk, " ") do
         true ->

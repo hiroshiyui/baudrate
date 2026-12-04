@@ -46,6 +46,16 @@ defmodule Baudrate.Content.TitleDeriverTest do
       assert String.length(result) <= 30
     end
 
+    test "bounds the title in codepoints, the unit the :title column counts" do
+      # 300 graphemes, 600 codepoints: a grapheme-counted cut left 509
+      # codepoints and failed validate_length(:title, max: 255).
+      text = String.duplicate("e\u0301", 300)
+      result = TitleDeriver.truncate_title(text, 255)
+
+      assert String.ends_with?(result, "…")
+      assert Baudrate.Text.codepoint_length(result) <= 255
+    end
+
     test "truncates CJK text at character boundary" do
       text = String.duplicate("漢", 100)
       result = TitleDeriver.truncate_title(text, 10)

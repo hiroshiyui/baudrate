@@ -95,8 +95,10 @@ that kind goes in it.
   announce path; other carried types only if on the group's host (ADR 0053,
   `group_announce_test.exs`).
 - Remote strings reaching a column need a bound (truncate at ingest + `validate_length`);
-  `TitleDeriver.truncate_title/2` counts the ellipsis. Remote `url` is https-only; peer
-  `published_at` clamped to now. Remote names/usernames go through `Federation.Sanitizer`.
+  `TitleDeriver.truncate_title/2` counts the ellipsis. Bound in codepoints with
+  `Baudrate.Text.truncate/2` / `codepoint_length/1`, never `String.slice`/`String.length`.
+  Remote `url` is https-only; peer `published_at` clamped to now. Remote names/usernames
+  go through `Federation.Sanitizer`.
 - Inbound actor keys: RSA ≥ 2048 (`HTTPSignature.validate_public_key_pem/1`) at ingest and
   at verify. `sign/5`/`sign_get/3` never return a `host` header.
 

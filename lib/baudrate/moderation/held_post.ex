@@ -122,7 +122,10 @@ defmodule Baudrate.Moderation.HeldPost do
   defp valid_poll?(%{"mode" => mode, "options" => options} = poll)
        when mode in ["single", "multiple"] and is_list(options) do
     length(options) in 2..@max_poll_options and
-      Enum.all?(options, &(is_binary(&1) and String.length(&1) <= @max_option_length)) and
+      Enum.all?(
+        options,
+        &(is_binary(&1) and Baudrate.Text.codepoint_length(&1) <= @max_option_length)
+      ) and
       valid_open_for?(poll["open_for"]) and
       map_size(poll) <= 3
   end

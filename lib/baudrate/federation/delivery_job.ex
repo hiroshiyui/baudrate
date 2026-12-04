@@ -156,6 +156,6 @@ defmodule Baudrate.Federation.DeliveryJob do
     job |> change(changes)
   end
 
-  defp truncate_error(msg) when is_binary(msg), do: String.slice(msg, 0, 1000)
-  defp truncate_error(msg), do: msg |> inspect() |> String.slice(0, 1000)
+  defp truncate_error(msg) when is_binary(msg), do: Baudrate.Text.truncate(msg, 1000)
+  defp truncate_error(msg), do: msg |> inspect() |> Baudrate.Text.truncate(1000)
 end

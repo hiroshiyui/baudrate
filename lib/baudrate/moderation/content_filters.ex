@@ -385,7 +385,7 @@ defmodule Baudrate.Moderation.ContentFilters do
       report =
         if evidence,
           do: %Report{
-            evidence_body: String.slice(evidence, 0, 64_000),
+            evidence_body: Baudrate.Text.truncate(evidence, 64_000),
             evidence_taken_at: DateTime.utc_now() |> DateTime.truncate(:second)
           },
           else: %Report{}

@@ -91,7 +91,7 @@ defmodule BaudrateWeb.ShareTargetController do
   end
 
   defp truncate_param(nil, _max), do: ""
-  defp truncate_param(val, max) when is_binary(val), do: String.slice(val, 0, max)
+  defp truncate_param(val, max) when is_binary(val), do: Baudrate.Text.truncate(val, max)
   defp truncate_param(_val, _max), do: ""
 
   defp maybe_put(map, _key, ""), do: map

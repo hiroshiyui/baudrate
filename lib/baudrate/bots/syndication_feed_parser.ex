@@ -94,7 +94,7 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
 
     text
     |> String.trim()
-    |> String.slice(0, @max_title_length)
+    |> Baudrate.Text.truncate(@max_title_length)
   end
 
   defp normalize_body(content, summary) do

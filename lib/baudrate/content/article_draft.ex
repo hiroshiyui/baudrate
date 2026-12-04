@@ -103,9 +103,14 @@ defmodule Baudrate.Content.ArticleDraft do
   defp validate_poll_options(changeset) do
     validate_change(changeset, :poll_options, fn :poll_options, options ->
       cond do
-        length(options) > 20 -> [poll_options: "has too many options"]
-        Enum.any?(options, &(String.length(&1) > 255)) -> [poll_options: "option is too long"]
-        true -> []
+        length(options) > 20 ->
+          [poll_options: "has too many options"]
+
+        Enum.any?(options, &(Baudrate.Text.codepoint_length(&1) > 255)) ->
+          [poll_options: "option is too long"]
+
+        true ->
+          []
       end
     end)
   end

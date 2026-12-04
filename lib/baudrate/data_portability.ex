@@ -567,7 +567,7 @@ defmodule Baudrate.DataPortability do
   defp blank_to_nil(value) when is_binary(value) do
     case String.trim(value) do
       "" -> nil
-      trimmed -> String.slice(trimmed, 0, 200)
+      trimmed -> Baudrate.Text.truncate(trimmed, 200)
     end
   end
 

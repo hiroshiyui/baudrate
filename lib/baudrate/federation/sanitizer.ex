@@ -90,7 +90,5 @@ defmodule Baudrate.Federation.Sanitizer do
 
   def sanitize_username(_), do: nil
 
-  defp truncate(text, max) do
-    if String.length(text) > max, do: String.slice(text, 0, max), else: text
-  end
+  defp truncate(text, max), do: Baudrate.Text.truncate(text, max)
 end

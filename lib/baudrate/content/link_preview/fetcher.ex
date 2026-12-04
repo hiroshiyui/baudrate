@@ -101,7 +101,7 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
         preview
         |> LinkPreview.fetched_changeset(%{
           status: "failed",
-          error: String.slice(inspect(reason), 0, 255),
+          error: Baudrate.Text.truncate(inspect(reason), 255),
           image_path: nil
         })
         |> Repo.update()
@@ -196,7 +196,7 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
     |> Sanitizer.strip_tags()
     |> strip_control_chars()
     |> String.trim()
-    |> String.slice(0, max)
+    |> Baudrate.Text.truncate(max)
     |> case do
       "" -> nil
       s -> s
@@ -269,7 +269,7 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
       url_hash: url_hash,
       domain: domain,
       status: "failed",
-      error: String.slice(error, 0, 255),
+      error: Baudrate.Text.truncate(error, 255),
       fetched_at: DateTime.utc_now() |> DateTime.truncate(:second)
     }
 

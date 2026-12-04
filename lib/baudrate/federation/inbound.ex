@@ -84,7 +84,7 @@ defmodule Baudrate.Federation.Inbound do
 
     row = %InboundActivity{
       activity_id: activity_id,
-      activity_type: String.slice(type, 0, 64),
+      activity_type: Baudrate.Text.truncate(type, 64),
       activity_json: raw_body,
       remote_actor_id: remote_actor.id,
       target_type: target_type,
@@ -194,7 +194,7 @@ defmodule Baudrate.Federation.Inbound do
     Repo.update_all(from(a in InboundActivity, where: a.id == ^row.id),
       set: [
         status: Atom.to_string(status),
-        last_error: error && String.slice(error, 0, 1000),
+        last_error: error && Baudrate.Text.truncate(error, 1000),
         activity_json: nil,
         processed_at: now,
         updated_at: now
@@ -212,7 +212,7 @@ defmodule Baudrate.Federation.Inbound do
   def record_interrupted(id, reason) do
     case Repo.get(InboundActivity, id) do
       %InboundActivity{status: "pending"} = row ->
-        error = inspect(reason) |> String.slice(0, 1000)
+        error = inspect(reason) |> Baudrate.Text.truncate(1000)
 
         if row.attempts >= max_attempts() do
           Logger.error("federation.inbound_failed: id=#{row.id} type=#{row.activity_type}")
