@@ -180,6 +180,15 @@ defmodule Baudrate.AvatarTest do
       assert {:error, :invalid_image} = Avatar.process_upload(fake_path, nil)
     end
 
+    test "rejects a RIFF container that is not WebP before any decoder sees it" do
+      path = Path.join(System.tmp_dir!(), "avatar-wav-#{System.unique_integer([:positive])}.webp")
+      # A WAV header: RIFF, then WAVE where WebP has WEBP.
+      File.write!(path, "RIFF" <> <<36::little-32>> <> "WAVEfmt " <> :binary.copy(<<0>>, 24))
+      on_exit(fn -> File.rm(path) end)
+
+      assert {:error, :invalid_image} = Avatar.process_upload(path, nil)
+    end
+
     test "rejects file that is too small for magic bytes check", %{tiny_path: tiny_path} do
       assert {:error, :invalid_image} = Avatar.process_upload(tiny_path, nil)
     end

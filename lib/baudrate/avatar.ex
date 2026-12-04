@@ -19,11 +19,11 @@ defmodule Baudrate.Avatar do
 
   @id_re ~r/\A[0-9a-f]{64}\z/
 
+  # WebP is checked separately, as `RIFF????WEBP`: a bare `RIFF` prefix here
+  # admitted every RIFF container (WAV, AVI, ANI) to the decoder.
   @magic_bytes %{
     <<0xFF, 0xD8, 0xFF>> => :jpeg,
-    <<0x89, 0x50, 0x4E, 0x47>> => :png,
-    # WebP: starts with RIFF....WEBP
-    "RIFF" => :webp_prefix
+    <<0x89, 0x50, 0x4E, 0x47>> => :png
   }
 
   @doc """
