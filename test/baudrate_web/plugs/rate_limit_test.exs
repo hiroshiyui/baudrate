@@ -13,7 +13,7 @@ defmodule BaudrateWeb.Plugs.RateLimitTest do
   describe "login rate limiting" do
     test "allows requests under the limit", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       Sandbox.set_fun(fn _bucket, _scale, _limit ->
         {:allow, 1}
@@ -92,7 +92,7 @@ defmodule BaudrateWeb.Plugs.RateLimitTest do
   describe "error path (fail-open)" do
     test "passes through on backend error", %{conn: conn} do
       user = setup_user("user")
-      token = Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", user.id)
+      token = Baudrate.TestSignInTokens.user_auth(user.id)
 
       Sandbox.set_fun(fn _bucket, _scale, _limit ->
         {:error, :backend_down}
