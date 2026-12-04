@@ -2792,6 +2792,61 @@ defmodule Baudrate.ContentTest do
       assert hd(new_article.boards).id == board.id
     end
 
+    # A local comment's article gets its own ap_id, so the old dedupe (an
+    # article whose ap_id is the comment's) never matched it: each repeat of
+    # the event minted and federated one more article in the author's name.
+    test "forwarding a local comment again reuses its one article", %{user: user, board: board} do
+      author = create_user("user")
+      thread_board = create_board(%{name: "TB", slug: "tb-#{System.unique_integer([:positive])}"})
+      other_board = create_board(%{name: "OB", slug: "ob-#{System.unique_integer([:positive])}"})
+
+      {:ok, %{article: article}} =
+        Content.create_article(
+          %{
+            title: "Parent",
+            body: "body",
+            slug: "parent-dup-#{System.unique_integer([:positive])}",
+            user_id: author.id
+          },
+          [thread_board.id]
+        )
+
+      {:ok, comment} =
+        Content.create_comment(%{
+          body: "Worth a thread",
+          article_id: article.id,
+          user_id: author.id
+        })
+
+      assert {:ok, first} = Content.forward_comment_to_board(comment, board, user)
+      assert {:ok, again} = Content.forward_comment_to_board(comment, board, user)
+      assert again.id == first.id
+
+      assert {:ok, elsewhere} = Content.forward_comment_to_board(comment, other_board, user)
+      assert elsewhere.id == first.id
+
+      assert Baudrate.Repo.preload(elsewhere, :boards, force: true).boards
+             |> Enum.map(& &1.id)
+             |> Enum.sort() == Enum.sort([board.id, other_board.id])
+
+      count =
+        Baudrate.Repo.aggregate(
+          from(a in Baudrate.Content.Article, where: a.forwarded_from_comment_id == ^comment.id),
+          :count
+        )
+
+      assert count == 1
+
+      # A deleted forward stays deleted rather than reappearing elsewhere.
+      Baudrate.Repo.update_all(
+        from(a in Baudrate.Content.Article, where: a.id == ^first.id),
+        set: [deleted_at: DateTime.utc_now() |> DateTime.truncate(:second)]
+      )
+
+      third_board = create_board(%{name: "3B", slug: "3b-#{System.unique_integer([:positive])}"})
+      assert {:error, :not_found} = Content.forward_comment_to_board(comment, third_board, user)
+    end
+
     # ADR 0085: a local comment forwarded by someone else becomes an article
     # in its author's name. Only words the network already has, from an
     # author who may still act.

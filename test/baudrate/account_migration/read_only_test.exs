@@ -94,7 +94,7 @@ defmodule Baudrate.AccountMigration.ReadOnlyTest do
 
     assert {:ok, _} =
              Content.create_article(Map.put(attrs, :user_id, mover.id), [board.id],
-               forwarded_comment: true
+               forwarded_comment: %Baudrate.Content.Comment{}
              )
   end
 

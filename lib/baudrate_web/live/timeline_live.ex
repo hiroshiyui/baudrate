@@ -626,20 +626,23 @@ defmodule BaudrateWeb.TimelineLive do
     with {:ok, board_id} <- parse_id(board_id_str),
          {:ok, board} <- Content.get_board(board_id) do
       result =
-        case item_type do
-          "timeline_item" ->
+        case {BaudrateWeb.ArticleHelpers.check_forward_rate_limit(user), item_type} do
+          {{:error, :rate_limited} = limited, _} ->
+            limited
+
+          {:ok, "timeline_item"} ->
             case Baudrate.Repo.get(Federation.TimelineItem, item_id) do
               nil -> {:error, :not_found}
               timeline_item -> Content.forward_timeline_item_to_board(timeline_item, board, user)
             end
 
-          "comment" ->
+          {:ok, "comment"} ->
             case Baudrate.Repo.get(Baudrate.Content.Comment, item_id) do
               nil -> {:error, :not_found}
               comment -> Content.forward_comment_to_board(comment, board, user)
             end
 
-          _ ->
+          {:ok, _} ->
             {:error, :unknown_type}
         end
 
@@ -652,6 +655,10 @@ defmodule BaudrateWeb.TimelineLive do
            |> assign(:forward_search_results, [])
            |> assign(:forward_search_query, "")
            |> put_flash(:info, gettext("Forwarded to board."))}
+
+        {:error, :rate_limited} ->
+          {:noreply,
+           put_flash(socket, :error, gettext("Too many actions. Please try again later."))}
 
         {:error, :unauthorized} ->
           {:noreply, put_flash(socket, :error, gettext("Not authorized."))}

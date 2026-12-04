@@ -57,6 +57,10 @@ defmodule Baudrate.Content.Article do
     belongs_to :user, Baudrate.Setup.User
     belongs_to :remote_actor, RemoteActor
     belongs_to :link_preview, LinkPreview
+
+    # The local comment this article was materialized from by a forward
+    # (`Content.forward_comment_to_board/3`). Set by the server, never cast.
+    belongs_to :forwarded_from_comment, Baudrate.Content.Comment
     has_many :board_articles, BoardArticle
     has_many :comments, Comment
     has_many :likes, ArticleLike
@@ -114,6 +118,7 @@ defmodule Baudrate.Content.Article do
     |> assoc_constraint(:user)
     |> unique_constraint(:slug)
     |> unique_constraint(:ap_id)
+    |> unique_constraint(:forwarded_from_comment_id)
   end
 
   @doc "Changeset for updating a local article (title and body only, slug stays fixed)."

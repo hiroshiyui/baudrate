@@ -792,6 +792,32 @@ defmodule BaudrateWeb.ArticleLiveTest do
     end
   end
 
+  describe "forward a comment to a board" do
+    test "is rate limited like forwarding an article", %{
+      conn: conn,
+      user: user,
+      board: board,
+      article: article
+    } do
+      {:ok, comment} =
+        Content.create_comment(%{body: "Forward this", article_id: article.id, user_id: user.id})
+
+      {:ok, lv, _html} = live(conn, "/articles/#{article.slug}")
+      render_click(lv, "toggle_comment_forward", %{"id" => to_string(comment.id)})
+
+      BaudrateWeb.RateLimiter.Sandbox.set_response({:deny, 60_000})
+
+      html = render_click(lv, "forward_comment_to_board", %{"board-id" => to_string(board.id)})
+      assert html =~ "Too many actions"
+
+      refute Repo.exists?(
+               from(a in Baudrate.Content.Article,
+                 where: a.forwarded_from_comment_id == ^comment.id
+               )
+             )
+    end
+  end
+
   describe "forward to board" do
     test "shows forward button for board-less articles owned by user", %{conn: conn, user: user} do
       {:ok, %{article: boardless}} =

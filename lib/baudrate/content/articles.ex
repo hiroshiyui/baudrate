@@ -227,8 +227,9 @@ defmodule Baudrate.Content.Articles do
 
     * `:image_ids`, `:poll` — uploads to attach, and a poll to create.
     * `:trusted` — for bots, which may set `url` and `published_at`.
-    * `:forwarded_comment` — a comment forwarded into a board; not new
-      writing, so none of the gates above applies.
+    * `:forwarded_comment` — the `%Comment{}` forwarded into a board; not new
+      writing, so none of the gates above applies. The article records it as
+      `forwarded_from_comment_id`, one article per comment.
     * `:held_post` — the held submission a moderator approved
       (`Baudrate.Moderation.HeldPosts.approve/2`). Only the author's standing
       is checked again, and deleting the held row is the transaction's first
@@ -243,7 +244,7 @@ defmodule Baudrate.Content.Articles do
     cond do
       # A comment forwarded into a board by someone else keeps its author and
       # is not new writing by that author.
-      Keyword.get(opts, :forwarded_comment, false) ->
+      match?(%Comment{}, Keyword.get(opts, :forwarded_comment)) ->
         do_create_article(attrs, board_ids, opts)
 
       # A held post a moderator approved (ADR 0065). It passed the filters and
@@ -391,6 +392,15 @@ defmodule Baudrate.Content.Articles do
       if Keyword.get(opts, :trusted, false),
         do: Article.trusted_changeset(%Article{}, attrs),
         else: Article.changeset(%Article{}, attrs)
+
+    changeset =
+      case Keyword.get(opts, :forwarded_comment) do
+        %Comment{id: comment_id} ->
+          Ecto.Changeset.put_change(changeset, :forwarded_from_comment_id, comment_id)
+
+        nil ->
+          changeset
+      end
 
     result =
       Ecto.Multi.new()
@@ -843,11 +853,16 @@ defmodule Baudrate.Content.Articles do
         {:error, :cannot_post}
 
       true ->
-        # Check if already materialized
-        if comment.ap_id do
-          existing = Repo.get_by(Article, ap_id: comment.ap_id)
+        case materialized_article(comment) do
+          nil ->
+            do_materialize_comment(comment, board)
 
-          if existing do
+          # A deleted forward stays deleted: forwarding again must not
+          # resurrect it into another board.
+          %Article{deleted_at: %DateTime{}} ->
+            {:error, :not_found}
+
+          existing ->
             existing = Permissions.ensure_boards_loaded(existing)
 
             if Enum.any?(existing.boards, &(&1.id == board.id)) do
@@ -864,14 +879,23 @@ defmodule Baudrate.Content.Articles do
                   err
               end
             end
-          else
-            do_materialize_comment(comment, board)
-          end
-        else
-          do_materialize_comment(comment, board)
         end
     end
   end
+
+  # The article a comment was already materialized as, if any. A remote
+  # comment's article keeps the comment's ap_id; a local comment's gets its
+  # own, so it is found by `forwarded_from_comment_id` — without that, every
+  # repeat of a forward minted and federated another article in the author's
+  # name.
+  defp materialized_article(%Comment{remote_actor_id: rid, ap_id: ap_id})
+       when not is_nil(rid) and is_binary(ap_id),
+       do: Repo.get_by(Article, ap_id: ap_id)
+
+  defp materialized_article(%Comment{remote_actor_id: nil, id: id}),
+    do: Repo.get_by(Article, forwarded_from_comment_id: id)
+
+  defp materialized_article(_comment), do: nil
 
   # A local comment forwarded by someone else becomes an article in its
   # author's name, published to the target board's followers (ADR 0085). That
@@ -947,7 +971,7 @@ defmodule Baudrate.Content.Articles do
       # `create_article/3` publishes the article's Create and the board's
       # Announce itself. This used to publish them a second time as well,
       # under new activity ids, so the board's followers received both twice.
-      case Baudrate.Content.create_article(attrs, [board.id], forwarded_comment: true) do
+      case Baudrate.Content.create_article(attrs, [board.id], forwarded_comment: comment) do
         {:ok, %{article: article}} ->
           {:ok, article}
 

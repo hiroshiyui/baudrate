@@ -764,6 +764,7 @@ defmodule BaudrateWeb.ArticleLive do
          {:ok, board} <- Content.get_board(board_id),
          %Baudrate.Content.Comment{} = comment <-
            Baudrate.Repo.get(Baudrate.Content.Comment, comment_id) || {:error, :not_found},
+         :ok <- check_forward_rate_limit(user),
          {:ok, _article} <- Content.forward_comment_to_board(comment, board, user) do
       {:noreply,
        socket
@@ -772,6 +773,10 @@ defmodule BaudrateWeb.ArticleLive do
        |> assign(:comment_forward_search_query, "")
        |> put_flash(:info, gettext("Comment forwarded to board."))}
     else
+      {:error, :rate_limited} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Too many actions. Please try again later."))}
+
       {:error, :unauthorized} ->
         {:noreply, put_flash(socket, :error, gettext("Not authorized."))}
 
