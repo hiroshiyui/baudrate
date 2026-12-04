@@ -66,10 +66,14 @@ defmodule BaudrateWeb.MediaController do
   defp fetch_and_serve(conn, url) do
     host = URI.parse(url).host
 
+    # Narrowest bucket first. A fixed-window hit counts even when it refuses,
+    # so with the instance-wide bucket first, requests the per-IP limit then
+    # refused still spent the shared budget: two addresses replaying one
+    # uncached URL held every reader's remote images at 429.
     with :ok <- refuse_blocked_domain(host),
-         :ok <- RateLimits.check_media_fetch_global(),
          :ok <- RateLimits.check_media_fetch_ip(client_ip(conn)),
-         :ok <- RateLimits.check_media_fetch_domain(host) do
+         :ok <- RateLimits.check_media_fetch_domain(host),
+         :ok <- RateLimits.check_media_fetch_global() do
       case Cache.fetch_and_store(url) do
         {:ok, path} ->
           send_image(conn, path, url)

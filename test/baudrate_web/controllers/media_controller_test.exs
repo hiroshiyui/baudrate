@@ -161,5 +161,23 @@ defmodule BaudrateWeb.MediaControllerTest do
 
       BaudrateWeb.RateLimiter.Sandbox.set_global_response({:allow, 1})
     end
+
+    test "a request the per-IP limit refuses spends no shared budget", %{conn: conn} do
+      {:ok, seen} = Agent.start_link(fn -> [] end)
+      stub(fn c -> Plug.Conn.send_resp(c, 200, @png) end)
+
+      BaudrateWeb.RateLimiter.Sandbox.set_fun(fn bucket, _scale, _limit ->
+        Agent.update(seen, &[bucket | &1])
+        if String.starts_with?(bucket, "media_fetch_ip:"), do: {:deny, 0}, else: {:allow, 1}
+      end)
+
+      conn = get(conn, Proxy.url(unique_url()))
+      assert conn.status == 429
+
+      buckets = Agent.get(seen, & &1)
+      assert Enum.any?(buckets, &String.starts_with?(&1, "media_fetch_ip:"))
+      refute "media_fetch:global" in buckets
+      refute Enum.any?(buckets, &String.starts_with?(&1, "media_domain:"))
+    end
   end
 end
