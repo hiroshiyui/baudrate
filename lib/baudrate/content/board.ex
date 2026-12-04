@@ -32,7 +32,7 @@ defmodule Baudrate.Content.Board do
     field :ap_enabled, :boolean, default: true
     field :ap_accept_policy, :string, default: "followers_only"
     field :ap_public_key, :string
-    field :ap_private_key_encrypted, :binary
+    field :ap_private_key_encrypted, :binary, redact: true
 
     belongs_to :parent, __MODULE__
     has_many :children, __MODULE__, foreign_key: :parent_id

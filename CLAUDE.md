@@ -336,6 +336,8 @@ that kind goes in it.
 ## Security Rules
 
 - Never `String.to_atom/1` on user input; never user input in file paths.
+- A schema field holding a secret, a hash of one or ciphertext is `redact: true`: crash
+  reports print whole sockets (`schema_redaction_test.exs`).
 - Validate at every boundary; federation HTML sanitized before storage.
 - Rate limit all public endpoints; uploads checked by magic bytes, avatars re-encoded;
   every libvips decode behind `Media.ImageBounds.validate/1` (40 MP / 12 000 px, ADR 0079).

@@ -110,8 +110,8 @@ defmodule Baudrate.Setup.User do
   schema "users" do
     field :username, :string
     field :display_name, :string
-    field :hashed_password, :string
-    field :totp_secret, :binary
+    field :hashed_password, :string, redact: true
+    field :totp_secret, :binary, redact: true
     field :totp_enabled, :boolean, default: false
     field :totp_enabled_at, :utc_datetime
     field :totp_last_used_step, :integer
@@ -124,7 +124,7 @@ defmodule Baudrate.Setup.User do
     field :banned_at, :utc_datetime
     field :ban_reason, :string
     field :ap_public_key, :string
-    field :ap_private_key_encrypted, :binary
+    field :ap_private_key_encrypted, :binary, redact: true
     field :signature, :string
     field :bio, :string
     field :dm_access, :string, default: "anyone"

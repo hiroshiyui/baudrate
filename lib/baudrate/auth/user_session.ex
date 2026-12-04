@@ -27,8 +27,8 @@ defmodule Baudrate.Auth.UserSession do
   import Ecto.Changeset
 
   schema "user_sessions" do
-    field :token_hash, :binary
-    field :refresh_token_hash, :binary
+    field :token_hash, :binary, redact: true
+    field :refresh_token_hash, :binary, redact: true
     field :expires_at, :utc_datetime
     field :refreshed_at, :utc_datetime
     field :ip_address, :string

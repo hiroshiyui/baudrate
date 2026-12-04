@@ -30,7 +30,7 @@ defmodule Baudrate.Auth.RecoveryCode do
   import Ecto.Changeset
 
   schema "recovery_codes" do
-    field :code_hash, :binary
+    field :code_hash, :binary, redact: true
     field :key_id, :string
     field :used_at, :utc_datetime
 

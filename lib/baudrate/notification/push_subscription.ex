@@ -16,7 +16,7 @@ defmodule Baudrate.Notification.PushSubscription do
   schema "push_subscriptions" do
     field :endpoint, :string
     field :p256dh, :binary
-    field :auth, :binary
+    field :auth, :binary, redact: true
     field :user_agent, :string
 
     belongs_to :user, Baudrate.Setup.User
