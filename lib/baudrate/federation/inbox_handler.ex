@@ -1427,7 +1427,7 @@ defmodule Baudrate.Federation.InboxHandler do
       # attribute attacker-chosen content to a victim on another instance —
       # impersonation + `ap_id` cache poisoning. Drop it rather than fall back to
       # crediting the booster with foreign content.
-      not announce_attribution_bound?(object) ->
+      not announce_attribution_bound?(object, booster_actor) ->
         Logger.warning(
           "federation.announce: attributedTo/object origin mismatch ap_id=#{announce_ap_id}"
         )
@@ -1466,11 +1466,13 @@ defmodule Baudrate.Federation.InboxHandler do
   end
 
   # An announced object's author must live on the same host as the object `id`.
-  # A missing `attributedTo` is permitted (authorship falls back to the booster,
-  # who is the verified signer of the Announce); a present one must be same-host.
-  defp announce_attribution_bound?(object) do
+  # With no usable `attributedTo` the booster is credited, so the booster must
+  # live there too: before, a booster could announce an object id on another
+  # instance that named no author (or named it in a shape we did not read) and
+  # have it stored as their own, claiming that `ap_id`.
+  defp announce_attribution_bound?(object, booster_actor) do
     case resolve_attributed_to(object) do
-      nil -> true
+      nil -> same_host?(booster_actor.ap_id, object["id"])
       author_uri -> same_host?(author_uri, object["id"])
     end
   end
@@ -1637,6 +1639,10 @@ defmodule Baudrate.Federation.InboxHandler do
   end
 
   defp resolve_attributed_to(%{"attributedTo" => [%{"id" => id} | _]}) when is_binary(id) do
+    id
+  end
+
+  defp resolve_attributed_to(%{"attributedTo" => %{"id" => id}}) when is_binary(id) do
     id
   end
 

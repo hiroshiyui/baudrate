@@ -527,6 +527,90 @@ defmodule Baudrate.Federation.InboxHandlerFeedTest do
       assert item.remote_actor_id == content_author.id
     end
 
+    test "an author-less object on another host is not credited to the booster",
+         %{user: user, actor: actor} do
+      create_accepted_follow(user, actor)
+      uid = System.unique_integer([:positive])
+      object_uri = "https://victim.example/notes/unsigned-#{uid}"
+      announce_ap_id = "https://remote.example/activities/announce-foreign-#{uid}"
+
+      # Fetched from its own host, but it names no author we can read: a bare
+      # map without `id`, or nothing at all.
+      for attributed <- [nil, %{"type" => "Person"}] do
+        Req.Test.stub(Baudrate.Federation.HTTPClient, fn conn ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/activity+json")
+          |> Plug.Conn.send_resp(
+            200,
+            Jason.encode!(
+              %{
+                "type" => "Note",
+                "id" => object_uri,
+                "content" => "<p>Not the booster's</p>",
+                "to" => ["https://www.w3.org/ns/activitystreams#Public"]
+              }
+              |> then(&if(attributed, do: Map.put(&1, "attributedTo", attributed), else: &1))
+            )
+          )
+        end)
+
+        activity = %{
+          "id" => announce_ap_id,
+          "type" => "Announce",
+          "actor" => actor.ap_id,
+          "object" => object_uri
+        }
+
+        assert :ok = InboxHandler.handle(activity, actor, :shared)
+        assert Federation.get_timeline_item_by_ap_id(announce_ap_id) == nil
+      end
+    end
+
+    test "an author-less object on the booster's own host is credited to the booster",
+         %{user: user, actor: actor} do
+      create_accepted_follow(user, actor)
+      uid = System.unique_integer([:positive])
+      announce_ap_id = "https://remote.example/activities/announce-own-#{uid}"
+
+      activity = %{
+        "id" => announce_ap_id,
+        "type" => "Announce",
+        "actor" => actor.ap_id,
+        "object" => %{
+          "type" => "Note",
+          "id" => "https://remote.example/notes/own-#{uid}",
+          "content" => "<p>Mine</p>",
+          "to" => ["https://www.w3.org/ns/activitystreams#Public"]
+        }
+      }
+
+      assert :ok = InboxHandler.handle(activity, actor, :shared)
+      assert Federation.get_timeline_item_by_ap_id(announce_ap_id).remote_actor_id == actor.id
+    end
+
+    test "a bare-map attributedTo names the author", %{user: user, actor: actor} do
+      create_accepted_follow(user, actor)
+      author = create_remote_actor()
+      uid = System.unique_integer([:positive])
+      announce_ap_id = "https://remote.example/activities/announce-map-#{uid}"
+
+      activity = %{
+        "id" => announce_ap_id,
+        "type" => "Announce",
+        "actor" => actor.ap_id,
+        "object" => %{
+          "type" => "Note",
+          "id" => "https://remote.example/notes/map-#{uid}",
+          "content" => "<p>Theirs</p>",
+          "attributedTo" => %{"type" => "Person", "id" => author.ap_id},
+          "to" => ["https://www.w3.org/ns/activitystreams#Public"]
+        }
+      }
+
+      assert :ok = InboxHandler.handle(activity, actor, :shared)
+      assert Federation.get_timeline_item_by_ap_id(announce_ap_id).remote_actor_id == author.id
+    end
+
     test "Announce timeline item appears in user's feed", %{user: user, actor: actor} do
       create_accepted_follow(user, actor)
 
