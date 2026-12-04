@@ -42,8 +42,13 @@ defmodule BaudrateWeb.Endpoint do
     secure: Mix.env() == :prod
   ]
 
+  # `max_frame_size`: Bandit's default is 8 MB, and anyone may open this
+  # socket. The largest legitimate frame is a full form submit: a 64 KB body
+  # of four-byte characters, percent-encoded, is about 800 KB; LiveView upload
+  # chunks are 64 KB.
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [
+      max_frame_size: 2_000_000,
       connect_info: [:peer_data, :x_headers, :user_agent, :uri, session: @session_options]
     ],
     longpoll: [
