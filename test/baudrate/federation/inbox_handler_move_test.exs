@@ -346,6 +346,24 @@ defmodule Baudrate.Federation.InboxHandlerMoveTest do
       assert moved_to == first.ap_id
     end
 
+    test "a second Move inside the 30 days fetches nothing", %{user: user, actor: actor} do
+      create_accepted_follow(user, actor)
+      first = create_remote_actor(%{domain: "first.example"})
+      stub_target_actor(first, [actor.ap_id])
+      assert :ok = InboxHandler.handle(move_activity(actor, first.ap_id), actor, :shared)
+
+      test_pid = self()
+
+      Req.Test.stub(HTTPClient, fn conn ->
+        send(test_pid, {:fetched, conn.host})
+        Plug.Conn.send_resp(conn, 404, "")
+      end)
+
+      target = "https://elsewhere.example/users/next"
+      assert :ok = InboxHandler.handle(move_activity(actor, target), actor, :shared)
+      refute_received {:fetched, _}
+    end
+
     test "a Move to a local account that lists the actor becomes a local follow",
          %{user: user, actor: actor} do
       create_accepted_follow(user, actor)

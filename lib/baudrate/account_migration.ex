@@ -762,11 +762,29 @@ defmodule Baudrate.AccountMigration do
   @spec handle_inbound_move(RemoteActor.t(), String.t()) ::
           :ok | {:error, :move_not_authorized}
   def handle_inbound_move(%RemoteActor{} = origin, target_uri) when is_binary(target_uri) do
-    if Validator.local_actor?(target_uri) do
-      move_to_local(origin, target_uri)
-    else
-      move_to_remote(origin, target_uri)
+    cond do
+      # Read before anything is fetched: the claim below decides the race,
+      # but without this every `Move` an origin sent inside its 30 days cost
+      # a forced, signed fetch of a URI of its choosing.
+      recently_moved?(origin) ->
+        log_move_ignored(origin, target_uri, "recently_moved")
+        :ok
+
+      Validator.local_actor?(target_uri) ->
+        move_to_local(origin, target_uri)
+
+      true ->
+        move_to_remote(origin, target_uri)
     end
+  end
+
+  defp recently_moved?(origin) do
+    cutoff = DateTime.add(now(), -@inbound_move_interval_days * 86_400, :second)
+
+    from(r in RemoteActor,
+      where: r.id == ^origin.id and not is_nil(r.moved_at) and r.moved_at >= ^cutoff
+    )
+    |> Repo.exists?()
   end
 
   defp move_to_remote(origin, target_uri) do
