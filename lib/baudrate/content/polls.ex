@@ -226,8 +226,15 @@ defmodule Baudrate.Content.Polls do
               }
             end)
           )
-          |> Ecto.Multi.run(:recalc_counts, fn repo, _ ->
-            do_recalc_poll_counts(repo, poll.id)
+          |> Ecto.Multi.run(:recalc_counts, fn repo, %{lock_poll: locked} ->
+            # A remote poll's counts are its owner's (`Update(Question)`,
+            # `update_remote_poll_counts/2`): recounting here, from the votes
+            # this instance happens to hold, replaced them with our members'
+            # votes alone. The member's vote shows once the owner's next
+            # update counts it.
+            if remote_poll?(repo, poll),
+              do: {:ok, repo.preload(locked, :options, force: true)},
+              else: do_recalc_poll_counts(repo, poll.id)
           end)
           |> Ecto.Multi.run(:federation, fn repo, _ ->
             federate_vote(repo, poll, user, option_ids)
@@ -240,6 +247,14 @@ defmodule Baudrate.Content.Polls do
           {:error, _, reason, _} -> {:error, reason}
         end
     end
+  end
+
+  defp remote_poll?(repo, poll) do
+    repo.exists?(
+      from(a in Baudrate.Content.Article,
+        where: a.id == ^poll.article_id and not is_nil(a.remote_actor_id)
+      )
+    )
   end
 
   # A vote on a remote article's poll is sent to its author, and its delivery

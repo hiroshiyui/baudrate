@@ -155,6 +155,45 @@ defmodule Baudrate.ContentPollTest do
       assert voted_option.votes_count == 1
     end
 
+    test "a vote on a remote poll leaves its owner's counts alone" do
+      author = create_user()
+      voter = create_user()
+      board = create_board()
+      {:ok, %{article: article, poll: poll}} = create_article_with_poll(author, board)
+      n = System.unique_integer([:positive])
+
+      owner =
+        %Baudrate.Federation.RemoteActor{}
+        |> Baudrate.Federation.RemoteActor.changeset(%{
+          ap_id: "https://remote.example/users/pollster-#{n}",
+          username: "pollster_#{n}",
+          domain: "remote.example",
+          public_key_pem: "-----BEGIN PUBLIC KEY-----\nfake\n-----END PUBLIC KEY-----",
+          inbox: "https://remote.example/users/pollster-#{n}/inbox",
+          actor_type: "Person",
+          fetched_at: DateTime.utc_now() |> DateTime.truncate(:second)
+        })
+        |> Repo.insert!()
+
+      # The article is the owner's, and the counts are what its last
+      # `Update(Question)` said.
+      Repo.update_all(from(a in Content.Article, where: a.id == ^article.id),
+        set: [remote_actor_id: owner.id, user_id: nil]
+      )
+
+      Repo.update_all(from(p in Content.Poll, where: p.id == ^poll.id), set: [voters_count: 40])
+
+      Repo.update_all(from(o in Content.PollOption, where: o.poll_id == ^poll.id),
+        set: [votes_count: 20]
+      )
+
+      [option | _] = poll.options
+      assert {:ok, updated} = Content.cast_vote(poll, voter, [option.id])
+
+      assert updated.voters_count == 40
+      assert Enum.all?(updated.options, &(&1.votes_count == 20))
+    end
+
     # A crafted form can name an option twice; that hit the unique index
     # inside the transaction and raised (review finding, 2026-11-02).
     test "the same option named twice counts once" do

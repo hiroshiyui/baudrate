@@ -230,7 +230,7 @@ that kind goes in it.
   name no moderator, and always-delivered types ignore blocks and mutes (ADR 0076).
 - Poll votes are anonymous (ADR 0048, `poll_anonymity_test.exs`); inbound votes go
   through `handle_poll_vote_for_article/3`, refused on a remote poll (its owner's
-  `Update(Question)` alone sets the counts).
+  `Update(Question)` alone sets the counts; a local vote on it recounts nothing).
 - DM authorization is enforced in `Messaging.create_message/3`. DMs make no
   notification row, push with an empty body, and their images are private files served
   only by `/messages/images/:id`, never federated (ADR 0071, `dm_privacy_test.exs`).
