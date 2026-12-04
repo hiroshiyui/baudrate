@@ -19,13 +19,19 @@ defmodule Baudrate.Content.Tags do
   }
 
   @per_page 20
+
+  # Tags an article is indexed (and federated) under. Without a cap, a 64 KB
+  # body of `#ab#ac#ad…` made ~21,800 rows in one `insert_all` — right at
+  # PostgreSQL's 65,535-parameter ceiling — and as many `Hashtag` objects in
+  # the federated `tag` array. Every hashtag in the body is still linked.
+  @max_tags 30
   @hashtag_re ~r/(?:^|(?<=\s|[^\w&]))#(\p{L}[\w]{0,63})/u
 
   @doc """
   Extracts hashtag strings from text.
 
   Strips code blocks and inline code before scanning. Returns a list of
-  unique lowercase tag strings.
+  unique lowercase tag strings, the first #{@max_tags} in the order written.
 
   ## Examples
 
@@ -49,7 +55,12 @@ defmodule Baudrate.Content.Tags do
     |> List.flatten()
     |> Enum.map(&String.downcase/1)
     |> Enum.uniq()
+    |> Enum.take(@max_tags)
   end
+
+  @doc "The most tags an article is indexed and federated under."
+  @spec max_tags() :: pos_integer()
+  def max_tags, do: @max_tags
 
   @doc """
   Syncs article_tags for the given article based on its body.

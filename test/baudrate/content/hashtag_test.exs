@@ -55,6 +55,15 @@ defmodule Baudrate.Content.HashtagTest do
   # --- extract_tags/1 ---
 
   describe "extract_tags/1" do
+    test "keeps the first max_tags tags, in the order written" do
+      body = Enum.map_join(1..5_000, " ", &"#t#{&1}")
+      tags = Content.extract_tags(body)
+
+      assert length(tags) == Baudrate.Content.Tags.max_tags()
+      assert hd(tags) == "t1"
+      assert List.last(tags) == "t#{Baudrate.Content.Tags.max_tags()}"
+    end
+
     test "extracts basic hashtags" do
       assert Content.extract_tags("Hello #elixir and #phoenix") == ["elixir", "phoenix"]
     end
