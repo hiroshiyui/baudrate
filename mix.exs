@@ -100,7 +100,7 @@ defmodule Baudrate.MixProject do
       {:nimble_totp, "~> 1.0"},
       {:eqrcode, "~> 0.3"},
       {:hammer, "~> 7.0"},
-      {:image, "~> 0.54"},
+      {:image, "~> 1.0"},
       {:mdex, "~> 0.13"},
       {:rustler, "~> 0.36", runtime: false},
       {:tz, "~> 0.28"},
