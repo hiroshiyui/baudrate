@@ -67,11 +67,27 @@ defmodule Baudrate.Setup.RolePermissionTest do
       assert %{role_id: ["has already been taken"]} = errors_on(changeset)
     end
 
-    test "enforces role foreign key constraint" do
+    # Each test breaks exactly one foreign key: with both missing, PostgreSQL
+    # reports whichever constraint it checks first, in no guaranteed order.
+    test "enforces role foreign key constraint", %{permission: permission} do
       {:error, changeset} =
-        Repo.insert(RolePermission.changeset(%RolePermission{}, %{role_id: 0, permission_id: 0}))
+        Repo.insert(
+          RolePermission.changeset(%RolePermission{}, %{
+            role_id: 0,
+            permission_id: permission.id
+          })
+        )
 
       assert %{role: ["does not exist"]} = errors_on(changeset)
+    end
+
+    test "enforces permission foreign key constraint", %{role: role} do
+      {:error, changeset} =
+        Repo.insert(
+          RolePermission.changeset(%RolePermission{}, %{role_id: role.id, permission_id: 0})
+        )
+
+      assert %{permission: ["does not exist"]} = errors_on(changeset)
     end
   end
 end
