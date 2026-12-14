@@ -131,6 +131,7 @@
       <.reauth_key
         :if={@has_security_keys}
         id="profile-security-reauth-key"
+        focus_after="security_reauth_password"
         totp_enabled={@current_user.totp_enabled}
         confirmed={not is_nil(@reauth_assertion)}
       />
@@ -551,6 +552,7 @@
       <.reauth_key
         :if={@has_security_keys}
         id="profile-sign-out-key"
+        focus_after="sign_out_password"
         totp_enabled={@current_user.totp_enabled}
         confirmed={not is_nil(@reauth_assertion)}
       />

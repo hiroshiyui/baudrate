@@ -91,6 +91,8 @@ defmodule BaudrateWeb.ReauthKeyHookTest do
 
       assert has_element?(lv, "#password-change-reauth-key-button", "Security key confirmed")
       assert has_element?(lv, "#password-change-reauth-key-status[role=status]")
+      # The password comes earlier in the form; focus goes back to it.
+      assert_push_event(lv, "focus", %{id: "password_change_current_password"})
     end
 
     test "a cancelled key press flashes and holds nothing", %{conn: conn} do
@@ -148,7 +150,7 @@ defmodule BaudrateWeb.ReauthKeyHookTest do
       assert {:error, {:redirect, %{to: "/admin/verify" <> _}}} = live(conn, "/admin/settings")
 
       {:ok, lv, _html} = live(conn, "/admin/verify")
-      assert has_element?(lv, "#admin-totp-verify-webauthn-button")
+      assert has_element?(lv, "#admin-totp-verify-webauthn-button[autofocus]")
       refute has_element?(lv, "#admin-totp-code-form")
     end
 

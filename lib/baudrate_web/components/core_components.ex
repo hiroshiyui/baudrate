@@ -1037,8 +1037,11 @@ defmodule BaudrateWeb.CoreComponents do
   the TOTP code. `confirmed` is whether an assertion is being held; the
   status line announces it. With `totp_enabled` the button is offered as the
   alternative to the code, and the code field must then not be `required`.
+  `focus_after` is the id of the field to move focus to once the key has
+  answered: the password, which comes earlier in the form.
   """
   attr :id, :string, required: true
+  attr :focus_after, :string, required: true
   attr :totp_enabled, :boolean, default: false
   attr :confirmed, :boolean, default: false
 
@@ -1059,6 +1062,7 @@ defmodule BaudrateWeb.CoreComponents do
         class="reauth-key-button btn btn-sm btn-outline"
         phx-click="reauth_webauthn_begin"
         phx-value-target={@id}
+        phx-value-focus={@focus_after}
         aria-describedby={"#{@id}-status"}
       >
         <.icon name={if @confirmed, do: "hero-check-circle", else: "hero-key"} class="w-4 h-4" />

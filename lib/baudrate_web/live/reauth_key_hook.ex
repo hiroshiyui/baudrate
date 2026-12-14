@@ -38,6 +38,7 @@ defmodule BaudrateWeb.ReauthKeyHook do
     socket
     |> assign(:reauth_assertion, nil)
     |> assign(:reauth_webauthn_token, nil)
+    |> assign(:reauth_focus_after, nil)
     |> attach_hook(:reauth_key, :handle_event, &handle_event/3)
   end
 
@@ -72,6 +73,7 @@ defmodule BaudrateWeb.ReauthKeyHook do
        socket
        |> assign(:reauth_assertion, nil)
        |> assign(:reauth_webauthn_token, token)
+       |> assign(:reauth_focus_after, params["focus"])
        |> push_event("reauth_webauthn_options", %{
          options: options_json,
          target: params["target"]
@@ -87,10 +89,19 @@ defmodule BaudrateWeb.ReauthKeyHook do
 
     if is_binary(token) and map_size(fields) == length(@assertion_fields) and
          Enum.all?(fields, fn {_k, v} -> is_binary(v) and byte_size(v) <= 8192 end) do
-      {:halt,
-       socket
-       |> assign(:reauth_assertion, Map.put(fields, "challenge_token", token))
-       |> assign(:reauth_webauthn_token, nil)}
+      socket =
+        socket
+        |> assign(:reauth_assertion, Map.put(fields, "challenge_token", token))
+        |> assign(:reauth_webauthn_token, nil)
+
+      # The password comes earlier in the form; take the member to it.
+      socket =
+        case socket.assigns[:reauth_focus_after] do
+          id when is_binary(id) -> push_event(socket, "focus", %{id: id})
+          _ -> socket
+        end
+
+      {:halt, socket}
     else
       {:halt, socket}
     end

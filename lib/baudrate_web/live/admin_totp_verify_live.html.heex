@@ -95,6 +95,7 @@
       type="button"
       class="admin-totp-verify-webauthn-button btn btn-outline w-full"
       phx-click="begin_webauthn"
+      autofocus={not @totp_enabled}
     >
       <.icon name="hero-key" class="w-5 h-5 mr-2" />
       {gettext("Use Security Key")}

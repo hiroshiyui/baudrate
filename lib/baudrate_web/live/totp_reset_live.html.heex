@@ -73,6 +73,7 @@
     <.reauth_key
       :if={@has_security_keys}
       id="totp-reset-reauth-key"
+      focus_after="totp_reset_password"
       totp_enabled={@mode == :reset}
       confirmed={not is_nil(@reauth_assertion)}
     />

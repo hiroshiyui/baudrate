@@ -98,7 +98,10 @@ defmodule Baudrate.WebAuthnKeys do
   Returns the rendered HTML.
   """
   def press(view, %__MODULE__{} = key, target, opts \\ []) do
-    Phoenix.LiveViewTest.render_click(view, "reauth_webauthn_begin", %{"target" => target})
+    # The real button, so the click carries its `phx-value-*` as the browser's does.
+    view
+    |> Phoenix.LiveViewTest.element("##{target}-button")
+    |> Phoenix.LiveViewTest.render_click()
 
     Phoenix.LiveViewTest.assert_push_event(view, "reauth_webauthn_options", %{
       options: options,
