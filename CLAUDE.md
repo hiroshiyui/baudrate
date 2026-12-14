@@ -346,6 +346,7 @@ that kind goes in it.
 - Validate at every boundary; federation HTML sanitized before storage.
 - Rate limit all public endpoints; uploads checked by magic bytes, avatars re-encoded;
   every libvips decode behind `Media.ImageBounds.validate/1` (40 MP / 12 000 px, ADR 0079).
+  libvips loads JPEG/PNG/GIF/WebP only (`Media.ImageLoaders`, boot fails without it, ADR 0092).
 - Size limits: 256 KB AP payload (enforced in `CacheBodyReader`, before parsing), 64 KB
   content body, 256-char search query, 20 remote poll options.
 - `INSTALLATION_KEY` required in production until setup completes (503 via

@@ -18,6 +18,10 @@ defmodule Baudrate.Application do
     # is what stops it being rotated (ADR 0038).
     Baudrate.Crypto.Keyring.warn_unseparated()
 
+    # Before anything can decode an image: libvips may load JPEG, PNG, GIF and
+    # WebP only, and the node does not boot if the block fails (ADR 0092).
+    Baudrate.Media.ImageLoaders.install!()
+
     children =
       [
         BaudrateWeb.Telemetry,

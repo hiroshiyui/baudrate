@@ -111,6 +111,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0089](0089-outbound-fetches-use-one-connection-per-request.md) | Outbound fetches use one connection per request, never a per-host pool | Accepted |
 | [0090](0090-sign-in-tokens-are-single-use.md) | Sign-in tokens are single-use | Accepted |
 | [0091](0091-guests-send-only-the-events-a-page-lists.md) | Guests send only the events a page lists | Accepted |
+| [0092](0092-libvips-loads-four-formats.md) | libvips loads four formats | Accepted |
 
 ## Writing a new ADR
 

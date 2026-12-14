@@ -942,6 +942,7 @@ served by `BaudrateWeb.MediaController` from a local re-encoded copy.
 | `Media.Cache` | SSRF-safe fetch → magic bytes → libvips WebP → `uploads/media_cache/<sha256>.webp` |
 | `Media.NegativeCache` | 1-hour suppression of retries for URLs that failed; `ActorResolver` reuses it (`actor:` prefix, 10 min) for unresolvable `keyId`s |
 | `Media.ImageBounds` | `validate/1`: the pixel-count gate (40 MP, 12 000 px a side) in front of every libvips decode, read from the header |
+| `Media.ImageLoaders` | `install!/0`: at boot, blocks every libvips loader but JPEG, PNG, GIF and WebP (ADR 0092); raises if libvips refuses |
 | `Media.Rewriter` | `rewrite_img_src/1` over already-sanitized HTML |
 | `Media.Warmer` | opportunistic pre-fetch at ingest (disabled in tests) |
 | `BaudrateWeb.SafeHTML` | `body_html/1` for an HTML column, `markdown/1` for a Markdown one — use instead of `raw/1` for any stored content |
