@@ -40,7 +40,9 @@ defmodule Baudrate.Media.ImageLoadersTest do
   end
 
   test "SVG is refused" do
-    svg = ~s(<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>)
+    svg =
+      ~s(<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>)
+
     assert {:error, _} = decode(svg)
   end
 
