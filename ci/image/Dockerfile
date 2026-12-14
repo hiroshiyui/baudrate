@@ -41,8 +41,8 @@
 # ---------------------------------------------------------------------------
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS otp
 
-ARG OTP_VERSION=29.1.3
-ARG OTP_SHA256=44d8ee7f0964537ddb328fe2f6307d3338c3fdd1b2826938d490907771ba70d2
+ARG OTP_VERSION=29.2
+ARG OTP_SHA256=b5d2a40c3503c0f2e930e69eb349b50cdf6a52dbcbc56c7efc8c0942dd27d0b1
 
 RUN apt-get update \
  && apt-get upgrade -y \
