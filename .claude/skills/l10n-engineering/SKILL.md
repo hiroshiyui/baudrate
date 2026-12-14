@@ -47,6 +47,9 @@ Locales: `en` (the source text), `zh_TW`, `ja_JP`.
    | Timeline | 時間軸 | タイムライン |
    | Report (abuse) | 檢舉 | 通報 |
    | Held post | 待審貼文 | 保留中の投稿 |
+| Two-factor authentication | 雙因素驗證 | 二要素認証 |
+| Security key | 安全金鑰 | セキュリティキー |
+| Passkey | 通行密鑰 | パスキー |
 
    Extend the table when a recurring term is settled.
 5. **Locale names are autonyms; `zh_TW` is 台灣漢語**, never 繁體中文 / 正體中文 (scripts).
