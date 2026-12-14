@@ -9,6 +9,59 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [2.5.0] — 2026-12-14
+
+Security keys and passkeys become a second factor on their own, beside a run
+of dependency advisories and Erlang/OTP 29.2. Deploy promptly. There is **one
+migration** (`login_attempts.factor` accepts `webauthn`). The deploy installs
+Erlang/OTP 29.2 on the server from the tag's pins, so the first build takes
+longer. Anyone mid-sign-in during the deploy signs in again.
+
+### Added
+
+- A security key or passkey is a second factor on its own, always with the
+  password: an account with one is asked for it at sign-in, beside or instead
+  of the TOTP code; it satisfies the second factor admins and moderators must
+  have, and admin sudo mode; a recovery code stands in for it
+  ([ADR 0093](doc/adr/0093-a-security-key-is-a-second-factor-on-its-own.md)).
+- Confirming account changes (security settings, password change, signing out
+  everywhere, account deletion, TOTP reset) accepts the key in place of the
+  code. An account with only keys must now confirm with one; before, the
+  password alone was enough.
+- Registering a key invites a passkey and refuses a key already registered.
+  Failed key sign-ins appear in the admin login log as "Security key".
+
+### Security
+
+- Erlang/OTP 29.2, with its CVE fixes.
+- `mint` 1.12.0 fixes EEF-CVE-2026-144982 (critical: the default
+  `partial_chain` handler skipped the hostname check, which outbound fetches
+  rely on) and five HTTP/1 and HTTP/2 resource-exhaustion advisories.
+- `phoenix` 1.8.18 (EEF-CVE-2026-121807), `phoenix_live_view` 1.2.16
+  (EEF-CVE-2026-144442), `hpax` 1.1.1 (three HPACK advisories), `decimal`
+  3.2.1, `yaml_elixir` 2.13.1 (dev and test only).
+- The feed parser's `serde_json` 1.0.157 fixes RUSTSEC-2026-0649, -0650 and
+  -0659; `serde` 1.0.229 was yanked; `ammonia` 4.2.6.
+- libvips decodes JPEG, PNG, GIF and WebP only, so a wrong or missing format
+  check cannot reach its SVG, TIFF, HEIF and other loaders; the application
+  does not start without the block
+  ([ADR 0092](doc/adr/0092-libvips-loads-four-formats.md)). The
+  `VIPS_BLOCK_UNTRUSTED` setting the `image` package used to make never took
+  effect.
+- Removing the last security key of an admin or moderator without TOTP is
+  refused, and adding or removing a key ends a half-finished sign-in.
+
+### Changed
+
+- Dependencies: `image` 1.0.0 (with `vix` 0.44.1, `color` 1.2.0), `bandit`
+  1.16.0, `plug` 1.20.6, `websock` 0.5.4, `wax_` 0.7.2, `mdex` 0.15.2,
+  `phoenix_ecto` 4.7.1.
+
+### Fixed
+
+- After a security key answers a confirmation form, focus returns to the
+  password field.
+
 ## [2.4.5] — 2026-12-04
 
 A security release from a full audit, with the dependency advisories cleared
