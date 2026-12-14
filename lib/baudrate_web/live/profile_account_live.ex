@@ -27,7 +27,7 @@ defmodule BaudrateWeb.ProfileAccountLive do
   alias Baudrate.AccountDeletion
   alias Baudrate.Auth
   alias BaudrateWeb.Locale
-  alias BaudrateWeb.RateLimits
+  alias BaudrateWeb.{RateLimits, ReauthKeyHook}
 
   import BaudrateWeb.Helpers, only: [extract_peer_ip: 1]
 
@@ -51,6 +51,7 @@ defmodule BaudrateWeb.ProfileAccountLive do
       |> assign_time_zone_form(user.time_zone)
       |> assign(:page_title, gettext("Account"))
       |> assign(:session_id, Auth.session_id_by_token(session["session_token"]))
+      |> assign(:has_security_keys, Auth.webauthn_enabled?(socket.assigns.current_user))
       |> assign(:peer_ip, if(connected?(socket), do: extract_peer_ip(socket), else: "unknown"))
       |> assign(:user_agent, user_agent)
       |> assign(:deletion_eligibility, AccountDeletion.eligibility(user))
@@ -97,13 +98,15 @@ defmodule BaudrateWeb.ProfileAccountLive do
       with :ok <- RateLimits.check_reauth(user.id) do
         AccountDeletion.request(
           user,
-          %{password: params["password"], code: params["code"]},
+          %{password: params["password"], code: ReauthKeyHook.proof(socket, params["code"])},
           ip_address: socket.assigns.peer_ip,
           session_id: socket.assigns.session_id,
           user_agent: socket.assigns.user_agent,
           withdraw_content: withdraw?
         )
       end
+
+    socket = ReauthKeyHook.clear(socket)
 
     case result do
       {:ok, _deletion} ->

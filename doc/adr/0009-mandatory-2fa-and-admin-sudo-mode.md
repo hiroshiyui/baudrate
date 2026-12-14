@@ -1,6 +1,6 @@
 # 0009 — Mandatory 2FA for privileged roles, plus admin sudo mode
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) (a security key alone satisfies the second factor, at sign-in too)
 - **Date:** Recorded retroactively 2026-08-09
 
 ## Context

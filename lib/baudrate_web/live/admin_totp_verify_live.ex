@@ -10,7 +10,8 @@ defmodule BaudrateWeb.AdminTotpVerifyLive do
      `phx-trigger-action` to POST the code to
      `SessionController.admin_totp_verify/2`.
 
-  2. **WebAuthn** — if the admin has security keys enrolled, a "Use security
+  2. **WebAuthn** — if the admin has security keys enrolled (on their own, or
+     beside TOTP, ADR 0093; the TOTP form shows only when TOTP is on), a "Use security
      key" button triggers the browser WebAuthn API via `WebAuthnAuthenticate`
      hook, which calls `requestSubmit()` directly (bypassing `phx-trigger-action`
      to ensure JS-set hidden input values are not reset by morphdom before submit)
@@ -37,6 +38,7 @@ defmodule BaudrateWeb.AdminTotpVerifyLive do
       |> assign(:form, to_form(%{"code" => ""}, as: :admin_totp))
       |> assign(:trigger_action, false)
       |> assign(:webauthn_enabled, webauthn_enabled)
+      |> assign(:totp_enabled, user.totp_enabled == true)
       |> assign(:webauthn_challenge_token, nil)
       |> assign(:page_title, gettext("Admin Verification"))
 

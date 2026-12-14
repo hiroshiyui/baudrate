@@ -28,7 +28,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0006](0006-media-proxy-no-third-party-subresources.md) | No third-party subresources: proxy all remote media | Accepted; click-to-load embeds refined by [0045](0045-the-video-player-loads-on-a-click.md) |
 | [0007](0007-single-ssrf-safe-http-client.md) | One SSRF-safe, DNS-pinned HTTP client for all outbound requests | Accepted; amended by [0089](0089-outbound-fetches-use-one-connection-per-request.md) |
 | [0008](0008-server-side-dual-token-sessions.md) | Server-side sessions with dual rotating tokens | Accepted; amended by [0086](0086-a-session-ends-ninety-days-after-sign-in.md) |
-| [0009](0009-mandatory-2fa-and-admin-sudo-mode.md) | Mandatory 2FA for privileged roles, plus admin sudo mode | Accepted |
+| [0009](0009-mandatory-2fa-and-admin-sudo-mode.md) | Mandatory 2FA for privileged roles, plus admin sudo mode | Accepted; amended by [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) |
 | [0010](0010-encrypt-secrets-at-rest.md) | Encrypt TOTP secrets and federation private keys at rest | Accepted; amended by [0038](0038-encryption-keys-are-separate-and-rotatable.md); `send_accept`/`send_reject` queued by [0034](0034-federation-work-is-committed-before-it-is-acknowledged.md) |
 | [0011](0011-role-levels-for-board-authorization.md) | Ordered role levels plus per-board minimums for authorization | Accepted, except the configurable-capabilities half, superseded by [0042](0042-roles-are-ordered-and-capabilities-are-not-configurable.md) |
 | [0012](0012-rate-limiting-behaviour-and-failure-modes.md) | Hammer/ETS rate limiting behind a behaviour, with explicit failure modes | Accepted |
@@ -41,7 +41,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0019](0019-gettext-i18n-no-bare-strings.md) | All user-visible text goes through Gettext | Accepted |
 | [0020](0020-testing-strategy.md) | Deterministic, partitioned tests with a stubbable rate limiter | Accepted |
 | [0021](0021-setup-wizard-and-installation-key-gate.md) | First-run setup wizard gated by `INSTALLATION_KEY` | Accepted |
-| [0022](0022-step-up-reauthentication-for-second-factor-changes.md) | Changing an account's second factors requires step-up re-authentication | Accepted |
+| [0022](0022-step-up-reauthentication-for-second-factor-changes.md) | Changing an account's second factors requires step-up re-authentication | Accepted; amended by [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) |
 | [0023](0023-data-export-threat-model.md) | Self-service data export is designed against data leakage first | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
 | [0024](0024-totp-codes-are-single-use-with-a-one-period-grace-window.md) | TOTP codes are single-use, with a one-period grace window | Accepted |
 | [0025](0025-account-migration.md) | Account migration (ActivityPub Move) is gated, delayed and reversible | Accepted; tables renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
@@ -112,6 +112,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0090](0090-sign-in-tokens-are-single-use.md) | Sign-in tokens are single-use | Accepted |
 | [0091](0091-guests-send-only-the-events-a-page-lists.md) | Guests send only the events a page lists | Accepted |
 | [0092](0092-libvips-loads-four-formats.md) | libvips loads four formats | Accepted |
+| [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) | A security key is a second factor on its own | Accepted |
 
 ## Writing a new ADR
 

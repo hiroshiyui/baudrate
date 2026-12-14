@@ -1,6 +1,14 @@
 defmodule Baudrate.Auth.SecondFactor do
   @moduledoc """
-  Handles TOTP two-factor authentication and recovery codes.
+  Handles the second factors (TOTP, and security keys or passkeys through
+  `Baudrate.Auth.WebAuthn`) and recovery codes.
+
+  ## Either factor stands alone (ADR 0093)
+
+  An account has a second factor when TOTP is enabled **or** at least one
+  security key is enrolled (`has_second_factor?/1`). Either one answers the
+  sign-in step and satisfies the mandatory second factor of privileged roles;
+  an account with both may answer with either.
 
   ## Verifying codes (ADR 0024)
 
@@ -14,7 +22,7 @@ defmodule Baudrate.Auth.SecondFactor do
 
   import Ecto.Query
   alias Baudrate.Repo
-  alias Baudrate.Auth.{LoginAttempt, RecoveryCode, Sessions, TotpVault}
+  alias Baudrate.Auth.{LoginAttempt, RecoveryCode, Sessions, TotpVault, WebAuthn}
   alias Baudrate.Crypto.Keyring
   alias Baudrate.Notification.Hooks
   alias Baudrate.Notification.Notification, as: NotificationSchema
@@ -43,18 +51,28 @@ defmodule Baudrate.Auth.SecondFactor do
   This is the core state machine transition function. Given a user who has
   passed password auth, it returns the next state:
 
-    * `:totp_verify` — user has TOTP enabled, needs to verify a code
-    * `:totp_setup` — role requires TOTP but user hasn't enrolled yet
-    * `:authenticated` — no TOTP needed, ready to establish a server-side session
+    * `:totp_verify` — the account has a second factor (TOTP, a security key,
+      or both) and must answer with one at `/totp/verify`
+    * `:totp_setup` — role requires a second factor but none is enrolled
+    * `:authenticated` — no second factor needed, ready to establish a
+      server-side session
   """
   @spec login_next_step(User.t()) :: :totp_verify | :totp_setup | :authenticated
   def login_next_step(user) do
     cond do
-      user.totp_enabled -> :totp_verify
+      has_second_factor?(user) -> :totp_verify
       totp_policy(user.role.name) == :required -> :totp_setup
       true -> :authenticated
     end
   end
+
+  @doc """
+  True when the account has a second factor: TOTP enabled, or at least one
+  security key enrolled (ADR 0093).
+  """
+  @spec has_second_factor?(User.t()) :: boolean()
+  def has_second_factor?(%User{totp_enabled: true}), do: true
+  def has_second_factor?(%User{} = user), do: WebAuthn.webauthn_enabled?(user)
 
   @doc """
   Generates a new 20-byte TOTP secret.
@@ -197,6 +215,43 @@ defmodule Baudrate.Auth.SecondFactor do
             else
               record_login_totp_failure(user, ip_address)
               :invalid
+            end
+        end
+      end)
+
+    result
+  end
+
+  @doc """
+  The sign-in security-key step, decided under a lock on the account's row,
+  exactly like `verify_login_totp/3` (ADR 0093).
+
+  `assertion` is the browser's response with its challenge token
+  (`WebAuthn.verify_assertion/2`). Returns `:ok`, `:invalid` (the failure is
+  recorded as factor `"webauthn"`, which feeds the per-account throttle) or
+  `{:delay, seconds}` while that throttle holds. No `totp_login_failed` notice
+  is sent: an assertion cannot be guessed, so a failure here is a broken or
+  cancelled key, not someone working through codes.
+  """
+  @spec verify_login_webauthn(User.t(), map(), String.t() | nil) ::
+          :ok | :invalid | {:delay, pos_integer()}
+  def verify_login_webauthn(%User{} = user, assertion, ip_address) when is_map(assertion) do
+    {:ok, result} =
+      Repo.transaction(fn ->
+        Repo.one!(from(u in User, where: u.id == ^user.id, lock: "FOR UPDATE", select: u.id))
+
+        case Sessions.check_login_throttle(user.username) do
+          {:delay, seconds} ->
+            {:delay, seconds}
+
+          :ok ->
+            case WebAuthn.verify_assertion(user, assertion) do
+              {:ok, _credential} ->
+                :ok
+
+              {:error, _reason} ->
+                Sessions.record_login_attempt(user.username, ip_address, false, "webauthn")
+                :invalid
             end
         end
       end)

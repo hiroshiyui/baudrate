@@ -87,8 +87,9 @@ defmodule Baudrate.AccountDeletion do
   @doc """
   Requests the deletion of `user`'s own account.
 
-  `credentials` carries `:password` and, when TOTP is on, `:code`; they are
-  verified here, inside the context, like every other step-up action.
+  `credentials` carries `:password` and, when the account has a second
+  factor, `:code`: a TOTP code or a security-key assertion (ADR 0093). They
+  are verified here, inside the context, like every other step-up action.
 
   ## Options
 

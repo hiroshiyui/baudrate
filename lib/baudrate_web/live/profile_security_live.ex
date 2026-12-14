@@ -7,8 +7,10 @@ defmodule BaudrateWeb.ProfileSecurityLive do
   ## Security Keys
 
   Registering or removing a WebAuthn key requires step-up re-authentication
-  (password, plus the current TOTP code when TOTP is enabled) via
-  `Auth.verify_reauthentication/5`. A successful check unlocks key management
+  (password, plus the current TOTP code or a key assertion when the account
+  has a second factor, ADR 0093) via `Auth.verify_reauthentication/5`. A key
+  is a second factor on its own, so the last key of a role that requires one
+  cannot be removed while TOTP is off. A successful check unlocks key management
   for `@security_reauth_seconds` seconds in this LiveView process only. The
   deadline lives in socket assigns, which the client cannot set, and a reload
   — or moving to another settings page — locks it again. Without this gate,
@@ -27,7 +29,7 @@ defmodule BaudrateWeb.ProfileSecurityLive do
   use BaudrateWeb, :live_view
 
   alias Baudrate.Auth
-  alias BaudrateWeb.RateLimits
+  alias BaudrateWeb.{RateLimits, ReauthKeyHook}
 
   import BaudrateWeb.ProfileComponents
   import BaudrateWeb.Helpers, only: [extract_peer_ip: 1, parse_id: 1]
@@ -41,7 +43,7 @@ defmodule BaudrateWeb.ProfileSecurityLive do
     socket =
       socket
       |> assign(:totp_policy, Auth.totp_policy(user.role.name))
-      |> assign(:webauthn_credentials, Auth.list_webauthn_credentials(user))
+      |> assign_credentials(Auth.list_webauthn_credentials(user))
       |> assign(:webauthn_challenge_token, nil)
       |> assign(:trigger_webauthn_register, false)
       |> assign(:security_reauth_until, nil)
@@ -73,13 +75,16 @@ defmodule BaudrateWeb.ProfileSecurityLive do
         Auth.verify_reauthentication(
           user,
           params["password"],
-          params["code"],
+          ReauthKeyHook.proof(socket, params["code"]),
           socket.assigns.peer_ip,
           :security_keys
         )
       end
 
-    socket = assign(socket, :security_reauth_form, empty_security_reauth_form())
+    socket =
+      socket
+      |> ReauthKeyHook.clear()
+      |> assign(:security_reauth_form, empty_security_reauth_form())
 
     case result do
       :ok ->
@@ -220,7 +225,7 @@ defmodule BaudrateWeb.ProfileSecurityLive do
              Auth.verify_reauthentication(
                user,
                params["password"],
-               params["code"],
+               ReauthKeyHook.proof(socket, params["code"]),
                socket.assigns.peer_ip,
                :sign_out_everywhere
              ),
@@ -232,7 +237,9 @@ defmodule BaudrateWeb.ProfileSecurityLive do
       end
 
     socket =
-      assign(socket, :sign_out_form, to_form(%{"password" => "", "code" => ""}, as: :sign_out))
+      socket
+      |> ReauthKeyHook.clear()
+      |> assign(:sign_out_form, to_form(%{"password" => "", "code" => ""}, as: :sign_out))
 
     case result do
       {:ok, revoked} ->
@@ -348,13 +355,21 @@ defmodule BaudrateWeb.ProfileSecurityLive do
 
       case result do
         {:ok, _} ->
-          credentials = Auth.list_webauthn_credentials(user)
-
           {:noreply,
            socket
-           |> assign(:webauthn_credentials, credentials)
+           |> assign_credentials(Auth.list_webauthn_credentials(user))
            |> put_flash(:info, gettext("Security key removed."))
            |> push_event("focus", %{id: "security-keys-heading"})}
+
+        {:error, :last_factor} ->
+          {:noreply,
+           put_flash(
+             socket,
+             :error,
+             gettext(
+               "Your role requires a second factor. Add another security key or enable TOTP before removing this one."
+             )
+           )}
 
         {:error, _} ->
           {:noreply, put_flash(socket, :error, gettext("Failed to remove security key."))}
@@ -364,6 +379,13 @@ defmodule BaudrateWeb.ProfileSecurityLive do
 
   @impl true
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # `has_security_keys` decides whether the step-up forms offer the key.
+  defp assign_credentials(socket, credentials) do
+    socket
+    |> assign(:webauthn_credentials, credentials)
+    |> assign(:has_security_keys, credentials != [])
+  end
 
   defp empty_contact_form do
     to_form(%{"email" => "", "pgp_public_key" => "", "label" => ""}, as: :contact)

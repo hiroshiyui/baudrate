@@ -21,6 +21,17 @@ defmodule Baudrate.Auth.WebAuthn do
   2. Browser calls `navigator.credentials.get(options)` and POSTs the result.
   3. `finish_authentication/6` — verifies the assertion via `Wax.authenticate/6`,
      checks the sign count, and updates `sign_count` + `last_used_at`.
+
+  `verify_assertion/2` does steps 3 and the challenge lookup from one map, for
+  the callers that receive the browser's response as form fields: the
+  sign-in step and step-up re-authentication (ADR 0093).
+
+  ## A key is a factor on its own (ADR 0093)
+
+  A security key or passkey is used with the password, never instead of it.
+  It answers the sign-in second-factor step by itself, so the last key of an
+  account whose role requires a second factor cannot be removed while TOTP is
+  off (`delete_webauthn_credential/2`).
   """
 
   import Ecto.Query
@@ -42,6 +53,24 @@ defmodule Baudrate.Auth.WebAuthn do
         where: c.user_id == ^user.id,
         order_by: [asc: :inserted_at, asc: :id]
     )
+  end
+
+  @doc """
+  A digest of the account's enrolled credential ids, for binding state to the
+  set of keys it was created under (`BaudrateWeb.HalfLogin`). Changes whenever
+  a key is added or removed.
+  """
+  @spec credentials_fingerprint(User.t()) :: binary()
+  def credentials_fingerprint(%User{} = user) do
+    ids =
+      Repo.all(
+        from c in WebAuthnCredential,
+          where: c.user_id == ^user.id,
+          order_by: [asc: c.id],
+          select: c.credential_id
+      )
+
+    :crypto.hash(:sha256, Enum.map_intersperse(ids, "|", &Base.url_encode64(&1, padding: false)))
   end
 
   @doc "Returns true if the user has at least one WebAuthn credential enrolled."
@@ -70,24 +99,45 @@ defmodule Baudrate.Auth.WebAuthn do
   Deletes a WebAuthn credential by ID, scoped to the owning user, and sends the
   user a `security_key_removed` notice.
 
-  Returns `{:ok, credential}` on success or `{:error, :not_found}` if the
-  credential does not exist or does not belong to the user.
+  Returns `{:ok, credential}` on success, `{:error, :not_found}` if the
+  credential does not exist or does not belong to the user, and
+  `{:error, :last_factor}` when it is the account's only second factor and the
+  role requires one (ADR 0093).
   """
   @spec delete_webauthn_credential(User.t(), integer()) ::
-          {:ok, WebAuthnCredential.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, WebAuthnCredential.t()}
+          | {:error, :not_found | :last_factor | Ecto.Changeset.t()}
   def delete_webauthn_credential(%User{} = user, id) do
     case Repo.get_by(WebAuthnCredential, id: id, user_id: user.id) do
       nil ->
         {:error, :not_found}
 
       credential ->
-        credential
-        |> Repo.delete()
-        |> tap(fn
-          {:ok, deleted} -> notify(user, "security_key_removed", deleted)
-          _ -> :ok
-        end)
+        if last_required_factor?(user) do
+          {:error, :last_factor}
+        else
+          delete_credential(user, credential)
+        end
     end
+  end
+
+  # The account would be left without a second factor its role requires.
+  defp last_required_factor?(%User{totp_enabled: true}), do: false
+
+  defp last_required_factor?(%User{} = user) do
+    %User{role: role} = Repo.preload(user, :role)
+
+    Baudrate.Auth.SecondFactor.totp_policy(role.name) == :required and
+      Repo.aggregate(from(c in WebAuthnCredential, where: c.user_id == ^user.id), :count) <= 1
+  end
+
+  defp delete_credential(user, credential) do
+    credential
+    |> Repo.delete()
+    |> tap(fn
+      {:ok, deleted} -> notify(user, "security_key_removed", deleted)
+      _ -> :ok
+    end)
   end
 
   @doc """
@@ -159,9 +209,17 @@ defmodule Baudrate.Auth.WebAuthn do
       ],
       timeout: 60_000,
       attestation: "none",
+      # A passkey (a discoverable credential, synced or on a phone) is welcome
+      # but not required; either way it is a second factor beside the password.
       authenticatorSelection: %{
+        residentKey: "preferred",
         userVerification: "preferred"
-      }
+      },
+      # The same authenticator twice would be one factor listed as two.
+      excludeCredentials:
+        Enum.map(list_webauthn_credentials(user), fn c ->
+          %{type: "public-key", id: Base.url_encode64(c.credential_id, padding: false)}
+        end)
     }
 
     {token, Jason.encode!(options)}
@@ -292,6 +350,32 @@ defmodule Baudrate.Auth.WebAuthn do
               err
           end
       end
+    end
+  end
+
+  @assertion_fields ~w(challenge_token credential_id authenticator_data client_data_json signature)
+
+  @doc """
+  Verifies a browser assertion given as a map of the base64url fields
+  `"credential_id"`, `"authenticator_data"`, `"client_data_json"` and
+  `"signature"`, plus the `"challenge_token"` from `begin_authentication/1`.
+
+  The challenge is single-use and bound to `user` and to authentication, so an
+  assertion answers exactly one check. Returns what `finish_authentication/6`
+  returns, or `{:error, :invalid_assertion}` for a malformed map and
+  `{:error, :challenge_not_found}` for an unknown, spent or expired challenge.
+  """
+  @spec verify_assertion(User.t(), map()) :: {:ok, WebAuthnCredential.t()} | {:error, any()}
+  def verify_assertion(%User{} = user, %{} = assertion) do
+    [token, cid, ad, cdj, sig] = fields = Enum.map(@assertion_fields, &Map.get(assertion, &1))
+
+    if Enum.all?(fields, &(is_binary(&1) and &1 != "")) do
+      case WebAuthnChallenges.pop(token, user.id, :authentication) do
+        {:ok, challenge} -> finish_authentication(user, cid, ad, cdj, sig, challenge)
+        {:error, :not_found} -> {:error, :challenge_not_found}
+      end
+    else
+      {:error, :invalid_assertion}
     end
   end
 

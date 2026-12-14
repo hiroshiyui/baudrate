@@ -14,6 +14,9 @@ defmodule Baudrate.Auth.LoginAttempt do
       (ADR 0024).
     * `"reauth"` — step-up re-authentication from a signed-in session. It
       checks the password and code together and never reveals which was wrong.
+    * `"webauthn"` — a security key or passkey answering the sign-in
+      second-factor step (ADR 0093). Like `"totp"`, it is reached only with
+      the correct password.
 
   Every factor counts toward the per-account login throttle.
 
@@ -23,7 +26,7 @@ defmodule Baudrate.Auth.LoginAttempt do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @factors ~w(password totp reauth)
+  @factors ~w(password totp reauth webauthn)
 
   schema "login_attempts" do
     field :username, :string

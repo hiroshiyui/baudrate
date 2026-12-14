@@ -2,7 +2,15 @@
  * WebAuthn (FIDO2) LiveView hooks.
  *
  * WebAuthnRegister — handles security key registration from the profile page.
- * WebAuthnAuthenticate — handles security key assertion for sudo-mode verification.
+ * WebAuthnAuthenticate — handles security key assertions: the sign-in second
+ *   factor (/totp/verify), admin sudo mode (/admin/verify) and step-up
+ *   re-authentication (ADR 0093).
+ *
+ * WebAuthnAuthenticate fills the `.webauthn-assertion-form` inside its own
+ * element by input name and submits it. With `data-webauthn-mode="event"` it
+ * submits nothing and pushes `reauth_webauthn_assertion` with the fields
+ * instead, for forms that verify the assertion in the LiveView (handled once,
+ * in AuthHooks).
  *
  * Both hooks listen for a server push_event, call the WebAuthn API, encode
  * the binary response fields as base64url, populate hidden form inputs, and
@@ -87,9 +95,16 @@ export const WebAuthnRegister = {
 
 export const WebAuthnAuthenticate = {
   mounted() {
-    this.handleEvent("webauthn_authenticate", async ({ options }) => {
+    const eventMode = this.el.dataset.webauthnMode === "event"
+    const errorEvent = eventMode ? "reauth_webauthn_error" : "webauthn_error"
+    const requestEvent = eventMode ? "reauth_webauthn_options" : "webauthn_authenticate"
+
+    this.handleEvent(requestEvent, async ({ options, target }) => {
+      // A page can hold several step-up forms; only the one asked answers.
+      if (eventMode && target !== this.el.id) return
+
       if (!window.PublicKeyCredential) {
-        this.pushEvent("webauthn_error", { reason: "not_supported" })
+        this.pushEvent(errorEvent, { reason: "not_supported" })
         return
       }
 
@@ -98,21 +113,30 @@ export const WebAuthnAuthenticate = {
         const opts = decodeRequestOptions(parsed)
         const assertion = await navigator.credentials.get({ publicKey: opts })
 
-        document.getElementById("wa_authenticator_data").value = encodeBase64url(
-          assertion.response.authenticatorData,
-        )
-        document.getElementById("wa_client_data_json").value = encodeBase64url(
-          assertion.response.clientDataJSON,
-        )
-        document.getElementById("wa_signature").value = encodeBase64url(
-          assertion.response.signature,
-        )
-        document.getElementById("wa_credential_id").value = encodeBase64url(assertion.rawId)
+        const fields = {
+          authenticator_data: encodeBase64url(assertion.response.authenticatorData),
+          client_data_json: encodeBase64url(assertion.response.clientDataJSON),
+          signature: encodeBase64url(assertion.response.signature),
+          credential_id: encodeBase64url(assertion.rawId),
+        }
 
-        document.getElementById("webauthn-verify-form").requestSubmit()
+        if (eventMode) {
+          this.pushEvent("reauth_webauthn_assertion", fields)
+          return
+        }
+
+        const form =
+          this.el.querySelector("form.webauthn-assertion-form") ||
+          document.getElementById("webauthn-verify-form")
+
+        for (const [name, value] of Object.entries(fields)) {
+          form.elements.namedItem(name).value = value
+        }
+
+        form.requestSubmit()
       } catch (err) {
         console.error("WebAuthn authentication error:", err)
-        this.pushEvent("webauthn_error", { reason: err.name || "unknown" })
+        this.pushEvent(errorEvent, { reason: err.name || "unknown" })
       }
     })
   },

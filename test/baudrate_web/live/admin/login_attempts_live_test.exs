@@ -50,6 +50,7 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLiveTest do
     {:ok, password} = Auth.record_login_attempt("factoruser", "10.0.0.1", false)
     {:ok, totp} = Auth.record_login_attempt("factoruser", "10.0.0.1", false, "totp")
     {:ok, reauth} = Auth.record_login_attempt("factoruser", "10.0.0.1", false, "reauth")
+    {:ok, webauthn} = Auth.record_login_attempt("factoruser", "10.0.0.1", false, "webauthn")
 
     {:ok, lv, _html} = live(conn, "/admin/login-attempts")
 
@@ -69,6 +70,12 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLiveTest do
              lv,
              "#admin-login-attempts-row-#{reauth.id} .admin-login-attempts-factor",
              "Re-authentication"
+           )
+
+    assert has_element?(
+             lv,
+             "#admin-login-attempts-row-#{webauthn.id} .admin-login-attempts-factor",
+             "Security key"
            )
   end
 

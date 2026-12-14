@@ -266,6 +266,7 @@ msgid "Sign Out"
 msgstr ""
 
 #: lib/baudrate_web/live/profile_security_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.ex
 #: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Two-Factor Authentication"
@@ -2421,11 +2422,6 @@ msgstr ""
 #: lib/baudrate_web/live/totp_setup_live.ex
 #, elixir-autogen, elixir-format
 msgid "TOTP Setup"
-msgstr ""
-
-#: lib/baudrate_web/live/totp_verify_live.ex
-#, elixir-autogen, elixir-format
-msgid "TOTP Verification"
 msgstr ""
 
 #: lib/baudrate_web/components/layouts.ex
@@ -4760,11 +4756,6 @@ msgstr ""
 msgid "For security, please re-enter your TOTP code to access admin functions."
 msgstr ""
 
-#: lib/baudrate_web/live/auth_hooks.ex
-#, elixir-autogen, elixir-format
-msgid "TOTP must be configured before accessing admin pages."
-msgstr ""
-
 #: lib/baudrate_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Mobile navigation"
@@ -5331,11 +5322,13 @@ msgstr ""
 
 #: lib/baudrate_web/controllers/session_controller.ex
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "Security key verification failed. Please try again."
 msgstr ""
 
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "Security key verification was cancelled or timed out."
 msgstr ""
@@ -5355,7 +5348,9 @@ msgstr ""
 msgid "Unnamed Key"
 msgstr ""
 
+#: lib/baudrate_web/components/core_components.ex
 #: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Use Security Key"
 msgstr ""
@@ -5377,12 +5372,14 @@ msgstr ""
 
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
 #: lib/baudrate_web/live/profile_security_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "WebAuthn is not supported by this browser."
 msgstr ""
 
 #: lib/baudrate_web/live/admin_totp_verify_live.html.heex
 #: lib/baudrate_web/live/article_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "or"
 msgstr ""
@@ -11961,4 +11958,75 @@ msgstr ""
 #: lib/baudrate_web/live/guest_event_guard.ex
 #, elixir-autogen, elixir-format
 msgid "Please sign in to do that."
+msgstr ""
+
+#: lib/baudrate_web/live/password_change_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Confirm your current password and your security key. All your other sessions will be signed out."
+msgstr ""
+
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Enter the 6-digit code from your authenticator app, or use your security key."
+msgstr ""
+
+#: lib/baudrate_web/live/totp_reset_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Enter your password and confirm with your security key to set up TOTP."
+msgstr ""
+
+#: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "For security, please confirm with your security key to access admin functions."
+msgstr ""
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Or confirm with your security key or passkey instead of a code."
+msgstr ""
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Press the button, then touch or unlock your security key or passkey."
+msgstr ""
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Security key confirmed"
+msgstr ""
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Security key confirmed. Enter your password to continue."
+msgstr ""
+
+#: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Security key or passkey"
+msgstr ""
+
+#: lib/baudrate_web/live/auth_hooks.ex
+#, elixir-autogen, elixir-format
+msgid "Set up a second factor (TOTP or a security key) before accessing admin pages."
+msgstr ""
+
+#: lib/baudrate_web/live/profile_security_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password and your security key."
+msgstr ""
+
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Use your security key or passkey to finish signing in."
+msgstr ""
+
+#: lib/baudrate_web/live/profile_security_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your role requires a second factor. Add another security key or enable TOTP before removing this one."
+msgstr ""
+
+#: lib/baudrate_web/live/admin/login_attempts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Security key"
 msgstr ""

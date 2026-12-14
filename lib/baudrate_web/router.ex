@@ -348,6 +348,7 @@ defmodule BaudrateWeb.Router do
     pipe_through [:browser, :rate_limit_totp]
 
     post "/totp-verify", SessionController, :totp_verify
+    post "/webauthn-verify", SessionController, :webauthn_verify
     post "/totp-enable", SessionController, :totp_enable
     post "/totp-reset", SessionController, :totp_reset
     post "/recovery-verify", SessionController, :recovery_verify

@@ -109,6 +109,8 @@ defmodule Baudrate.Auth do
   defdelegate verify_totp_code(user, code, opts \\ []), to: SecondFactor
   defdelegate record_login_totp_failure(user, ip_address), to: SecondFactor
   defdelegate verify_login_totp(user, code, ip_address), to: SecondFactor
+  defdelegate verify_login_webauthn(user, assertion, ip_address), to: SecondFactor
+  defdelegate has_second_factor?(user), to: SecondFactor
   defdelegate enable_totp(user, secret, opts \\ []), to: SecondFactor
   defdelegate decrypt_totp_secret(user), to: SecondFactor
   defdelegate disable_totp(user), to: SecondFactor
@@ -251,6 +253,8 @@ defmodule Baudrate.Auth do
   # --- WebAuthn ---
   defdelegate list_webauthn_credentials(user), to: WebAuthn
   defdelegate webauthn_enabled?(user), to: WebAuthn
+  defdelegate verify_assertion(user, assertion), to: WebAuthn
+  defdelegate credentials_fingerprint(user), to: WebAuthn
   defdelegate create_webauthn_credential(user, attrs), to: WebAuthn
   defdelegate delete_webauthn_credential(user, id), to: WebAuthn
   defdelegate begin_registration(user), to: WebAuthn

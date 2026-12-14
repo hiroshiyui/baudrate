@@ -9,7 +9,8 @@ defmodule BaudrateWeb.PasswordChangeLive do
      from the current password). Mistakes there do not use up a
      re-authentication attempt.
   2. Step-up re-authentication: the current password, plus the current TOTP
-     code when TOTP is enabled, via `Auth.verify_reauthentication/5` behind
+     code when TOTP is enabled, or a security-key assertion (ADR 0093), via
+     `Auth.verify_reauthentication/5` behind
      `RateLimits.check_reauth/1` (ADR 0022). Recovery codes are not accepted.
   3. `Auth.change_password/3` stores the new hash, revokes every **other**
      session (closing their LiveView sockets) while keeping this one, and
@@ -23,7 +24,7 @@ defmodule BaudrateWeb.PasswordChangeLive do
   use BaudrateWeb, :live_view
 
   alias Baudrate.Auth
-  alias BaudrateWeb.RateLimits
+  alias BaudrateWeb.{RateLimits, ReauthKeyHook}
 
   import BaudrateWeb.Helpers, only: [password_strength: 1, extract_peer_ip: 1]
 
@@ -38,6 +39,7 @@ defmodule BaudrateWeb.PasswordChangeLive do
       |> assign(:peer_ip, if(connected?(socket), do: extract_peer_ip(socket), else: "unknown"))
       # The session row id, not the token: tokens rotate daily, the row id does not.
       |> assign(:session_id, Auth.session_id_by_token(session["session_token"]))
+      |> assign(:has_security_keys, Auth.webauthn_enabled?(socket.assigns.current_user))
       |> assign(:page_title, gettext("Change Password"))
 
     {:ok, socket}
@@ -92,12 +94,14 @@ defmodule BaudrateWeb.PasswordChangeLive do
              Auth.verify_reauthentication(
                user,
                params["current_password"],
-               params["code"],
+               ReauthKeyHook.proof(socket, params["code"]),
                socket.assigns.peer_ip,
                :password_change
              ) do
         Auth.change_password(user, new_password_attrs, socket.assigns.session_id)
       end
+
+    socket = ReauthKeyHook.clear(socket)
 
     case result do
       {:ok, _user, revoked} ->

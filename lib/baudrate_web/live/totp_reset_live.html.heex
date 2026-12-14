@@ -7,10 +7,13 @@
     <% end %>
   </h1>
   <p id="totp-reset-subtitle" class="totp-reset-subtitle text-center text-base-content/70 mb-8">
-    <%= if @mode == :reset do %>
-      {gettext("Enter your password and current TOTP code to reset your authenticator.")}
-    <% else %>
-      {gettext("Enter your password to begin setting up two-factor authentication.")}
+    <%= cond do %>
+      <% @mode == :reset -> %>
+        {gettext("Enter your password and current TOTP code to reset your authenticator.")}
+      <% @has_security_keys -> %>
+        {gettext("Enter your password and confirm with your security key to set up TOTP.")}
+      <% true -> %>
+        {gettext("Enter your password to begin setting up two-factor authentication.")}
     <% end %>
   </p>
 
@@ -60,12 +63,19 @@
           pattern="[0-9]{6}"
           maxlength="6"
           autocomplete="one-time-code"
-          required
+          required={not @has_security_keys}
           aria-describedby="totp-reset-code-hint"
         />
         <.totp_code_hint id="totp-reset-code-hint" />
       </div>
     <% end %>
+
+    <.reauth_key
+      :if={@has_security_keys}
+      id="totp-reset-reauth-key"
+      totp_enabled={@mode == :reset}
+      confirmed={not is_nil(@reauth_assertion)}
+    />
 
     <button
       id="totp-reset-submit"

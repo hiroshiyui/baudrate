@@ -266,6 +266,7 @@ msgid "Sign Out"
 msgstr "登出"
 
 #: lib/baudrate_web/live/profile_security_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.ex
 #: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Two-Factor Authentication"
@@ -2421,11 +2422,6 @@ msgstr "TOTP 重設"
 #, elixir-autogen, elixir-format
 msgid "TOTP Setup"
 msgstr "TOTP 設定"
-
-#: lib/baudrate_web/live/totp_verify_live.ex
-#, elixir-autogen, elixir-format
-msgid "TOTP Verification"
-msgstr "TOTP 驗證"
 
 #: lib/baudrate_web/components/layouts.ex
 #, elixir-autogen, elixir-format
@@ -4746,11 +4742,6 @@ msgstr "取消並返回首頁"
 msgid "For security, please re-enter your TOTP code to access admin functions."
 msgstr "為了安全起見，請重新輸入 TOTP 驗證碼以存取管理功能。"
 
-#: lib/baudrate_web/live/auth_hooks.ex
-#, elixir-autogen, elixir-format
-msgid "TOTP must be configured before accessing admin pages."
-msgstr "在存取管理頁面之前必須設定 TOTP。"
-
 #: lib/baudrate_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Mobile navigation"
@@ -5317,11 +5308,13 @@ msgstr "安全金鑰已移除。"
 
 #: lib/baudrate_web/controllers/session_controller.ex
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "Security key verification failed. Please try again."
 msgstr "安全金鑰驗證失敗，請再試一次。"
 
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "Security key verification was cancelled or timed out."
 msgstr "安全金鑰驗證已取消或逾時。"
@@ -5341,7 +5334,9 @@ msgstr "這是本站使用者。若要讓機器人發文到此看板，請至管
 msgid "Unnamed Key"
 msgstr "未命名金鑰"
 
+#: lib/baudrate_web/components/core_components.ex
 #: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Use Security Key"
 msgstr "使用安全金鑰"
@@ -5363,12 +5358,14 @@ msgstr "使用者名稱在建立後無法更改。"
 
 #: lib/baudrate_web/live/admin_totp_verify_live.ex
 #: lib/baudrate_web/live/profile_security_live.ex
+#: lib/baudrate_web/live/reauth_key_hook.ex
 #, elixir-autogen, elixir-format
 msgid "WebAuthn is not supported by this browser."
 msgstr "此瀏覽器不支援 WebAuthn。"
 
 #: lib/baudrate_web/live/admin_totp_verify_live.html.heex
 #: lib/baudrate_web/live/article_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "or"
 msgstr "或"
@@ -11921,3 +11918,74 @@ msgstr "一篇已移除的文章"
 #, elixir-autogen, elixir-format
 msgid "Please sign in to do that."
 msgstr "請先登入才能這樣做。"
+
+#: lib/baudrate_web/live/password_change_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Confirm your current password and your security key. All your other sessions will be signed out."
+msgstr "請確認您目前的密碼和安全金鑰。您的其他所有工作階段都會被登出。"
+
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Enter the 6-digit code from your authenticator app, or use your security key."
+msgstr "輸入驗證器應用程式中的 6 位數驗證碼，或使用您的安全金鑰。"
+
+#: lib/baudrate_web/live/totp_reset_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Enter your password and confirm with your security key to set up TOTP."
+msgstr "輸入您的密碼並以安全金鑰確認，以設定 TOTP。"
+
+#: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "For security, please confirm with your security key to access admin functions."
+msgstr "為了安全，請以您的安全金鑰確認身分後再使用管理功能。"
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Or confirm with your security key or passkey instead of a code."
+msgstr "或改用安全金鑰或通行密鑰確認，不必輸入驗證碼。"
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Press the button, then touch or unlock your security key or passkey."
+msgstr "按下按鈕，再觸碰或解鎖您的安全金鑰或通行密鑰。"
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Security key confirmed"
+msgstr "安全金鑰已確認"
+
+#: lib/baudrate_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Security key confirmed. Enter your password to continue."
+msgstr "安全金鑰已確認。請輸入密碼以繼續。"
+
+#: lib/baudrate_web/live/admin_totp_verify_live.html.heex
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Security key or passkey"
+msgstr "安全金鑰或通行密鑰"
+
+#: lib/baudrate_web/live/auth_hooks.ex
+#, elixir-autogen, elixir-format
+msgid "Set up a second factor (TOTP or a security key) before accessing admin pages."
+msgstr "使用管理頁面前，請先設定雙因素驗證（TOTP 或安全金鑰）。"
+
+#: lib/baudrate_web/live/profile_security_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password and your security key."
+msgstr "若要變更安全金鑰、救援碼、救援聯絡方式或工作階段，請確認您的密碼和安全金鑰。"
+
+#: lib/baudrate_web/live/totp_verify_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Use your security key or passkey to finish signing in."
+msgstr "請使用您的安全金鑰或通行密鑰完成登入。"
+
+#: lib/baudrate_web/live/profile_security_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your role requires a second factor. Add another security key or enable TOTP before removing this one."
+msgstr "您的角色必須使用雙因素驗證。移除這把安全金鑰前，請先新增另一把，或啟用 TOTP。"
+
+#: lib/baudrate_web/live/admin/login_attempts_live.ex
+#, elixir-autogen, elixir-format
+msgid "Security key"
+msgstr "安全金鑰"

@@ -1,6 +1,6 @@
 # 0022 — Changing an account's second factors requires step-up re-authentication
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) (step-up accepts a security-key assertion in place of the TOTP code)
 - **Date:** 2026-09-14
 - **Deciders:** Baudrate maintainers
 - **Related:** extends [0009](0009-mandatory-2fa-and-admin-sudo-mode.md) (admin sudo mode)

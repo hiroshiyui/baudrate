@@ -76,11 +76,14 @@ defmodule BaudrateWeb.HalfLogin do
   @spec keys() :: [atom()]
   def keys, do: [:user_id, :half_login_at, :half_login_stamp]
 
-  # What a half-login is bound to: the password hash and whether a second
-  # factor is enrolled. Keyed with the endpoint secret, so the cookie carries
-  # nothing derived from the hash that could be checked offline.
+  # What a half-login is bound to: the password hash, whether TOTP is enabled
+  # and the set of enrolled security keys (ADR 0093: a key is a second factor
+  # on its own, so adding or removing one changes what the half-login may
+  # answer with). Keyed with the endpoint secret, so the cookie carries nothing
+  # derived from the hash that could be checked offline.
   defp stamp(user) do
-    material = "#{user.id}|#{user.hashed_password}|#{user.totp_enabled}"
+    keys = user |> Auth.credentials_fingerprint() |> Base.url_encode64(padding: false)
+    material = "#{user.id}|#{user.hashed_password}|#{user.totp_enabled}|#{keys}"
     key = BaudrateWeb.Endpoint.config(:secret_key_base)
 
     :crypto.mac(:hmac, :sha256, key, "half_login:" <> material)

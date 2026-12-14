@@ -9,10 +9,15 @@
     id="admin-totp-verify-subtitle"
     class="admin-totp-verify-subtitle text-center text-base-content/70 mb-8"
   >
-    {gettext("For security, please re-enter your TOTP code to access admin functions.")}
+    <%= if @totp_enabled do %>
+      {gettext("For security, please re-enter your TOTP code to access admin functions.")}
+    <% else %>
+      {gettext("For security, please confirm with your security key to access admin functions.")}
+    <% end %>
   </p>
 
   <.form
+    :if={@totp_enabled}
     for={@form}
     id="admin-totp-code-form"
     phx-change="validate"
@@ -55,6 +60,7 @@
   </.form>
 
   <form
+    :if={@totp_enabled}
     id="admin-totp-verify-form"
     action="/auth/admin-totp-verify"
     method="post"
@@ -74,10 +80,14 @@
     role="region"
     aria-labelledby="admin-webauthn-heading"
   >
-    <div class="divider">{gettext("or")}</div>
+    <div :if={@totp_enabled} class="divider">{gettext("or")}</div>
 
     <p id="admin-webauthn-heading" class="text-center text-sm text-base-content/70 mb-4">
-      {gettext("Use a registered security key instead.")}
+      <%= if @totp_enabled do %>
+        {gettext("Use a registered security key instead.")}
+      <% else %>
+        {gettext("Security key or passkey")}
+      <% end %>
     </p>
 
     <button
@@ -92,6 +102,7 @@
 
     <form
       id="webauthn-verify-form"
+      class="admin-webauthn-verify-form webauthn-assertion-form"
       action="/auth/admin-webauthn-verify"
       method="post"
     >

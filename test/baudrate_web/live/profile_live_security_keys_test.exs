@@ -106,14 +106,32 @@ defmodule BaudrateWeb.ProfileLiveSecurityKeysTest do
     end
 
     test "unlocking allows removing a key", %{conn: conn, user: user} do
-      cred = add_credential(user)
+      key = Baudrate.WebAuthnKeys.enroll(user)
+      cred = key.credential
       {:ok, lv, _html} = live(conn, "/profile/security")
 
+      # A key-only account confirms with its key as well as the password
+      # (ADR 0093).
+      Baudrate.WebAuthnKeys.press(lv, key, "profile-security-reauth-key")
       reauth(lv, %{password: @password})
 
       lv |> element("#security-key-remove-#{cred.id}") |> render_click()
 
       assert Auth.list_webauthn_credentials(user) == []
+    end
+
+    test "an account with only a key cannot unlock with the password alone", %{
+      conn: conn,
+      user: user
+    } do
+      add_credential(user)
+      {:ok, lv, _html} = live(conn, "/profile/security")
+
+      assert has_element?(lv, "#profile-security-reauth-key")
+      html = reauth(lv, %{password: @password})
+
+      assert html =~ "Invalid credentials"
+      refute has_element?(lv, "#profile-security-key-register")
     end
 
     test "a malformed credential id does not crash the LiveView", %{conn: conn} do

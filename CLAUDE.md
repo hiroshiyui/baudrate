@@ -177,7 +177,9 @@ that kind goes in it.
   Terms acceptance is its last check (ADR 0031, bots exempt; `terms_gate_test.exs`).
 - Blocks refuse interaction both ways, locally only; no `Block` activity (ADR 0026).
 - Factor changes need `Auth.verify_reauthentication/5` (ADR 0022) and send an
-  always-delivered security notice from the context. TOTP only via
+  always-delivered security notice from the context. A security key or passkey is a second factor
+  on its own (ADR 0093): ask `Auth.has_second_factor?/1`, never `totp_enabled`; step-up
+  forms render `<.reauth_key>` and pass `ReauthKeyHook.proof/2` (handled once in `AuthHooks`). TOTP only via
   `Auth.verify_totp_code/3` (single-use, ADR 0024). A TOTP enrolment secret is bound to
   its account (`totp_setup_secret_for/2`); a sign-in starts with `forget_half_login/1`. The
   half-login is read only through `HalfLogin.user/1` (10 min, bound to credentials, ADR 0084).

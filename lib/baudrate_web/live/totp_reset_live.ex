@@ -4,11 +4,14 @@ defmodule BaudrateWeb.TotpResetLive do
   or TOTP enable (when user has optional TOTP and hasn't enabled it yet).
 
   ## Reset Mode (totp_enabled == true)
-  Requires password + current TOTP code. On success, signs a Phoenix.Token
-  and uses phx-trigger-action to POST to `/auth/totp-reset`.
+  Requires password + current TOTP code, or a security-key assertion when the
+  account has keys (ADR 0093: a lost phone is what the other factor is for).
+  On success, signs a Phoenix.Token and uses phx-trigger-action to POST to
+  `/auth/totp-reset`.
 
   ## Enable Mode (totp_enabled == false, policy == :optional)
-  Requires password only. Same POST flow.
+  Requires the password, plus a security-key assertion when the account has
+  keys. Same POST flow.
 
   ## Throttling
 
@@ -22,7 +25,7 @@ defmodule BaudrateWeb.TotpResetLive do
   use BaudrateWeb, :live_view
 
   alias Baudrate.Auth
-  alias BaudrateWeb.RateLimits
+  alias BaudrateWeb.{RateLimits, ReauthKeyHook}
 
   import BaudrateWeb.Helpers, only: [extract_peer_ip: 1]
 
@@ -40,6 +43,7 @@ defmodule BaudrateWeb.TotpResetLive do
       |> assign(:peer_ip, if(connected?(socket), do: extract_peer_ip(socket), else: "unknown"))
       |> assign(:form, to_form(%{"password" => "", "code" => ""}, as: :totp_reset))
       |> assign(:trigger_action, false)
+      |> assign(:has_security_keys, Auth.webauthn_enabled?(user))
       |> assign(:page_title, gettext("TOTP Reset"))
 
     {:ok, socket}
@@ -67,11 +71,13 @@ defmodule BaudrateWeb.TotpResetLive do
           Auth.verify_reauthentication(
             user,
             params["password"],
-            params["code"],
+            ReauthKeyHook.proof(socket, params["code"]),
             socket.assigns.peer_ip,
             :totp_reset
           )
         end
+
+      socket = ReauthKeyHook.clear(socket)
 
       case result do
         :ok ->

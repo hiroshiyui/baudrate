@@ -78,9 +78,9 @@ and never need to know about the internal split.
 | `Auth.Users` | User CRUD, lookup (by ID, username, session), registration, admin approval, role updates, capability checks, and the bounded invite tree (`invite_tree/1`) |
 | `Auth.Passwords` | Password hashing (bcrypt), verification, and recovery code-based resets. Sign-in and the reset cost exactly one bcrypt on every path, so timing does not reveal which accounts exist (`passwords_test.exs` counts them); a reset validates the new password before spending the code |
 | `Auth.Sessions` | Session lifecycle (dual-token rotation), server-side session storage, and login attempt throttling/monitoring |
-| `Auth.SecondFactor` | TOTP enrollment, encryption/decryption of secrets, QR code generation, and recovery code management |
+| `Auth.SecondFactor` | `has_second_factor?/1` (TOTP or a key, ADR 0093), the sign-in factor steps, TOTP enrollment, encryption/decryption of secrets, QR code generation, and recovery code management |
 | `Auth.Reauthentication` | Step-up re-authentication from an authenticated session (password, plus TOTP when enabled; no recovery codes); feeds the per-account login throttle |
-| `Auth.WebAuthn` | FIDO2/WebAuthn credential registration and authentication (hardware security keys); ETS-backed challenge lifecycle |
+| `Auth.WebAuthn` | FIDO2/WebAuthn credential registration and authentication (security keys and passkeys, a second factor on their own, ADR 0093); `verify_assertion/2`; ETS-backed challenge lifecycle |
 | `Auth.Invites` | Invite-only registration logic, quota management, and admin-issued invites |
 | `Auth.Profiles` | User preference updates: display name, bio, signature, profile fields, avatar association, and notification settings |
 | `Auth.Moderation` | Local user moderation: banning (authorized by `Sanctions.authorize_ban/2`), banning an invite chain (`ban_invite_chain/4`, ADR 0063), blocking remote actors/users, and muting interactions |
@@ -162,15 +162,24 @@ same throttle. After 3 failed codes in an hour the owner gets a
 `totp_login_failed` security notice, at most once an hour
 ([ADR 0024](adr/0024-totp-codes-are-single-use-with-a-one-period-grace-window.md)).
 
+A security key or passkey answers the same step on its own
+([ADR 0093](adr/0093-a-security-key-is-a-second-factor-on-its-own.md)):
+`login_next_step/1` asks `has_second_factor?/1` (TOTP **or** a key), and
+`/totp/verify` offers what the account has. `POST /auth/webauthn-verify`
+(`SessionController.webauthn_verify/2` → `Auth.verify_login_webauthn/3`) takes
+the same row lock, throttle and attempt counter; failures are `factor:
+"webauthn"` and send no notice. Every assertion is checked by
+`WebAuthn.verify_assertion/2` against a single-use challenge.
+
 Between the password and the second factor the sign-in is a *half-login* in
 the cookie, written by `BaudrateWeb.HalfLogin.put/2` and read only through
-`HalfLogin.user/1`: ten minutes, and bound to the account's password hash and
-TOTP enrolment, so a kept copy dies with any credential change
+`HalfLogin.user/1`: ten minutes, and bound to the account's password hash,
+TOTP enrolment and enrolled security keys, so a kept copy dies with any credential change
 ([ADR 0084](adr/0084-a-half-finished-sign-in-expires-and-is-bound-to-the-credentials.md)).
 
 Key functions in `Auth`:
 - `record_login_attempt/4` — records an attempt (username lowercased; `factor` is
-  `"password"` (default), `"totp"` or `"reauth"`)
+  `"password"` (default), `"totp"`, `"webauthn"` or `"reauth"`)
 - `check_login_throttle/1` — returns `:ok` or `{:delay, seconds}`
 - `paginate_login_attempts/1` — paginated admin query
 - `purge_old_login_attempts/0` — cleanup (called by `SessionCleaner`)
@@ -192,7 +201,8 @@ Key functions in `Auth`:
 
 **Password change and sign out everywhere** (`/profile/password`, `/profile/security` → Sessions)
 both require step-up re-authentication (`Auth.verify_reauthentication/5`, password
-plus TOTP when enabled). `Auth.change_password/3` validates the new password first
+plus a TOTP code or a security-key assertion when the account has a second factor;
+the forms get the assertion through `BaudrateWeb.ReauthKeyHook`, ADR 0093). `Auth.change_password/3` validates the new password first
 (`password_change_changeset/2`: policy, confirmation, different from the current one)
 so mistakes do not use up re-authentication attempts. It then stores the hash and
 revokes every *other* session. `Auth.sign_out_other_sessions/2` revokes other
@@ -288,8 +298,10 @@ closing a circuit are logged (`abandon_deliveries`,
 `close_delivery_circuit`).
 
 Admins can verify using either **TOTP** (time-based one-time password) or a
-registered **WebAuthn hardware security key** (FIDO2). Both methods set the
-same `admin_totp_verified_at` session key on success.
+registered **WebAuthn security key or passkey** (FIDO2). Both methods set the
+same `admin_totp_verified_at` session key on success. An admin with only a key
+is asked for the key; one with neither is sent to `/profile/security` to set a
+second factor up (ADR 0093).
 
 Sudo attempts are limited to **5 per 15 minutes per user** by
 `RateLimits.check_admin_sudo/1`, hit before the code or assertion is checked.

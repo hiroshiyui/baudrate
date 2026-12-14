@@ -12,13 +12,14 @@ defmodule BaudrateWeb.SessionController do
       POST /auth/session → create/2
           │ verifies Phoenix.Token (max_age: 60s)
           │ calls Auth.login_next_step/1
-          ├─ :totp_verify  → redirect to /totp/verify
+          ├─ :totp_verify  → redirect to /totp/verify (TOTP code or security key)
           ├─ :totp_setup   → store secret in session, redirect to /totp/setup
           └─ :authenticated → establish_session/2
           │
       POST /auth/totp-verify → totp_verify/2
+      POST /auth/webauthn-verify → webauthn_verify/2 (security key, ADR 0093)
       POST /auth/totp-enable → totp_enable/2
-          │ verify TOTP code
+          │ verify TOTP code or key assertion
           ▼
       establish_session/2
           │ creates server-side session (Auth.create_user_session/2)
@@ -197,6 +198,77 @@ defmodule BaudrateWeb.SessionController do
     end
   end
 
+  @doc """
+  Verifies a security key or passkey assertion at the sign-in second-factor
+  step and establishes the session on success (ADR 0093).
+
+  Posted by the `WebAuthnAuthenticate` hook on `/totp/verify`. The same limits
+  as `totp_verify/2`: a live half-login, the cookie attempt counter, the
+  per-route rate limit and the per-account throttle, decided under a lock by
+  `Auth.verify_login_webauthn/3`.
+  """
+  def webauthn_verify(conn, params) do
+    user = HalfLogin.user(conn)
+    attempts = get_session(conn, :totp_attempts) || 0
+
+    cond do
+      is_nil(user) ->
+        conn
+        |> put_flash(:error, gettext("Session expired. Please log in again."))
+        |> redirect(to: "/login")
+
+      attempts >= @max_totp_attempts ->
+        Logger.warning("auth.webauthn_login_lockout: user_id=#{user.id} ip=#{remote_ip(conn)}")
+
+        conn
+        |> configure_session(drop: true)
+        |> put_flash(:error, gettext("Too many failed attempts. Please log in again."))
+        |> redirect(to: "/login")
+
+      true ->
+        case Auth.verify_login_webauthn(user, assertion_params(params), remote_ip(conn)) do
+          {:delay, seconds} ->
+            Logger.warning(
+              "auth.webauthn_login_throttled: user_id=#{user.id} ip=#{remote_ip(conn)}"
+            )
+
+            conn
+            |> put_flash(
+              :error,
+              gettext("Account temporarily locked. Try again in %{seconds} seconds.",
+                seconds: seconds
+              )
+            )
+            |> redirect(to: "/totp/verify")
+
+          :ok ->
+            Logger.info("auth.webauthn_login_success: user_id=#{user.id} ip=#{remote_ip(conn)}")
+
+            conn
+            |> delete_session(:totp_attempts)
+            |> establish_session(user)
+
+          :invalid ->
+            Logger.warning(
+              "auth.webauthn_login_failure: user_id=#{user.id} attempt=#{attempts + 1} ip=#{remote_ip(conn)}"
+            )
+
+            conn
+            |> put_session(:totp_attempts, attempts + 1)
+            |> put_flash(:error, gettext("Security key verification failed. Please try again."))
+            |> redirect(to: "/totp/verify")
+        end
+    end
+  end
+
+  # Only the fields an assertion has; anything else in the form is ignored.
+  defp assertion_params(params) do
+    Map.take(
+      params,
+      ~w(challenge_token credential_id authenticator_data client_data_json signature)
+    )
+  end
+
   @doc "Verifies a TOTP code during first-time setup, enables TOTP, and generates recovery codes."
   def totp_enable(conn, %{"code" => code}) do
     user = HalfLogin.user(conn)
@@ -325,13 +397,13 @@ defmodule BaudrateWeb.SessionController do
         |> put_flash(:error, gettext("Too many failed attempts. Please log in again."))
         |> redirect(to: "/login")
 
-      # A recovery code stands in for a TOTP code, so it is only an answer
-      # when TOTP is the question. An account whose role requires TOTP but has
-      # not enrolled is owed `/totp/setup`, not a session (the policy in
-      # `Auth.login_next_step/1`).
-      not user.totp_enabled ->
+      # A recovery code stands in for a second factor, so it is only an answer
+      # when one is enrolled: TOTP or a security key (ADR 0093). An account
+      # whose role requires one but has none is owed `/totp/setup`, not a
+      # session (the policy in `Auth.login_next_step/1`).
+      not Auth.has_second_factor?(user) ->
         Logger.warning(
-          "auth.recovery_verify_without_totp: user_id=#{user.id} ip=#{remote_ip(conn)}"
+          "auth.recovery_verify_without_factor: user_id=#{user.id} ip=#{remote_ip(conn)}"
         )
 
         conn

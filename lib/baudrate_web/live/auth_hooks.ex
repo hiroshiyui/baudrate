@@ -114,6 +114,7 @@ defmodule BaudrateWeb.AuthHooks do
                 |> assign(:announcements, Baudrate.Announcements.active_for(user))
                 |> AnnouncementNoticeHook.attach()
                 |> MarkdownPreviewHook.attach()
+                |> BaudrateWeb.ReauthKeyHook.attach()
                 |> AutocompleteSuggestHook.attach()
                 |> RecoveryNoticeHook.attach()
                 |> UnreadDmCountHook.attach(user)
@@ -295,13 +296,16 @@ defmodule BaudrateWeb.AuthHooks do
       is_nil(user) || user.role.name != "admin" ->
         {:cont, socket}
 
-      # Admin without TOTP configured — redirect to profile to set it up
-      !user.totp_enabled ->
+      # Admin without a second factor (TOTP or a security key, ADR 0093) —
+      # redirect to profile to set one up
+      not Auth.has_second_factor?(user) ->
         {:halt,
          socket
          |> put_flash(
            :error,
-           gettext("TOTP must be configured before accessing admin pages.")
+           gettext(
+             "Set up a second factor (TOTP or a security key) before accessing admin pages."
+           )
          )
          |> redirect(to: "/profile/security")}
 

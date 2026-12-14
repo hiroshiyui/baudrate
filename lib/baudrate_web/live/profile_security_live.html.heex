@@ -72,14 +72,19 @@
         id="profile-security-reauth-hint"
         class="profile-field-hint text-sm text-base-content/70"
       >
-        <%= if @current_user.totp_enabled do %>
-          {gettext(
-            "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password and current authenticator code."
-          )}
-        <% else %>
-          {gettext(
-            "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password."
-          )}
+        <%= cond do %>
+          <% @current_user.totp_enabled -> %>
+            {gettext(
+              "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password and current authenticator code."
+            )}
+          <% @has_security_keys -> %>
+            {gettext(
+              "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password and your security key."
+            )}
+          <% true -> %>
+            {gettext(
+              "To change your security keys, recovery codes, recovery contacts or sessions, confirm your password."
+            )}
         <% end %>
       </p>
       <div class="form-control">
@@ -118,11 +123,17 @@
           pattern="[0-9]{6}"
           maxlength="6"
           autocomplete="one-time-code"
-          required
+          required={not @has_security_keys}
           aria-describedby="security-reauth-code-hint"
         />
         <.totp_code_hint id="security-reauth-code-hint" />
       </div>
+      <.reauth_key
+        :if={@has_security_keys}
+        id="profile-security-reauth-key"
+        totp_enabled={@current_user.totp_enabled}
+        confirmed={not is_nil(@reauth_assertion)}
+      />
       <button
         id="profile-security-reauth-submit"
         type="submit"
@@ -532,11 +543,17 @@
           pattern="[0-9]{6}"
           maxlength="6"
           autocomplete="one-time-code"
-          required
+          required={not @has_security_keys}
           aria-describedby="sign-out-code-hint"
         />
         <.totp_code_hint id="sign-out-code-hint" />
       </div>
+      <.reauth_key
+        :if={@has_security_keys}
+        id="profile-sign-out-key"
+        totp_enabled={@current_user.totp_enabled}
+        confirmed={not is_nil(@reauth_assertion)}
+      />
       <button
         id="profile-sign-out-everywhere-submit"
         type="submit"

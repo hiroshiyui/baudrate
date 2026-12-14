@@ -621,7 +621,8 @@ The **Check** column shows what each attempt was for:
 |-------|---------|
 | Password | The password step of login, or a password reset |
 | Two-factor code | The TOTP step of login. It is only reached with the **correct password**, so a run of failures here means someone else knows that password. The user is notified after 3 in an hour |
-| Re-authentication | Password plus code entered from a signed-in session (password change, security keys, data export) |
+| Security key | A security key or passkey answering the second-factor step of login, also reached only with the correct password. An assertion cannot be guessed, so failures here are usually a broken, cancelled or cloned key; no notice is sent |
+| Re-authentication | Password plus code or security key entered from a signed-in session (password change, security keys, data export) |
 
 Failed logins trigger **progressive per-account delays** (not hard lockout):
 
@@ -952,14 +953,25 @@ makes any copy worthless at once.
   key stays listed until the census shows nothing under it
   ([Rotating an encryption key](#rotating-an-encryption-key))
 
-### WebAuthn / FIDO2 Hardware Security Keys
+### WebAuthn / FIDO2 Security Keys and Passkeys
 
-Users can register FIDO2-compatible hardware security keys (e.g. YubiKey,
-Passkey, Touch ID) as an additional second factor at `/profile/security`.
+Users can register FIDO2-compatible security keys and passkeys (e.g. YubiKey,
+Touch ID, a phone) at `/profile/security`. A key is a **second factor on its
+own**, always used with the password (ADR 0093):
+
+- **Sign-in** — an account with a key is asked for it after the password,
+  beside or instead of the TOTP code; a recovery code still stands in for it.
+- **Mandatory second factor** — a key satisfies the admin/moderator
+  requirement. Their first enrolment is still TOTP (a key is registered from a
+  signed-in session), and the last key of such an account cannot be removed
+  while TOTP is off.
+- **Confirming changes** — the step-up forms (security page, password change,
+  account deletion, TOTP reset) accept the key in place of the code. Data
+  export and account moves still require TOTP.
 
 - **Registration** — at `/profile/security` → "Security Keys" section. The user first
-  confirms their identity (password, plus the current TOTP code if TOTP is
-  enabled), which unlocks "Register New Key" and "Remove" for 5 minutes.
+  confirms their identity (password, plus the current TOTP code or a key the
+  account already has), which unlocks "Register New Key" and "Remove" for 5 minutes.
   Without this, a stolen session cookie could enrol a key and use it to pass
   admin sudo mode. Failed confirmations count as failed logins toward the
   account throttle and appear in the login-attempt log.

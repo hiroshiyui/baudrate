@@ -59,6 +59,7 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLive do
   end
 
   defp factor_label("totp"), do: gettext("Two-factor code")
+  defp factor_label("webauthn"), do: gettext("Security key")
   defp factor_label("reauth"), do: gettext("Re-authentication")
   defp factor_label(_), do: gettext("Password")
 end

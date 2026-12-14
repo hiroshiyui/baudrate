@@ -3,10 +3,18 @@
     {gettext("Two-Factor Authentication")}
   </h1>
   <p id="totp-verify-subtitle" class="totp-verify-subtitle text-center text-base-content/70 mb-8">
-    {gettext("Enter the 6-digit code from your authenticator app.")}
+    <%= cond do %>
+      <% @totp_enabled and @webauthn_enabled -> %>
+        {gettext("Enter the 6-digit code from your authenticator app, or use your security key.")}
+      <% @totp_enabled -> %>
+        {gettext("Enter the 6-digit code from your authenticator app.")}
+      <% true -> %>
+        {gettext("Use your security key or passkey to finish signing in.")}
+    <% end %>
   </p>
 
   <.form
+    :if={@totp_enabled}
     for={@form}
     id="totp-code-form"
     phx-change="validate"
@@ -45,6 +53,7 @@
   </.form>
 
   <form
+    :if={@totp_enabled}
     id="totp-verify-form"
     action="/auth/totp-verify"
     method="post"
@@ -53,6 +62,52 @@
     <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
     <input type="hidden" name="code" value={assigns[:code]} />
   </form>
+
+  <div
+    :if={@webauthn_enabled}
+    id="totp-verify-webauthn-section"
+    class="totp-verify-webauthn-section mt-6"
+    phx-hook="WebAuthnAuthenticate"
+    role="region"
+    aria-labelledby="totp-verify-webauthn-heading"
+  >
+    <div :if={@totp_enabled} class="divider">{gettext("or")}</div>
+
+    <p
+      id="totp-verify-webauthn-heading"
+      class="totp-verify-webauthn-heading text-center text-sm text-base-content/70 mb-4"
+    >
+      {gettext("Security key or passkey")}
+    </p>
+
+    <button
+      id="totp-verify-webauthn-button"
+      type="button"
+      class={[
+        "totp-verify-webauthn-button btn w-full",
+        if(@totp_enabled, do: "btn-outline", else: "btn-primary")
+      ]}
+      phx-click="begin_webauthn"
+      autofocus={not @totp_enabled}
+    >
+      <.icon name="hero-key" class="w-5 h-5 mr-2" />
+      {gettext("Use Security Key")}
+    </button>
+
+    <form
+      id="totp-verify-webauthn-form"
+      class="totp-verify-webauthn-form webauthn-assertion-form"
+      action="/auth/webauthn-verify"
+      method="post"
+    >
+      <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+      <input type="hidden" name="authenticator_data" />
+      <input type="hidden" name="client_data_json" />
+      <input type="hidden" name="signature" />
+      <input type="hidden" name="credential_id" />
+      <input type="hidden" name="challenge_token" value={@webauthn_challenge_token} />
+    </form>
+  </div>
 
   <nav
     id="totp-verify-nav"

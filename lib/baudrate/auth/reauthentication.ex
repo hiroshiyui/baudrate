@@ -7,8 +7,19 @@ defmodule Baudrate.Auth.Reauthentication do
   A session cookie alone must never be enough to change how an account
   authenticates. Otherwise whoever holds a stolen cookie could enrol their own
   second factor, then use it to pass admin sudo mode or any later step-up
-  check (see ADR 0022). Callers re-verify the account password, plus the
-  current TOTP code when the account has TOTP enabled.
+  check (see ADR 0022). Callers re-verify the account password, plus a second
+  factor when the account has one: a current TOTP code, or an assertion from
+  one of its security keys or passkeys (ADR 0093). An account with both may
+  give either; an account with only keys must give an assertion.
+
+  ## Assertions
+
+  An assertion is the map `Baudrate.Auth.WebAuthn.verify_assertion/2` takes:
+  the browser's response fields plus the token of a challenge issued to this
+  user for authentication. The challenge is single-use, so one key press
+  answers one check. It is verified in full even when the password is wrong
+  (the challenge is spent and the user presses the key again), because
+  skipping it would make a wrong password answer measurably faster.
 
   ## Throttling
 
@@ -39,11 +50,13 @@ defmodule Baudrate.Auth.Reauthentication do
 
   require Logger
 
-  alias Baudrate.Auth.{Passwords, SecondFactor, Sessions}
+  alias Baudrate.Auth.{Passwords, SecondFactor, Sessions, WebAuthn}
   alias Baudrate.Setup.User
 
   @doc """
-  Verifies `password` (and `code`, when the user has TOTP enabled) for `user`.
+  Verifies `password`, and the second factor `proof` when the user has one,
+  for `user`. `proof` is a TOTP code (a string) or a security-key assertion
+  (a map, see the moduledoc).
 
   `ip_address` is recorded with failed attempts. `purpose` is an atom used only
   for logging (e.g. `:security_keys`, `:totp_reset`).
@@ -53,9 +66,9 @@ defmodule Baudrate.Auth.Reauthentication do
   throttled by recent failures. A throttled call checks no credentials and
   records no attempt.
   """
-  @spec verify(User.t(), String.t() | nil, String.t() | nil, String.t() | nil, atom()) ::
+  @spec verify(User.t(), String.t() | nil, String.t() | map() | nil, String.t() | nil, atom()) ::
           :ok | {:error, :invalid_credentials} | {:error, {:throttled, pos_integer()}}
-  def verify(%User{} = user, password, code, ip_address, purpose) when is_atom(purpose) do
+  def verify(%User{} = user, password, proof, ip_address, purpose) when is_atom(purpose) do
     case Sessions.check_login_throttle(user.username) do
       {:delay, seconds} ->
         Logger.warning(
@@ -65,17 +78,17 @@ defmodule Baudrate.Auth.Reauthentication do
         {:error, {:throttled, seconds}}
 
       :ok ->
-        do_verify(user, normalize(password), normalize(code), ip_address, purpose)
+        do_verify(user, normalize(password), normalize_proof(proof), ip_address, purpose)
     end
   end
 
-  defp do_verify(user, password, code, ip_address, purpose) do
+  defp do_verify(user, password, proof, ip_address, purpose) do
     # Evaluate both factors unconditionally so response timing does not reveal
     # which one was wrong.
     password_valid = Passwords.verify_password(user, password)
-    totp_valid = totp_valid?(user, String.trim(code), password_valid)
+    factor_valid = factor_valid?(user, proof, password_valid)
 
-    if password_valid and totp_valid do
+    if password_valid and factor_valid do
       Logger.info("auth.reauth_success: user_id=#{user.id} purpose=#{purpose} ip=#{ip_address}")
       :ok
     else
@@ -89,15 +102,26 @@ defmodule Baudrate.Auth.Reauthentication do
     end
   end
 
-  # An account with TOTP enabled must present an unused code for the current or
-  # previous time step. A secret that cannot be decrypted fails closed. The
-  # code is consumed only when the password was right.
-  defp totp_valid?(%User{totp_enabled: true} = user, code, password_valid) do
-    SecondFactor.verify_totp_code(user, code, claim: password_valid)
+  # An assertion answers for an account with keys. Otherwise an account with
+  # TOTP enabled must present an unused code for the current or previous time
+  # step (a secret that cannot be decrypted fails closed; the code is consumed
+  # only when the password was right). An account with only keys must present
+  # an assertion, and one with no second factor needs none.
+  defp factor_valid?(user, proof, _password_valid) when is_map(proof) do
+    match?({:ok, _}, WebAuthn.verify_assertion(user, proof))
   end
 
-  defp totp_valid?(%User{}, _code, _password_valid), do: true
+  defp factor_valid?(%User{totp_enabled: true} = user, code, password_valid) do
+    SecondFactor.verify_totp_code(user, String.trim(code), claim: password_valid)
+  end
+
+  defp factor_valid?(%User{} = user, _code, _password_valid) do
+    not WebAuthn.webauthn_enabled?(user)
+  end
 
   defp normalize(value) when is_binary(value), do: value
   defp normalize(_), do: ""
+
+  defp normalize_proof(%{} = assertion), do: assertion
+  defp normalize_proof(code), do: normalize(code)
 end

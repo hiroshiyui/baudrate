@@ -1027,6 +1027,55 @@ defmodule BaudrateWeb.CoreComponents do
   end
 
   @doc """
+  Renders the security-key answer to a step-up form (ADR 0093), for accounts
+  with at least one key or passkey.
+
+  The button asks for an authentication challenge and the
+  `WebAuthnAuthenticate` hook, in event mode, hands the browser's assertion
+  to `BaudrateWeb.ReauthKeyHook`, which keeps it for the form's submit. The
+  form's handler passes `ReauthKeyHook.proof/2` to the context in place of
+  the TOTP code. `confirmed` is whether an assertion is being held; the
+  status line announces it. With `totp_enabled` the button is offered as the
+  alternative to the code, and the code field must then not be `required`.
+  """
+  attr :id, :string, required: true
+  attr :totp_enabled, :boolean, default: false
+  attr :confirmed, :boolean, default: false
+
+  def reauth_key(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class="reauth-key space-y-2"
+      phx-hook="WebAuthnAuthenticate"
+      data-webauthn-mode="event"
+    >
+      <p :if={@totp_enabled} id={"#{@id}-alternative"} class="reauth-key-alternative text-sm">
+        {gettext("Or confirm with your security key or passkey instead of a code.")}
+      </p>
+      <button
+        id={"#{@id}-button"}
+        type="button"
+        class="reauth-key-button btn btn-sm btn-outline"
+        phx-click="reauth_webauthn_begin"
+        phx-value-target={@id}
+        aria-describedby={"#{@id}-status"}
+      >
+        <.icon name={if @confirmed, do: "hero-check-circle", else: "hero-key"} class="w-4 h-4" />
+        {if @confirmed,
+          do: gettext("Security key confirmed"),
+          else: gettext("Use Security Key")}
+      </button>
+      <p id={"#{@id}-status"} class="reauth-key-status text-xs text-base-content/70" role="status">
+        {if @confirmed,
+          do: gettext("Security key confirmed. Enter your password to continue."),
+          else: gettext("Press the button, then touch or unlock your security key or passkey.")}
+      </p>
+    </div>
+    """
+  end
+
+  @doc """
   Renders content behind its content warning, collapsed until the reader asks
   for it (ADR 0052).
 
