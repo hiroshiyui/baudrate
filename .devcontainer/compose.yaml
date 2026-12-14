@@ -7,7 +7,7 @@
 # ci/image/image.lock or from the workflows' postgres service.
 services:
   app:
-    image: ghcr.io/hiroshiyui/baudrate-ci@sha256:5475ca094a1c411e585347caffc6513c9c83b104a1ddfc3d29655ed360f1d9bd
+    image: ghcr.io/hiroshiyui/baudrate-ci@sha256:1fe77eb1410c643803da1690d91620b2e55f952b69aaea3ecf76dd0c7c347acd
     command: sleep infinity
     working_dir: /workspaces/baudrate
     volumes:
