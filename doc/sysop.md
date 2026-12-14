@@ -265,7 +265,7 @@ be made in both.
 
 ### Roles & Permissions (RBAC)
 
-| Role | Level | TOTP Required | Key Permissions |
+| Role | Level | Second factor (TOTP or security key) | Key Permissions |
 |------|-------|---------------|-----------------|
 | **admin** | 3 | Required | All permissions including user management, settings, federation |
 | **moderator** | 2 | Required | Content moderation, report handling, user muting |

@@ -232,6 +232,12 @@ An image refused as too large while well under the byte limit declares more
 than 40 megapixels or 12 000 px a side; the cap is read from the header before
 libvips decodes, on purpose, and is not configurable.
 
+An image that is not JPEG, PNG, GIF or WebP is refused even when the server's
+libvips could read it (TIFF, HEIF/AVIF, SVG and the rest): only those four
+loaders are enabled, at boot (ADR 0092). If the application does not start and
+the log says `libvips refused the loader allowlist`, the installed libvips is
+older than 8.13; upgrade it.
+
 ### Uploads directory
 
 User-uploaded files (avatars, article images) are stored in
@@ -810,8 +816,8 @@ Failed logins trigger progressive delays per account:
 | 10-14 | 30 seconds |
 | 15+ | 120 seconds |
 
-Failed TOTP codes at login and failed re-authentication from a signed-in
-session count as failures too; `/admin/login-attempts` shows which check each
+Failed TOTP codes or security keys at login and failed re-authentication
+from a signed-in session count as failures too; `/admin/login-attempts` shows which check each
 attempt was for.
 
 This is **not** a hard lockout — it's a delay. The account is never fully
@@ -824,8 +830,9 @@ Admins can view login attempts at `/admin/login-attempts`.
 Work down this list. **There is no email in this system**, so every step
 before the last is something the member has to have arranged in advance.
 
-1. **They know the password but not the TOTP code.** They sign in with a
-   recovery code at `/totp/recovery`.
+1. **They know the password but have lost their TOTP device or security
+   key.** They sign in with a recovery code at `/totp/recovery`; if they have
+   the other factor (a key, or TOTP), that works too.
 2. **They forgot the password but still have a recovery code.** They reset it
    at `/password-reset` with their username, one code and a new password. Each
    code works once. This signs out every session and cancels any pending data

@@ -316,7 +316,7 @@ counter (both sides `0`) are exempt.
 | Aspect | Detail |
 |--------|--------|
 | Timeout | 10 minutes (`@admin_totp_timeout_seconds 600`) |
-| Methods | TOTP code (NimbleTOTP) or WebAuthn hardware security key (wax_) |
+| Methods | TOTP code (NimbleTOTP) or WebAuthn security key or passkey (wax_) |
 | Live session | Admin routes use `:admin` live_session (separate from `:authenticated`) |
 | Moderators | Pass through without re-verification (hook skips non-admin users) |
 | Lockout | 5 failed attempts lock admin out of admin pages (session NOT dropped) |
