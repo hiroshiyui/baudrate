@@ -9,6 +9,29 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [2.5.1] — 2026-12-20
+
+Dependency security fixes only. Deploy promptly. There are no migrations and
+no configuration changes.
+
+### Security
+
+- `postgrex` 0.23.1 (0.23.0 was retired) fixes EEF-CVE-2026-151446 (high:
+  with channel binding required, `AuthenticationOk` was accepted without the
+  SCRAM server signature) and EEF-CVE-2026-139965 (a large decimal exponent
+  exhausts CPU).
+- `phoenix_live_view` 1.2.18 fixes EEF-CVE-2026-134907 (high: quadratic
+  upload entry registration exhausts CPU and memory), EEF-CVE-2026-147458
+  (swapped session and static tokens skipped `live_session` `on_mount`
+  hooks) and EEF-CVE-2026-144882 (a client-supplied sticky join skipped
+  shutdown on `push_navigate/2`).
+
+### Changed
+
+- `phoenix` 1.8.19, `hammer` 7.6.1, `image` 1.3.0 (`vix` 0.46.0), `mdex`
+  0.15.3, `mint` 1.12.1; `sobelow` 0.20.0 and `lazy_html` 0.1.17 (dev and
+  test only).
+
 ## [2.5.0] — 2026-12-14
 
 Security keys and passkeys become a second factor on their own, beside a run
