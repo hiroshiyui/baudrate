@@ -56,8 +56,10 @@ check esbuild "$esbuild_version" "$(pinned_asset esbuild)"
 check tailwind "$tailwind_version" "$(pinned_asset tailwind)"
 
 # rust-toolchain.toml pins the NIF toolchain; rustup would otherwise download
-# it at run time instead of using the image's.
-rustc_version="$(rustc --version | sed -nE 's/^rustc ([^ ]+).*/\1/p')"
+# it at run time instead of using the image's. Ask from `/`, where rustup uses
+# the image's default: inside the repository it obeys rust-toolchain.toml and
+# installs a missing version first, so the check would always pass.
+rustc_version="$(cd / && rustc --version | sed -nE 's/^rustc ([^ ]+).*/\1/p')"
 check rust "$rustc_version" "$(sed -nE 's/^channel = "([^"]+)".*/\1/p' rust-toolchain.toml)"
 
 # Debian: production's release, because the release built here carries its
