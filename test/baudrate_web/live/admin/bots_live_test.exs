@@ -516,6 +516,20 @@ defmodule BaudrateWeb.Admin.BotsLiveTest do
       assert has_element?(lv, "#admin-bots-post-count-#{bot.id}", "0")
     end
 
+    test "a bot's actions sit on their own row, under its details", %{conn: conn, bot: bot} do
+      {:ok, lv, _html} = live(conn, "/admin/bots")
+
+      group = "tbody#admin-bots-group-#{bot.id}"
+
+      assert has_element?(lv, "#{group} > tr#bot-#{bot.id} > th[scope=rowgroup][rowspan='2']")
+      refute has_element?(lv, "#bot-#{bot.id} button")
+
+      assert has_element?(
+               lv,
+               "#{group} > #bot-#{bot.id} + #admin-bots-actions-#{bot.id} #admin-bots-edit-#{bot.id}"
+             )
+    end
+
     test "Fetch now schedules the bot and is logged", %{conn: conn, bot: bot, admin: admin} do
       {:ok, lv, _html} = live(conn, "/admin/bots")
 

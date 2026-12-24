@@ -87,7 +87,7 @@
               {translate_target_type(log.target_type)} #{log.target_id}
             </span>
           </td>
-          <td class="text-sm max-w-xs truncate">
+          <td class="admin-moderation-log-details text-sm wrap-anywhere">
             <span :for={{key, val} <- log.details || %{}} class="mr-2">
               <span class="font-semibold">{key}:</span> {val}
             </span>

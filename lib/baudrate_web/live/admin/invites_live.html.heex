@@ -77,7 +77,7 @@
   >
     <table
       id="admin-invite-codes-table"
-      class="admin-invites-table table table-zebra w-full"
+      class="admin-invites-table table w-full"
       aria-label={gettext("Invite codes")}
     >
       <thead>
@@ -89,12 +89,24 @@
           <th scope="col">{gettext("Invited User")}</th>
           <th scope="col">{gettext("Expires")}</th>
           <th scope="col">{gettext("Created")}</th>
-          <th scope="col">{gettext("Actions")}</th>
         </tr>
       </thead>
-      <tbody>
-        <tr :for={code <- @codes} id={"invite-#{code.id}"} class="admin-invites-row">
-          <th scope="row" class="admin-invites-row-code font-mono">{code.code}</th>
+      <%!-- One tbody per code: its details, then, while it is active, its actions --%>
+      <tbody
+        :for={code <- @codes}
+        :key={code.id}
+        id={"admin-invites-group-#{code.id}"}
+        class="admin-invites-group odd:bg-base-200"
+      >
+        <% status = code_status(code) %>
+        <tr id={"invite-#{code.id}"} class="admin-invites-row *:border-b-0">
+          <th
+            scope="rowgroup"
+            rowspan={if status == :active, do: "2"}
+            class="admin-invites-row-code font-mono align-top bg-none! border-b-0!"
+          >
+            {code.code}
+          </th>
           <td>
             <span :if={code.created_by}>{display_name(code.created_by)}</span>
             <span :if={!code.created_by} class="text-base-content/70">
@@ -102,7 +114,6 @@
             </span>
           </td>
           <td>
-            <% status = code_status(code) %>
             <span class={[
               "badge badge-sm",
               status == :active && "badge-success",
@@ -144,8 +155,18 @@
               {format_datetime(code.inserted_at)}
             </time>
           </td>
-          <td>
-            <div :if={code_status(code) == :active} class="admin-invites-row-actions flex gap-1">
+        </tr>
+        <tr
+          :if={status == :active}
+          id={"admin-invites-actions-#{code.id}"}
+          class="admin-invites-actions-row"
+        >
+          <td colspan="6" class="pt-0">
+            <div
+              class="admin-invites-row-actions flex flex-wrap gap-1"
+              role="group"
+              aria-label={gettext("Actions")}
+            >
               <button
                 id={"copy-invite-#{code.id}"}
                 phx-hook="CopyToClipboardHook"

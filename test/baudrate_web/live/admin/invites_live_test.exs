@@ -64,12 +64,28 @@ defmodule BaudrateWeb.Admin.InvitesLiveTest do
     {:ok, lv, _html} = live(conn, "/admin/invites")
 
     refute has_element?(lv, "#admin-invite-codes-table tbody[aria-live]")
-    assert has_element?(lv, "#invite-#{invite.id} th[scope=\"row\"]", invite.code)
+    assert has_element?(lv, "#invite-#{invite.id} th[scope=\"rowgroup\"]", invite.code)
+
+    assert has_element?(
+             lv,
+             "#invite-#{invite.id} + #admin-invites-actions-#{invite.id} #admin-invites-revoke-#{invite.id}"
+           )
 
     assert has_element?(
              lv,
              "#admin-invites-revoke-#{invite.id}[aria-label=\"Revoke invite code #{invite.code}\"]"
            )
+  end
+
+  test "a revoked code has no actions row", %{conn: conn} do
+    admin = setup_user("admin")
+    {:ok, invite} = Baudrate.Auth.generate_invite_code(admin)
+    {:ok, _} = Baudrate.Auth.revoke_invite_code(invite)
+
+    {:ok, lv, _html} = conn |> log_in_admin(admin) |> live("/admin/invites")
+
+    assert has_element?(lv, "#invite-#{invite.id} th:not([rowspan])", invite.code)
+    refute has_element?(lv, "#admin-invites-actions-#{invite.id}")
   end
 
   test "active codes show copy and QR buttons", %{conn: conn} do

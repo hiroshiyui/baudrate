@@ -217,23 +217,31 @@
       class="admin-bots-table-container overflow-x-auto"
       data-focus-target
     >
-      <table id="admin-bots-table" class="admin-bots-table table table-zebra w-full">
+      <table id="admin-bots-table" class="admin-bots-table table w-full">
         <thead>
           <tr>
             <th scope="col">{gettext("Bot")}</th>
-            <th scope="col">{gettext("Feed URL")}</th>
             <th scope="col">{gettext("Boards")}</th>
             <th scope="col">{gettext("Status")}</th>
             <th scope="col">{gettext("Last Fetched")}</th>
             <th scope="col">{gettext("Next Fetch")}</th>
             <th scope="col">{gettext("Posts")}</th>
             <th scope="col">{gettext("Errors")}</th>
-            <th scope="col">{gettext("Actions")}</th>
           </tr>
         </thead>
-        <tbody>
-          <tr :for={bot <- @bots} id={"bot-#{bot.id}"} class="bot-row">
-            <th scope="row" class="admin-bots-row-bot font-normal">
+        <%!-- One tbody per bot: its details, then its feed, last error and actions --%>
+        <tbody
+          :for={bot <- @bots}
+          :key={bot.id}
+          id={"admin-bots-group-#{bot.id}"}
+          class="admin-bots-group odd:bg-base-200"
+        >
+          <tr id={"bot-#{bot.id}"} class="bot-row *:border-b-0">
+            <th
+              scope="rowgroup"
+              rowspan="2"
+              class="admin-bots-row-bot font-normal align-top bg-none! border-b-0!"
+            >
               <div class="flex items-center gap-2">
                 <.avatar user={bot.user} size={36} decorative />
                 <div>
@@ -247,21 +255,6 @@
                 </div>
               </div>
             </th>
-            <td>
-              <a
-                id={"admin-bots-feed-url-#{bot.id}"}
-                href={bot.feed_url}
-                target="_blank"
-                rel="nofollow noopener noreferrer"
-                class="admin-bots-feed-url link link-hover text-sm truncate max-w-xs block"
-                title={bot.feed_url}
-              >
-                {String.slice(bot.feed_url, 0, 60)}{if String.length(bot.feed_url) > 60,
-                  do: "…",
-                  else: ""}
-                <span class="sr-only">{gettext("(opens in new tab)")}</span>
-              </a>
-            </td>
             <td>
               <div class="flex flex-wrap gap-1">
                 <%= for board <- Enum.filter(@boards, &(&1.id in bot.board_ids)) do %>
@@ -321,19 +314,38 @@
                     count: bot.error_count
                   )}
                 </span>
-                <p
-                  :if={bot.last_error}
-                  id={"admin-bots-last-error-#{bot.id}"}
-                  class="admin-bots-last-error text-xs text-base-content/70 mt-1 max-w-xs break-words"
-                >
-                  {bot.last_error}
-                </p>
               <% else %>
                 <span class="text-base-content/40">—</span>
               <% end %>
             </td>
-            <td>
-              <div class="admin-bots-row-actions flex gap-1">
+          </tr>
+          <tr id={"admin-bots-actions-#{bot.id}"} class="admin-bots-actions-row">
+            <td colspan="6" class="pt-0">
+              <p class="admin-bots-feed mb-2 text-sm wrap-anywhere">
+                <span class="admin-bots-feed-label text-base-content/70">{gettext("Feed URL")}</span>
+                <a
+                  id={"admin-bots-feed-url-#{bot.id}"}
+                  href={bot.feed_url}
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  class="admin-bots-feed-url link link-hover"
+                >
+                  {bot.feed_url}
+                  <span class="sr-only">{gettext("(opens in new tab)")}</span>
+                </a>
+              </p>
+              <p
+                :if={bot.error_count > 0 && bot.last_error}
+                id={"admin-bots-last-error-#{bot.id}"}
+                class="admin-bots-last-error text-xs text-base-content/70 mb-2 wrap-anywhere"
+              >
+                {bot.last_error}
+              </p>
+              <div
+                class="admin-bots-row-actions flex flex-wrap gap-1"
+                role="group"
+                aria-label={gettext("Actions")}
+              >
                 <button
                   id={"admin-bots-edit-#{bot.id}"}
                   phx-click="edit"

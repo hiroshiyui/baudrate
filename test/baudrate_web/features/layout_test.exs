@@ -296,6 +296,115 @@ defmodule BaudrateWeb.Features.LayoutTest do
     assert check_layout(session, paths) == []
   end
 
+  # The crawl above allows a table to scroll inside its own container. These
+  # must not at a desktop width: their actions were out of sight past the edge.
+  # Nor may a cell clip its text, which hid delivery errors and the reasons in
+  # the moderation log.
+  feature "wide tables fit a desktop window and clip no text", %{session: session} do
+    {session, admin, secret} = log_in_admin_via_browser(session)
+    failing_bot("a_rather_long_bot_name")
+    failing_bot("another_feed_bot")
+    active_invite(admin)
+    failed_delivery()
+    # Writes a moderation log entry with a long reason.
+    sanctioned_member(admin)
+
+    session = visit_admin(session, "/admin/bots", {admin, secret})
+
+    problems =
+      for width <- [1280, 1024],
+          session = resize_window(session, width, 900),
+          {path, table} <- [
+            {"/admin/bots", "admin-bots-table"},
+            {"/admin/boards", "boards-table"},
+            {"/admin/invites", "admin-invite-codes-table"},
+            {"/invites", "invite-codes-table"},
+            {"/admin/federation/delivery", "admin-delivery-jobs-table"},
+            {"/admin/federation/delivery", "admin-delivery-circuits-table"},
+            {"/admin/moderation-log", "admin-moderation-log-table"}
+          ],
+          problem <-
+            session
+            |> visit(path)
+            |> js_value(table_problems(table)) do
+        "#{width}px #{path} — #{problem}"
+      end
+
+    assert problems == []
+  end
+
+  defp table_problems(id) do
+    """
+    const table = document.getElementById("#{id}");
+    if (!table) return ["no ##{id}"];
+    const box = table.closest(".overflow-x-auto");
+    const problems = [];
+    if (box.scrollWidth > box.clientWidth + 1)
+      problems.push("table is " + box.scrollWidth + "px in " + box.clientWidth + "px");
+    for (const cell of table.querySelectorAll("th, td"))
+      if (cell.scrollWidth > cell.clientWidth + 1) problems.push("clipped: " + cell.className);
+    return problems;
+    """
+  end
+
+  defp active_invite(admin) do
+    Repo.insert!(%Baudrate.Auth.InviteCode{
+      code: "WmWmWmWmWmWmWmWmWmWmWm",
+      created_by_id: admin.id,
+      expires_at: DateTime.utc_now() |> DateTime.add(86_400) |> DateTime.truncate(:second)
+    })
+  end
+
+  defp failed_delivery do
+    domain = "social.some-longer-instance.example"
+    error = "HTTP 503 Service Unavailable: upstream connect error or disconnect before headers"
+    later = DateTime.utc_now() |> DateTime.add(86_400) |> DateTime.truncate(:second)
+
+    Repo.insert!(%Baudrate.Federation.DeliveryJob{
+      activity_json: "{}",
+      activity_id: "https://local.example/activities/1",
+      inbox_url: "https://#{domain}/users/someone/inbox",
+      domain: domain,
+      actor_uri: "https://local.example/ap/users/someone",
+      status: "failed",
+      attempts: 6,
+      last_error: error,
+      next_retry_at: later
+    })
+
+    Repo.insert!(%Baudrate.Federation.DeliveryCircuit{
+      domain: domain,
+      failures: 5,
+      trips: 2,
+      open_until: later,
+      last_error: error
+    })
+  end
+
+  # Every column filled, and every action an active bot can offer.
+  defp failing_bot(username) do
+    board = create_board(%{name: "A Board With A Long Name"})
+
+    {:ok, bot} =
+      Baudrate.Bots.create_bot(%{
+        "username" => username,
+        "feed_url" =>
+          "https://news.example.com/a/long/path/to/the/syndication/feed-#{username}.xml",
+        "board_ids" => [board.id]
+      })
+
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    bot
+    |> Ecto.Changeset.change(
+      last_fetched_at: now,
+      next_fetch_at: now,
+      error_count: 3,
+      last_error: "HTTP 503 from https://news.example.com/a/long/path/to/the/syndication/feed"
+    )
+    |> Repo.update!()
+  end
+
   # A member with a sanction whose reason is long and unbreakable — the shape
   # that widens a table before short test text ever does.
   # The instance page renders remote handles and staff-written reasons, both of

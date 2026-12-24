@@ -120,7 +120,12 @@ defmodule BaudrateWeb.Admin.BoardsLiveTest do
     {:ok, lv, _html} = live(conn, "/admin/boards")
 
     refute has_element?(lv, "#boards-table tbody[aria-live]")
-    assert has_element?(lv, "#board-#{board.id} th[scope=\"row\"]", "A11y Board")
+    assert has_element?(lv, "#board-#{board.id} th[scope=\"rowgroup\"]", "A11y Board")
+
+    assert has_element?(
+             lv,
+             "#board-#{board.id} + #admin-boards-actions-#{board.id} #admin-boards-delete-#{board.id}"
+           )
 
     assert has_element?(
              lv,

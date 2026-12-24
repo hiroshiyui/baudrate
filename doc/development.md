@@ -2212,7 +2212,9 @@ which looks inside one wrapper `div`), the rest in `<details id="article-body-re
 federated object and the outgoing feeds stay whole.
 
 **Admin page.** `/admin/bots` shows each bot's next fetch and post count
-(`Bots.post_counts/0`). **Fetch now** (`Bots.fetch_now/1`) makes an active bot
+(`Bots.post_counts/0`). Each bot is a `<tbody>` of two rows, its details and
+then its feed URL, last error and actions, so the table fits a desktop window
+(as do `/admin/boards`, `/admin/invites` and `/invites`; `layout_test.exs`). **Fetch now** (`Bots.fetch_now/1`) makes an active bot
 due without touching its errors; **Reset & Retry** also clears them. **Dry
 run** runs `Bots.preview/1` in `start_async/3`: an unconditional fetch and a
 plan, with nothing posted, recorded or stored. A feed link is rendered only

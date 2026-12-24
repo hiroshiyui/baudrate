@@ -46,7 +46,7 @@
   <div :if={@codes != []} class="overflow-x-auto">
     <table
       id="invite-codes-table"
-      class="table table-zebra w-full"
+      class="table w-full"
       aria-label={gettext("Invite codes")}
     >
       <thead>
@@ -57,14 +57,25 @@
           <th scope="col">{gettext("Invited User")}</th>
           <th scope="col">{gettext("Expires")}</th>
           <th scope="col">{gettext("Created")}</th>
-          <th scope="col">{gettext("Actions")}</th>
         </tr>
       </thead>
-      <tbody>
-        <tr :for={code <- @codes} id={"invite-code-#{code.id}"} class="invite-code-row">
-          <td class="invite-code-value font-mono">{code.code}</td>
+      <%!-- One tbody per code: its details, then, while it is active, its actions --%>
+      <tbody
+        :for={code <- @codes}
+        :key={code.id}
+        id={"invite-code-group-#{code.id}"}
+        class="invite-code-group odd:bg-base-200"
+      >
+        <% status = code_status(code) %>
+        <tr id={"invite-code-#{code.id}"} class="invite-code-row *:border-b-0">
+          <th
+            scope="rowgroup"
+            rowspan={if status == :active, do: "2"}
+            class="invite-code-value font-mono font-normal align-top bg-none! border-b-0!"
+          >
+            {code.code}
+          </th>
           <td>
-            <% status = code_status(code) %>
             <span class={[
               "invite-code-status",
               "badge badge-sm",
@@ -99,8 +110,14 @@
               {format_datetime(code.inserted_at)}
             </time>
           </td>
-          <td>
-            <div :if={code_status(code) == :active} class="flex gap-1">
+        </tr>
+        <tr
+          :if={status == :active}
+          id={"invite-code-actions-#{code.id}"}
+          class="invite-code-actions-row"
+        >
+          <td colspan="5" class="pt-0">
+            <div class="flex flex-wrap gap-1" role="group" aria-label={gettext("Actions")}>
               <button
                 id={"copy-invite-#{code.id}"}
                 class="invite-code-copy btn btn-sm btn-ghost"

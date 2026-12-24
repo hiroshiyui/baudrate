@@ -316,12 +316,23 @@
           <th scope="col">{gettext("View / Post")}</th>
           <th scope="col">{gettext("Order")}</th>
           <th scope="col">{gettext("Federation")}</th>
-          <th scope="col">{gettext("Actions")}</th>
         </tr>
       </thead>
-      <tbody>
-        <tr :for={board <- @boards} id={"board-#{board.id}"} class="admin-boards-row">
-          <th scope="row" class="admin-boards-row-name font-medium">{board.name}</th>
+      <%!-- One tbody per board: its details, then its actions on a row of their own --%>
+      <tbody
+        :for={board <- @boards}
+        :key={board.id}
+        id={"admin-boards-group-#{board.id}"}
+        class="admin-boards-group odd:bg-base-200"
+      >
+        <tr id={"board-#{board.id}"} class="admin-boards-row *:border-b-0">
+          <th
+            scope="rowgroup"
+            rowspan="2"
+            class="admin-boards-row-name font-medium align-top bg-none! border-b-0!"
+          >
+            {board.name}
+          </th>
           <td class="admin-boards-row-slug font-mono text-sm">{board.slug}</td>
           <td>{if board.parent, do: board.parent.name, else: gettext("None")}</td>
           <td>
@@ -374,8 +385,10 @@
               {if board.ap_enabled, do: gettext("On"), else: gettext("Off")}
             </span>
           </td>
-          <td class="admin-boards-row-actions">
-            <div class="flex gap-1 flex-wrap">
+        </tr>
+        <tr id={"admin-boards-actions-#{board.id}"} class="admin-boards-actions-row">
+          <td colspan="5" class="admin-boards-row-actions pt-0">
+            <div class="flex gap-1 flex-wrap" role="group" aria-label={gettext("Actions")}>
               <button
                 id={"admin-boards-edit-#{board.id}"}
                 phx-click="edit"
