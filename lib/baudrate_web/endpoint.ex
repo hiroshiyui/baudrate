@@ -97,7 +97,10 @@ defmodule BaudrateWeb.Endpoint do
     cookie_key: "request_logger"
 
   plug Plug.RequestId
-  plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
+
+  plug Plug.Telemetry,
+    event_prefix: [:phoenix, :endpoint],
+    log: {__MODULE__, :request_log_level, []}
 
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
@@ -111,4 +114,16 @@ defmodule BaudrateWeb.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
   plug BaudrateWeb.Router
+
+  @doc """
+  The level a request line is logged at, or `false` for none.
+
+  The path of `/account-reset/:token` holds a live credential, and
+  `:filter_parameters` does not cover paths: the database stores only the
+  token's hash (ADR 0058), so the log must not store the token. nginx turns
+  its access log off for the same path.
+  """
+  @spec request_log_level(Plug.Conn.t()) :: Logger.level() | false
+  def request_log_level(%Plug.Conn{path_info: ["account-reset" | _]}), do: false
+  def request_log_level(_conn), do: :info
 end

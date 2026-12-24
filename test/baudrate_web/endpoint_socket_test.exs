@@ -15,4 +15,12 @@ defmodule BaudrateWeb.EndpointSocketTest do
     # percent-encoded, is about 800 KB.
     assert max >= 1_000_000 and max <= 2_000_000
   end
+
+  test "the path of an account-reset link is never logged" do
+    level = &BaudrateWeb.Endpoint.request_log_level(Plug.Test.conn(:get, &1))
+
+    assert level.("/account-reset/some-live-token") == false
+    assert level.("/account-reset/some-live-token?x=1") == false
+    assert level.("/articles/hello") == :info
+  end
 end

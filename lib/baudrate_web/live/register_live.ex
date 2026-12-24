@@ -51,7 +51,7 @@ defmodule BaudrateWeb.RegisterLive do
       |> assign(:password_strength, password_strength(""))
       |> assign(:peer_ip, peer_ip)
       |> assign(:recovery_codes, nil)
-      |> assign(:registered_user_id, nil)
+      |> assign(:registered, nil)
       |> assign(:token, nil)
       |> assign(:trigger_action, false)
       |> assign(:eua, eua)
@@ -147,19 +147,23 @@ defmodule BaudrateWeb.RegisterLive do
     # only good for 60 seconds and writing down ten codes takes longer than
     # that. The user id it names has sat in socket assigns since `do_register`
     # — server-side state, never anything the client supplied.
-    case socket.assigns.registered_user_id do
+    case socket.assigns.registered do
       nil ->
         {:noreply, redirect(socket, to: ~p"/login")}
 
-      user_id ->
+      # Once: the socket can outlive the page, and a second token would be a
+      # sign-in nobody typed a password for.
+      %{user_id: user_id, stamp: stamp} ->
         token =
           Phoenix.Token.sign(socket.endpoint, "user_auth", %{
             user_id: user_id,
+            stamp: stamp,
             nonce: Baudrate.Auth.issue_sign_in_nonce(user_id, :user_auth)
           })
 
         {:noreply,
          socket
+         |> assign(:registered, nil)
          |> assign(:token, token)
          |> assign(:trigger_action, true)}
     end
@@ -211,7 +215,10 @@ defmodule BaudrateWeb.RegisterLive do
          socket
          |> put_flash(:info, flash_msg)
          |> assign(:recovery_codes, codes)
-         |> assign(:registered_user_id, user.id)}
+         |> assign(:registered, %{
+           user_id: user.id,
+           stamp: BaudrateWeb.HalfLogin.stamp(user)
+         })}
 
       {:error, :invite_required} ->
         {:noreply, put_flash(socket, :error, gettext("An invite code is required to register."))}

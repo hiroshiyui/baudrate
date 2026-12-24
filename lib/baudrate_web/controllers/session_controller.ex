@@ -81,14 +81,17 @@ defmodule BaudrateWeb.SessionController do
   def create(conn, %{"token" => token} = params) do
     # The token is single-use: its nonce is redeemed once, so a copy of the
     # POST (a proxy log, devtools) cannot sign in again within the minute.
-    with {:ok, %{user_id: user_id, nonce: nonce}} <-
+    with {:ok, %{user_id: user_id, nonce: nonce, stamp: stamp}} <-
            Phoenix.Token.verify(conn, "user_auth", token, max_age: 60),
          :ok <- Auth.consume_sign_in_nonce(user_id, :user_auth, nonce) do
       user = Auth.get_user(user_id)
 
       # The token is minted the moment the password verifies, so a
-      # suspension issued in between must still be caught here (ADR 0029).
-      if user && user.status not in ["banned", "deleted"] && not Auth.suspended?(user) do
+      # suspension issued in between must still be caught here (ADR 0029), and
+      # so must a credential change: without the stamp, a token held back from
+      # before a password change opened a session after it.
+      if user && user.status not in ["banned", "deleted"] && not Auth.suspended?(user) &&
+           HalfLogin.stamped?(user, stamp) do
         Logger.info(
           "auth.login_success: user_id=#{user.id} username=#{user.username} ip=#{remote_ip(conn)}"
         )
@@ -329,12 +332,12 @@ defmodule BaudrateWeb.SessionController do
     # Single-use, like the sign-in token: a replay within the minute would
     # sign the member out everywhere again and disable a factor they had just
     # enrolled.
-    with {:ok, %{user_id: user_id, mode: mode, nonce: nonce}} <-
+    with {:ok, %{user_id: user_id, mode: mode, nonce: nonce, stamp: stamp}} <-
            Phoenix.Token.verify(conn, "totp_reset", token, max_age: 60),
          :ok <- Auth.consume_sign_in_nonce(user_id, :totp_reset, nonce) do
       user = Auth.get_user(user_id)
 
-      if user do
+      if user && HalfLogin.stamped?(user, stamp) do
         Logger.info(
           "auth.totp_reset_start: user_id=#{user.id} mode=#{mode} ip=#{remote_ip(conn)}"
         )

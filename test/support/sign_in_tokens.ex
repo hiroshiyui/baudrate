@@ -8,6 +8,7 @@ defmodule Baudrate.TestSignInTokens do
   def user_auth(user_id) do
     Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", %{
       user_id: user_id,
+      stamp: stamp(user_id),
       nonce: Baudrate.Auth.issue_sign_in_nonce(user_id, :user_auth)
     })
   end
@@ -16,8 +17,12 @@ defmodule Baudrate.TestSignInTokens do
   def totp_reset(user_id, mode) do
     Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{
       user_id: user_id,
+      stamp: stamp(user_id),
       mode: mode,
       nonce: Baudrate.Auth.issue_sign_in_nonce(user_id, :totp_reset)
     })
   end
+
+  defp stamp(user_id),
+    do: BaudrateWeb.HalfLogin.stamp(Baudrate.Repo.get!(Baudrate.Setup.User, user_id))
 end

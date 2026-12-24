@@ -85,6 +85,7 @@ defmodule BaudrateWeb.TotpResetLive do
             Phoenix.Token.sign(BaudrateWeb.Endpoint, "totp_reset", %{
               user_id: user.id,
               mode: socket.assigns.mode,
+              stamp: BaudrateWeb.HalfLogin.stamp(user),
               nonce: Baudrate.Auth.issue_sign_in_nonce(user.id, :totp_reset)
             })
 

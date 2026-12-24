@@ -76,12 +76,26 @@ defmodule BaudrateWeb.HalfLogin do
   @spec keys() :: [atom()]
   def keys, do: [:user_id, :half_login_at, :half_login_stamp]
 
+  @doc """
+  Whether `stamp`, taken when a sign-in token was minted, still matches
+  `user`'s credentials. The `user_auth` and `totp_reset` tokens carry one: a
+  token minted with the old password must not outlive the change of it.
+  """
+  @spec stamped?(%Baudrate.Setup.User{}, term()) :: boolean()
+  def stamped?(user, stamp) when is_binary(stamp),
+    do: Plug.Crypto.secure_compare(stamp(user), stamp)
+
+  def stamped?(_user, _stamp), do: false
+
   # What a half-login is bound to: the password hash, whether TOTP is enabled
   # and the set of enrolled security keys (ADR 0093: a key is a second factor
   # on its own, so adding or removing one changes what the half-login may
   # answer with). Keyed with the endpoint secret, so the cookie carries nothing
-  # derived from the hash that could be checked offline.
-  defp stamp(user) do
+  # derived from the hash that could be checked offline. Take it from the struct
+  # whose password was verified, never from a reload.
+  @doc false
+  @spec stamp(%Baudrate.Setup.User{}) :: String.t()
+  def stamp(user) do
     keys = user |> Auth.credentials_fingerprint() |> Base.url_encode64(padding: false)
     material = "#{user.id}|#{user.hashed_password}|#{user.totp_enabled}|#{keys}"
     key = BaudrateWeb.Endpoint.config(:secret_key_base)

@@ -173,6 +173,17 @@ defmodule Baudrate.DataPortabilityTest do
       assert Repo.aggregate(ExportRequest, :count) == 0
     end
 
+    # `verify_reauthentication/5` reads a map in `code` as a security-key
+    # assertion; a key does not answer for an export (ADR 0093).
+    test "a security-key assertion in place of the code is refused", %{user: user} do
+      for code <- [%{"id" => "x"}, ["000000"], 0] do
+        assert {:error, :invalid_credentials} =
+                 DataPortability.request_export(user, %{password: @password, code: code}, opts())
+      end
+
+      assert Repo.aggregate(ExportRequest, :count) == 0
+    end
+
     test "a recovery code never authorizes an export", %{user: user} do
       [code | _] = Auth.generate_recovery_codes(user)
 

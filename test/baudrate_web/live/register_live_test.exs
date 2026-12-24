@@ -123,6 +123,10 @@ defmodule BaudrateWeb.RegisterLiveTest do
     assert is_binary(nonce)
 
     assert Baudrate.Auth.get_user(user_id).username == "newuser2"
+
+    # Once only: a second click would be a sign-in nobody typed a password for.
+    lv |> render_click("ack_codes")
+    assert_redirect(lv, "/login")
   end
 
   test "acknowledging with no registration behind it goes to /login rather than signing anyone in",

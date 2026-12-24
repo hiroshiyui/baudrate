@@ -115,6 +115,7 @@ defmodule BaudrateWeb.LoginLive do
             token =
               Phoenix.Token.sign(socket.endpoint, "user_auth", %{
                 user_id: user.id,
+                stamp: BaudrateWeb.HalfLogin.stamp(user),
                 nonce: Auth.issue_sign_in_nonce(user.id, :user_auth)
               })
 

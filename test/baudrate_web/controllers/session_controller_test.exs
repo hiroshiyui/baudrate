@@ -611,6 +611,49 @@ defmodule BaudrateWeb.SessionControllerTest do
       assert redirected_to(post(build_conn(), "/auth/session", %{"token" => newer})) == "/"
     end
 
+    # The token is proof of the password it was minted with, not of the account.
+    test "a token held back over a password change is refused", %{conn: conn} do
+      user = setup_user("user")
+      sign_in = Baudrate.TestSignInTokens.user_auth(user.id)
+
+      Repo.update_all(
+        from(u in Baudrate.Setup.User, where: u.id == ^user.id),
+        set: [hashed_password: Bcrypt.hash_pwd_salt("Another1!pass")]
+      )
+
+      refused = post(conn, "/auth/session", %{"token" => sign_in})
+      assert redirected_to(refused) == "/login"
+      assert is_nil(get_session(refused, :session_token))
+      assert is_nil(get_session(refused, :user_id))
+    end
+
+    test "a TOTP-reset token held back over a password change is refused", %{conn: conn} do
+      user = setup_user("user")
+      {:ok, _} = Auth.enable_totp(user, Auth.generate_totp_secret())
+      reset = Baudrate.TestSignInTokens.totp_reset(user.id, :reset)
+
+      Repo.update_all(
+        from(u in Baudrate.Setup.User, where: u.id == ^user.id),
+        set: [hashed_password: Bcrypt.hash_pwd_salt("Another1!pass")]
+      )
+
+      refused = post(conn, "/auth/totp-reset", %{"token" => reset})
+      assert redirected_to(refused) == "/login"
+      assert Auth.get_user(user.id).totp_enabled
+    end
+
+    test "a token without the credential stamp is refused", %{conn: conn} do
+      user = setup_user("user")
+
+      token =
+        Phoenix.Token.sign(BaudrateWeb.Endpoint, "user_auth", %{
+          user_id: user.id,
+          nonce: Auth.issue_sign_in_nonce(user.id, :user_auth)
+        })
+
+      assert redirected_to(post(conn, "/auth/session", %{"token" => token})) == "/login"
+    end
+
     test "a nonce issued for one purpose does not redeem the other" do
       user = setup_user("user")
       nonce = Auth.issue_sign_in_nonce(user.id, :totp_reset)

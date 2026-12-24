@@ -962,8 +962,15 @@ defmodule Baudrate.AccountMigration do
     Logger.info("federation.move_ignored: from=#{origin.ap_id} to=#{target_uri} reason=#{reason}")
   end
 
-  defp credential(credentials, key) when is_map(credentials),
-    do: Map.get(credentials, key) || Map.get(credentials, Atom.to_string(key))
+  # Strings only. A map in `code` is a security-key assertion to
+  # `Auth.verify_reauthentication/5`, and a key does not answer for this action
+  # (ADR 0093): a member's own TOTP code does.
+  defp credential(credentials, key) when is_map(credentials) do
+    case Map.get(credentials, key) || Map.get(credentials, Atom.to_string(key)) do
+      value when is_binary(value) -> value
+      _ -> nil
+    end
+  end
 
   defp credential(_credentials, _key), do: nil
 
