@@ -204,4 +204,62 @@ defmodule Baudrate.Federation.InboxHandlerMalformedTest do
     assert AttachmentExtractor.extract_image_attachments(object) == []
     assert AttachmentExtractor.extract_media_attachments(object) == []
   end
+
+  # PostgreSQL text cannot hold U+0000, and the insert raises: three retries,
+  # with every later activity of the same actor waiting behind them.
+  test "a NUL in any string is stored without it, through the stored activity", ctx do
+    n = System.unique_integer([:positive])
+    ap_id = "https://remote.example/articles/nul-#{n}"
+
+    article = %{
+      "type" => "Article",
+      "id" => ap_id,
+      "attributedTo" => ctx.actor.ap_id,
+      "name" => "Ti\0tle",
+      "summary" => "warn\0ing",
+      "sensitive" => true,
+      "content" => "<p>bo\0dy</p>",
+      "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+      "audience" => Federation.actor_uri(:board, ctx.board.slug),
+      "cc" => [Federation.actor_uri(:board, ctx.board.slug)]
+    }
+
+    body = ctx.actor |> activity("Create", article) |> Jason.encode!()
+    assert body =~ "\\u0000"
+
+    {:ok, decoded} = Baudrate.Federation.RemoteJSON.decode(body)
+    assert :ok = Baudrate.Federation.Inbound.accept(decoded, body, ctx.actor, {:board, ctx.board})
+
+    assert %{status: "processed"} = Repo.one!(Baudrate.Federation.InboundActivity)
+    assert %{title: "Title", summary: "warning"} = Content.get_article_by_ap_id(ap_id)
+  end
+
+  # A link past the column's limit raised in the same way. The post is kept.
+  test "an over-long url is dropped, and one past 255 characters is stored", ctx do
+    long = "https://remote.example/" <> String.duplicate("a", 400)
+
+    for {url, stored} <- [{long, long}, {long <> String.duplicate("b", 3000), nil}] do
+      ap_id = "https://remote.example/articles/url-#{System.unique_integer([:positive])}"
+
+      article = %{
+        "type" => "Article",
+        "id" => ap_id,
+        "attributedTo" => ctx.actor.ap_id,
+        "name" => "Linked",
+        "url" => url,
+        "content" => "<p>v1</p>",
+        "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+        "cc" => [Federation.actor_uri(:board, ctx.board.slug)]
+      }
+
+      assert :ok =
+               InboxHandler.handle(
+                 activity(ctx.actor, "Create", article),
+                 ctx.actor,
+                 {:board, ctx.board}
+               )
+
+      assert %{url: ^stored} = Content.get_article_by_ap_id(ap_id)
+    end
+  end
 end

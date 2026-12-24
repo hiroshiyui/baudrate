@@ -1387,7 +1387,7 @@ defmodule Baudrate.Federation.InboxHandler do
 
         case HTTPClient.signed_get(object_uri, private_key, key_id, refuse_blocked: true) do
           {:ok, %{body: body, url: final_url}} ->
-            case Jason.decode(body) do
+            case Baudrate.Federation.RemoteJSON.decode(body) do
               # A JSON array or scalar is not an object; `object["id"]` on one
               # raised (`ObjectResolver.fetch_object/1` guards the same way).
               {:ok, object} when is_map(object) ->
@@ -1915,7 +1915,7 @@ defmodule Baudrate.Federation.InboxHandler do
                  refuse_blocked: true
                ),
              {:ok, %{"inReplyTo" => parent_uri}} when is_binary(parent_uri) <-
-               Jason.decode(body) do
+               Baudrate.Federation.RemoteJSON.decode(body) do
           case resolve_in_reply_to_locally(parent_uri) do
             {:ok, article, _parent_id} ->
               # Found a known ancestor — the reply is to this article (no

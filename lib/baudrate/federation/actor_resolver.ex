@@ -27,6 +27,7 @@ defmodule Baudrate.Federation.ActorResolver do
     HTTPSignature,
     KeyStore,
     RemoteActor,
+    RemoteJSON,
     Sanitizer,
     Validator
   }
@@ -65,34 +66,34 @@ defmodule Baudrate.Federation.ActorResolver do
 
     # This is the one unauthenticated path that makes this instance send a
     # request: the `keyId` is read before the signature can be checked, and
-    # an unknown actor must be fetched to check it. Cached actors cost
-    # nothing. For a miss, a recent failure for the same URL is answered from
-    # the negative cache, and fetches are bounded per target host, so a
+    # an unknown actor must be fetched to check it. A fresh cached actor costs
+    # nothing. For any other, a recent failure for the same URL is answered
+    # from the negative cache, and fetches are bounded per target host, so a
     # stream of forged inbox POSTs cannot aim our GETs at a third party or
-    # mint a `remote_actors` row per request.
-    case Repo.one(from r in RemoteActor, where: r.ap_id == ^actor_url) do
-      %RemoteActor{} ->
-        resolve(actor_url)
+    # mint a `remote_actors` row per request. A stale actor is a fetch too: one
+    # whose server no longer answers stays stale, so every forged POST naming
+    # it sent another request.
+    actor = Repo.one(from r in RemoteActor, where: r.ap_id == ^actor_url)
 
-      nil ->
-        cond do
-          NegativeCache.failed?("actor:" <> actor_url) ->
-            {:error, :actor_fetch_failed_recently}
+    if actor && not stale?(actor),
+      do: {:ok, actor},
+      else: bounded_fetch(actor_url)
+  end
 
-          actor_fetch_host_limited?(actor_url) ->
-            {:error, :rate_limited}
+  defp bounded_fetch(actor_url) do
+    cond do
+      NegativeCache.failed?("actor:" <> actor_url) ->
+        {:error, :actor_fetch_failed_recently}
 
-          true ->
-            case resolve(actor_url) do
-              {:ok, _} = ok ->
-                ok
+      actor_fetch_host_limited?(actor_url) ->
+        {:error, :rate_limited}
 
-              {:error, reason} = err ->
-                unless reason in [:domain_blocked, :no_site_key],
-                  do: NegativeCache.mark_failed("actor:" <> actor_url, @negative_ttl_seconds)
+      true ->
+        with {:error, reason} = err <- fetch_and_upsert(actor_url) do
+          unless reason in [:domain_blocked, :no_site_key],
+            do: NegativeCache.mark_failed("actor:" <> actor_url, @negative_ttl_seconds)
 
-                err
-            end
+          err
         end
     end
   end
@@ -152,7 +153,7 @@ defmodule Baudrate.Federation.ActorResolver do
 
   # `fetched_url` is where the body was actually served from, after redirects.
   defp parse_and_upsert(body, fetched_url) do
-    with {:ok, json} <- Jason.decode(body),
+    with {:ok, json} <- RemoteJSON.decode(body),
          {:ok, attrs} <- extract_actor_attrs(json),
          :ok <- validate_same_origin(attrs.ap_id, fetched_url),
          :ok <- validate_key_owner(json, attrs.ap_id) do
@@ -344,10 +345,16 @@ defmodule Baudrate.Federation.ActorResolver do
   @max_also_known_as 20
 
   defp extract_also_known_as(%{"alsoKnownAs" => aka}) when is_list(aka),
-    do: aka |> Enum.filter(&is_binary/1) |> Enum.take(@max_also_known_as)
+    do: aka |> Enum.filter(&alias_uri?/1) |> Enum.take(@max_also_known_as)
 
-  defp extract_also_known_as(%{"alsoKnownAs" => aka}) when is_binary(aka), do: [aka]
+  defp extract_also_known_as(%{"alsoKnownAs" => aka}) when is_binary(aka),
+    do: extract_also_known_as(%{"alsoKnownAs" => [aka]})
+
   defp extract_also_known_as(_), do: []
+
+  # The column holds 2048 characters an entry, and a longer one makes the
+  # insert raise, which would refuse the whole actor.
+  defp alias_uri?(uri), do: is_binary(uri) and byte_size(uri) <= 2048
 
   # `movedTo` on an actor document: the account moved there. A move target
   # that has itself moved is refused (ADR 0025). https only, bounded.

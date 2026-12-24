@@ -530,7 +530,7 @@ defmodule BaudrateWeb.ActivityPubController do
     raw_body = conn.assigns[:raw_body] || ""
     remote_actor = conn.assigns[:remote_actor]
 
-    case Jason.decode(raw_body) do
+    case Baudrate.Federation.RemoteJSON.decode(raw_body) do
       {:ok, activity} ->
         case Baudrate.Federation.Inbound.accept(activity, raw_body, remote_actor, target) do
           :ok ->

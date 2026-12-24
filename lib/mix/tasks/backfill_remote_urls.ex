@@ -122,7 +122,7 @@ defmodule Mix.Tasks.BackfillRemoteUrls do
 
       case HTTPClient.signed_get(ap_id, private_pem, key_id) do
         {:ok, %{body: body}} ->
-          case Jason.decode(body) do
+          case Baudrate.Federation.RemoteJSON.decode(body) do
             {:ok, object} ->
               url = extract_url(object)
 

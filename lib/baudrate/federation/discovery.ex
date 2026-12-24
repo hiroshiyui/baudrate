@@ -378,7 +378,7 @@ defmodule Baudrate.Federation.Discovery do
 
     case HTTPClient.get(url, get_opts) do
       {:ok, %{body: body}} ->
-        case Jason.decode(body) do
+        case Baudrate.Federation.RemoteJSON.decode(body) do
           {:ok, jrd} when is_map(jrd) -> {:ok, jrd}
           _ -> {:error, :invalid_webfinger}
         end

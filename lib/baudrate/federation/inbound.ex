@@ -31,7 +31,14 @@ defmodule Baudrate.Federation.Inbound do
 
   import Ecto.Query
 
-  alias Baudrate.Federation.{InboundActivity, InboundWorker, InboxHandler, RemoteActor}
+  alias Baudrate.Federation.{
+    InboundActivity,
+    InboundWorker,
+    InboxHandler,
+    RemoteActor,
+    RemoteJSON
+  }
+
   alias Baudrate.Repo
 
   @default_max_attempts 3
@@ -154,7 +161,7 @@ defmodule Baudrate.Federation.Inbound do
   end
 
   defp run(row) do
-    with {:ok, activity} <- Jason.decode(row.activity_json || ""),
+    with {:ok, activity} <- RemoteJSON.decode(row.activity_json || ""),
          %RemoteActor{} = actor <- Repo.get(RemoteActor, row.remote_actor_id),
          {:ok, target} <- load_target(row) do
       InboxHandler.handle(activity, actor, target)

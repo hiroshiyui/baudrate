@@ -84,17 +84,17 @@ defmodule BaudrateWeb.Plugs.AuthorizedFetchTest do
       {:ok, actor: actor, private_pem: private_pem}
     end
 
-    defp signed_get(actor, private_pem) do
+    defp signed_get(actor, private_pem, host \\ "localhost") do
       headers =
         HTTPSignature.sign_get(
-          "https://local.example/ap/site",
+          "https://#{host}/ap/site",
           private_pem,
           actor.ap_id <> "#main-key"
         )
 
       Plug.Test.conn(:get, "/ap/site")
       |> Map.put(:req_headers, [
-        {"host", "local.example"},
+        {"host", host},
         {"date", headers["date"]},
         {"signature", headers["signature"]}
       ])
@@ -105,6 +105,14 @@ defmodule BaudrateWeb.Plugs.AuthorizedFetchTest do
       conn = signed_get(actor, private_pem)
       refute conn.halted
       assert conn.assigns.remote_actor.id == actor.id
+    end
+
+    # A GET some other server was sent could be replayed here with its `Host`.
+    test "is refused when it was signed for another host",
+         %{actor: actor, private_pem: private_pem} do
+      conn = signed_get(actor, private_pem, "elsewhere.example")
+      assert conn.halted
+      assert conn.status == 401
     end
 
     test "is refused once its domain is blocked", %{actor: actor, private_pem: private_pem} do

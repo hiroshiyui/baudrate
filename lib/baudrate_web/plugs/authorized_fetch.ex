@@ -26,11 +26,14 @@ defmodule BaudrateWeb.Plugs.AuthorizedFetch do
     if exempt?(conn.request_path) or not authorized_fetch_enabled?() do
       conn
     else
-      with {:ok, remote_actor} <- HTTPSignature.verify_get(conn),
+      # The host is checked first: a GET another server signed for a different
+      # site must not be replayed here under its original `Host`.
+      with true <- HTTPSignature.addressed_to_us?(conn),
+           {:ok, remote_actor} <- HTTPSignature.verify_get(conn),
            :ok <- admit(remote_actor) do
         assign(conn, :remote_actor, remote_actor)
       else
-        {:error, _reason} ->
+        _refused ->
           conn
           |> put_resp_content_type("application/json")
           |> send_resp(401, Jason.encode!(%{"error" => "Signature required"}))

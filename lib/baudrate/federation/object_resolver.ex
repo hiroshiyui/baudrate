@@ -25,6 +25,7 @@ defmodule Baudrate.Federation.ObjectResolver do
     AttachmentExtractor,
     HTTPClient,
     KeyStore,
+    RemoteJSON,
     Sanitizer,
     Validator,
     Visibility
@@ -142,7 +143,7 @@ defmodule Baudrate.Federation.ObjectResolver do
 
       case HTTPClient.signed_get(url, private_key, key_id, refuse_blocked: true) do
         {:ok, %{body: body, url: final_url}} ->
-          case Jason.decode(body) do
+          case RemoteJSON.decode(body) do
             {:ok, object} when is_map(object) -> {:ok, object, final_url}
             _ -> {:error, :invalid_json}
           end

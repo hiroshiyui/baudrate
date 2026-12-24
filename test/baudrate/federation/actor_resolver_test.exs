@@ -424,6 +424,35 @@ defmodule Baudrate.Federation.ActorResolverTest do
                ActorResolver.resolve_by_key_id("https://target.example/users/anyone#main-key")
     end
 
+    test "a stale actor is a fetch like any other: once, then not again" do
+      {:ok, agent} = Agent.start_link(fn -> 0 end)
+      {public_pem, _} = KeyStore.generate_keypair()
+      ap_id = "https://gone.example/users/stale-#{System.unique_integer([:positive])}"
+
+      Repo.insert!(%RemoteActor{
+        ap_id: ap_id,
+        username: "stale",
+        domain: "gone.example",
+        public_key_pem: public_pem,
+        inbox: ap_id <> "/inbox",
+        actor_type: "Person",
+        fetched_at: ~U[2020-01-01 00:00:00Z]
+      })
+
+      Req.Test.stub(HTTPClient, fn conn ->
+        Agent.update(agent, &(&1 + 1))
+        Plug.Conn.send_resp(conn, 500, "")
+      end)
+
+      assert {:error, {:http_error, 500, _}} =
+               ActorResolver.resolve_by_key_id(ap_id <> "#main-key")
+
+      assert {:error, :actor_fetch_failed_recently} =
+               ActorResolver.resolve_by_key_id(ap_id <> "#main-key")
+
+      assert Agent.get(agent, & &1) == 1
+    end
+
     test "a cached actor costs no fetch and no bucket" do
       {public_pem, _} = KeyStore.generate_keypair()
 
@@ -443,6 +472,32 @@ defmodule Baudrate.Federation.ActorResolverTest do
       assert {:ok, %RemoteActor{username: "known"}} =
                ActorResolver.resolve_by_key_id("https://remote.example/users/known#main-key")
     end
+  end
+
+  test "over-long addresses are dropped and long ones kept; the actor is stored" do
+    {public_pem, _} = KeyStore.generate_keypair()
+    id = "https://remote.example/users/long-#{System.unique_integer([:positive])}"
+    long = "https://remote.example/" <> String.duplicate("a", 400)
+
+    Req.Test.stub(HTTPClient, fn conn ->
+      Plug.Conn.send_resp(
+        conn,
+        200,
+        Jason.encode!(%{
+          "id" => id,
+          "type" => "Person",
+          "preferredUsername" => "long",
+          "inbox" => id <> "/inbox",
+          "url" => long <> String.duplicate("b", 3000),
+          "movedTo" => long,
+          "alsoKnownAs" => [long, String.duplicate("c", 3000), 1],
+          "publicKey" => %{"id" => id <> "#main-key", "owner" => id, "publicKeyPem" => public_pem}
+        })
+      )
+    end)
+
+    assert {:ok, %RemoteActor{url: nil, moved_to_ap_id: ^long, also_known_as: [^long]}} =
+             ActorResolver.resolve(id)
   end
 
   describe "actor id / fetch-origin binding (anti-forgery)" do

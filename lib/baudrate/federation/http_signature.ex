@@ -140,6 +140,27 @@ defmodule Baudrate.Federation.HTTPSignature do
     end
   end
 
+  @doc """
+  Whether the request's `Host` is this site's.
+
+  The signature covers the `host` header, but verifying it does not compare the
+  value with ours: a request another server legitimately received could be
+  replayed to us, within the date window, by sending its original `Host` (nginx
+  forwards `$host` as given). Both signature plugs ask this before verifying.
+  """
+  @spec addressed_to_us?(Plug.Conn.t()) :: boolean()
+  def addressed_to_us?(conn) do
+    ours = BaudrateWeb.Endpoint.config(:url)[:host] |> to_string() |> String.downcase()
+
+    case Plug.Conn.get_req_header(conn, "host") do
+      [host] -> host |> strip_port() |> String.downcase() == ours
+      _ -> false
+    end
+  end
+
+  defp strip_port("[" <> _ = host), do: host |> String.split("]") |> hd() |> Kernel.<>("]")
+  defp strip_port(host), do: host |> String.split(":") |> hd()
+
   defp validate_required_headers_get(%{"headers" => headers_str}) do
     signed = String.split(headers_str, " ")
     missing = @required_signed_headers_get -- signed
