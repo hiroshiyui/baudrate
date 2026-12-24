@@ -10,7 +10,7 @@ defmodule Baudrate.Bots.Fetcher do
       `:post`, `:seen` (already posted or recorded), `:excluded` (matched an
       exclude pattern), `:not_included` (the bot has include patterns and
       matched none) or `:backlog` (the first fetch posts only the newest
-      `first_fetch_limit` entries).
+      `first_fetch_limit` entries, and any later one the newest 50).
     * **Every decision but `:post` and `:seen` is recorded** as a
       `bot_syndication_items` row with no article, so an entry is judged once:
       changing the filters later does not post an old entry, and the backlog
@@ -34,6 +34,11 @@ defmodule Baudrate.Bots.Fetcher do
   @max_size 5 * 1024 * 1024
   @max_etag 512
   @max_last_modified 128
+
+  # A feed that is taken over can list thousands of new entries in one answer,
+  # and a bot is exempt from the limits a new account has. Far above what a
+  # real feed publishes between two fetches.
+  @max_posts_per_fetch 50
 
   @type decision :: :post | :seen | :excluded | :not_included | :backlog
 
@@ -83,9 +88,10 @@ defmodule Baudrate.Bots.Fetcher do
   Decides what happens to each entry, in feed order. Pure apart from the
   ledger lookup behind `:seen`.
 
-  The first-fetch limit counts only entries that would otherwise be posted,
-  newest first by publication date (undated entries keep their feed order,
-  after the dated ones).
+  Every fetch has a limit: the bot's own for the first, and
+  #{@max_posts_per_fetch} after that. It counts only entries that would
+  otherwise be posted, newest first by publication date (undated entries keep
+  their feed order, after the dated ones).
   """
   @spec plan(Bot.t(), [map()]) :: [{map(), decision()}]
   def plan(%Bot{} = bot, entries) do
@@ -97,7 +103,10 @@ defmodule Baudrate.Bots.Fetcher do
         {entry, filter_decision(bot, entry, includes, excludes)}
       end)
 
-    if is_nil(bot.last_fetched_at), do: limit_backlog(decided, bot), else: decided
+    limit =
+      if is_nil(bot.last_fetched_at), do: bot.first_fetch_limit || 0, else: @max_posts_per_fetch
+
+    limit_backlog(decided, limit)
   end
 
   defp filter_decision(bot, entry, includes, excludes) do
@@ -118,13 +127,13 @@ defmodule Baudrate.Bots.Fetcher do
 
   defp texts(entry), do: [entry.title, PatternMatcher.text_of(entry.body)]
 
-  defp limit_backlog(decided, bot) do
+  defp limit_backlog(decided, limit) do
     keep =
       decided
       |> Enum.with_index()
       |> Enum.filter(fn {{_entry, decision}, _i} -> decision == :post end)
       |> Enum.sort_by(fn {{entry, _}, i} -> {newest_first(entry.published_at), i} end)
-      |> Enum.take(bot.first_fetch_limit || 0)
+      |> Enum.take(limit)
       |> MapSet.new(fn {_, i} -> i end)
 
     decided

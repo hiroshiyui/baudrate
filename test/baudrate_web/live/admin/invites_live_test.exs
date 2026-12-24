@@ -180,4 +180,25 @@ defmodule BaudrateWeb.Admin.InvitesLiveTest do
     # The table should show the target user's name in the Created By column
     assert html =~ user.username
   end
+
+  test "issuing and revoking a code are logged, without the code", %{conn: conn} do
+    admin = setup_user("admin")
+    member = setup_user("user")
+    {:ok, lv, _html} = live(log_in_admin(conn, admin), "/admin/invites")
+
+    render_click(lv, "generate", %{})
+    render_click(lv, "generate_for_user", %{"user_id" => to_string(member.id)})
+    invite = Repo.all(Baudrate.Auth.InviteCode) |> hd()
+    render_click(lv, "revoke", %{"id" => to_string(invite.id)})
+
+    logs = Repo.all(Baudrate.Moderation.Log)
+    assert Enum.count(logs, &(&1.action == "generate_invite")) == 2
+    assert [%{details: %{"invite_id" => id}}] = Enum.filter(logs, &(&1.action == "revoke_invite"))
+    assert id == invite.id
+    assert Enum.any?(logs, &(&1.details["username"] == member.username))
+
+    for log <- logs,
+        code <- Repo.all(Baudrate.Auth.InviteCode),
+        do: refute(inspect(log.details) =~ code.code)
+  end
 end

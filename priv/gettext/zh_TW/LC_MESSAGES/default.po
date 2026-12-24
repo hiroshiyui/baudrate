@@ -3742,6 +3742,7 @@ msgid "Timezone"
 msgstr "時區"
 
 #: lib/baudrate_web/live/admin/moderation_live.ex
+#: lib/baudrate_web/live/article_live.ex
 #: lib/baudrate_web/live/moderation_live.ex
 #, elixir-autogen, elixir-format
 msgid "Article not found."
@@ -11989,3 +11990,18 @@ msgstr "您的角色必須使用雙因素驗證。移除這把安全金鑰前，
 #, elixir-autogen, elixir-format
 msgid "Security key"
 msgstr "安全金鑰"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Generate Invite Code"
+msgstr "產生邀請碼"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Retry Deliveries"
+msgstr "重試遞送"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke Invite Code"
+msgstr "撤銷邀請碼"

@@ -71,10 +71,24 @@ defmodule Baudrate.Bots.SyndicationFeedWorker do
       max_concurrency: max_concurrency,
       timeout: 120_000,
       on_timeout: :kill_task,
-      ordered: false
+      ordered: false,
+      zip_input_on_exit: true
     )
-    |> Stream.run()
+    |> Enum.each(&record_exit/1)
   end
+
+  # A fetch that crashed or was killed at the deadline recorded nothing, so the
+  # bot stayed due and fetched the same feed every minute, with no back-off and
+  # nothing for an admin to see. It counts as a failed fetch.
+  defp record_exit({:exit, {bot, reason}}) do
+    Logger.error(
+      "bots.syndication_feed_worker: fetch crashed for bot #{bot.id}: #{inspect(reason) |> String.slice(0, 500)}"
+    )
+
+    Bots.mark_fetch_error(bot, "crashed: " <> inspect(reason))
+  end
+
+  defp record_exit({:ok, _}), do: :ok
 
   defp process_bot(bot) do
     Logger.info("bots.syndication_feed_worker: fetching feed for bot #{bot.id} (#{bot.feed_url})")

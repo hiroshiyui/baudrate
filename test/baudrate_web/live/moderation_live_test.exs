@@ -278,4 +278,30 @@ defmodule BaudrateWeb.ModerationLiveTest do
                render_patch(lv, "/moderation?status=resolved")
     end
   end
+
+  # The report and the content arrive as two ids. Pairing one report with
+  # another post replaced the first one's evidence.
+  test "deleting one post leaves an unrelated report's evidence alone", %{conn: conn} do
+    board = board("evidence")
+    author = setup_user("user")
+    moderator = moderator_of(board)
+    reported = report_article(article_in(board, author, "Reported"), setup_user("user"))
+    other = article_in(board, author, "Unrelated")
+    other_report = report_article(other, setup_user("user"))
+
+    {:ok, lv, _html} = live(log_in_user(conn, moderator), "/moderation")
+
+    render_click(lv, "delete_content", %{
+      "type" => "article",
+      "id" => to_string(other.id),
+      "report" => to_string(reported.id)
+    })
+
+    assert Repo.reload!(other).deleted_at
+    refute Repo.reload!(reported).evidence_body
+    refute Repo.reload!(other_report).evidence_body
+
+    assert Moderation.capture_evidence(reported, other) == :ok
+    refute Repo.reload!(reported).evidence_body
+  end
 end

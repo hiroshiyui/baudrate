@@ -53,7 +53,8 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
 
   def handle_event("retry_job", %{"id" => id}, socket) do
     with {:ok, job_id} <- parse_id(id),
-         {:ok, _job} <- DeliveryStats.retry_job(job_id) do
+         {:ok, job} <- DeliveryStats.retry_job(job_id) do
+      log_deliveries(socket, "retry_deliveries", job.domain, 1)
       {:noreply, done(socket, gettext("Job queued for retry."))}
     else
       _ -> {:noreply, socket |> put_flash(:error, gettext("Job not found.")) |> load()}
@@ -62,7 +63,8 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
 
   def handle_event("abandon_job", %{"id" => id}, socket) do
     with {:ok, job_id} <- parse_id(id),
-         {:ok, _job} <- DeliveryStats.abandon_job(job_id) do
+         {:ok, job} <- DeliveryStats.abandon_job(job_id) do
+      log_deliveries(socket, "abandon_deliveries", job.domain, 1)
       {:noreply, done(socket, gettext("Job abandoned."))}
     else
       _ -> {:noreply, socket |> put_flash(:error, gettext("Job not found.")) |> load()}
@@ -74,6 +76,7 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
   def handle_event("retry_domain", _params, %{assigns: %{domain: domain}} = socket)
       when is_binary(domain) do
     {count, _} = DeliveryStats.retry_all_failed_for_domain(domain)
+    log_deliveries(socket, "retry_deliveries", domain, count)
 
     {:noreply,
      done(
@@ -90,12 +93,7 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
   def handle_event("abandon_domain", _params, %{assigns: %{domain: domain}} = socket)
       when is_binary(domain) do
     {count, _} = DeliveryStats.abandon_all_for_domain(domain)
-
-    if count > 0 do
-      Moderation.log_action(socket.assigns.current_user.id, "abandon_deliveries",
-        details: %{"domain" => domain, "count" => count}
-      )
-    end
+    log_deliveries(socket, "abandon_deliveries", domain, count)
 
     {:noreply,
      done(
@@ -139,6 +137,14 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
 
   @impl true
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp log_deliveries(_socket, _action, _domain, 0), do: :ok
+
+  defp log_deliveries(socket, action, domain, count) do
+    Moderation.log_action(socket.assigns.current_user.id, action,
+      details: %{"domain" => domain, "count" => count}
+    )
+  end
 
   defp done(socket, message) do
     socket

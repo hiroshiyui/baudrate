@@ -82,8 +82,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
         do_delete_article(
           socket,
           article_id,
-          reason_category(socket, params),
-          report(socket, params)
+          params
         )
     end
   end
@@ -98,8 +97,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
         do_delete_comment(
           socket,
           comment_id,
-          reason_category(socket, params),
-          report(socket, params)
+          params
         )
     end
   end
@@ -285,22 +283,16 @@ defmodule BaudrateWeb.Admin.ModerationLive do
     end
   end
 
-  # The reason the author is told, from the report the deletion was made from.
-  # Only a report already on this page counts, so it never comes from the
-  # client.
-  defp reason_category(socket, params) do
-    case report(socket, params) do
-      %{category: category} -> category
-      nil -> nil
-    end
-  end
-
-  # The report this action was taken from, found among the ones on the page,
-  # so nothing here trusts an id from the client.
-  defp report(socket, params) do
+  # The report this deletion was made from: its category is the reason the
+  # author is told. Found among the ones on the page, and only when it is about
+  # this very content, so nothing here trusts an id from the client.
+  defp report(socket, params, content) do
     with id when is_binary(id) <- params["report"],
          {:ok, report_id} <- parse_id(id) do
-      Enum.find(socket.assigns.reports, &(&1.id == report_id))
+      Enum.find(
+        socket.assigns.reports,
+        &(&1.id == report_id and Moderation.report_about?(&1, content))
+      )
     else
       _ -> nil
     end
@@ -312,7 +304,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
   # id, so a role later added to `:require_admin_or_moderator` would inherit
   # unrestricted delete. The sibling queue at `BaudrateWeb.ModerationLive`
   # already checks `can_delete_article?/2`.
-  defp do_delete_article(socket, article_id, reason_category, report) do
+  defp do_delete_article(socket, article_id, params) do
     user = socket.assigns.current_user
 
     cond do
@@ -323,7 +315,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
         {:noreply, put_flash(socket, :error, gettext("You are not allowed to do that."))}
 
       true ->
-        delete_article_now(socket, article_id, reason_category, report)
+        delete_article_now(socket, article_id, params)
     end
   end
 
@@ -334,17 +326,22 @@ defmodule BaudrateWeb.Admin.ModerationLive do
     end
   end
 
-  defp delete_article_now(socket, article_id, reason_category, report) do
+  defp delete_article_now(socket, article_id, params) do
     case Content.get_article(article_id) do
       nil ->
         {:noreply, put_flash(socket, :error, gettext("Article not found."))}
 
       article ->
-        if report, do: Moderation.capture_evidence(report, article.body)
+        report = report(socket, params, article)
+        if report, do: Moderation.capture_evidence(report, article)
 
         case Content.soft_delete_article(article, deleted_by: socket.assigns.current_user.id) do
           {:ok, _} ->
-            Hooks.notify_content_removed(article, socket.assigns.current_user.id, reason_category)
+            Hooks.notify_content_removed(
+              article,
+              socket.assigns.current_user.id,
+              report && report.category
+            )
 
             Moderation.log_action(socket.assigns.current_user.id, "delete_article",
               target_type: "article",
@@ -363,7 +360,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
     end
   end
 
-  defp do_delete_comment(socket, comment_id, reason_category, report) do
+  defp do_delete_comment(socket, comment_id, params) do
     user = socket.assigns.current_user
 
     cond do
@@ -374,7 +371,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
         {:noreply, put_flash(socket, :error, gettext("You are not allowed to do that."))}
 
       true ->
-        delete_comment_now(socket, comment_id, reason_category, report)
+        delete_comment_now(socket, comment_id, params)
     end
   end
 
@@ -393,17 +390,22 @@ defmodule BaudrateWeb.Admin.ModerationLive do
     end
   end
 
-  defp delete_comment_now(socket, comment_id, reason_category, report) do
+  defp delete_comment_now(socket, comment_id, params) do
     case Content.get_comment(comment_id) do
       nil ->
         {:noreply, put_flash(socket, :error, gettext("Comment not found."))}
 
       comment ->
-        if report, do: Moderation.capture_evidence(report, comment.body)
+        report = report(socket, params, comment)
+        if report, do: Moderation.capture_evidence(report, comment)
 
         case Content.soft_delete_comment(comment, deleted_by: socket.assigns.current_user.id) do
           {:ok, _} ->
-            Hooks.notify_content_removed(comment, socket.assigns.current_user.id, reason_category)
+            Hooks.notify_content_removed(
+              comment,
+              socket.assigns.current_user.id,
+              report && report.category
+            )
 
             Moderation.log_action(socket.assigns.current_user.id, "delete_comment",
               target_type: "comment",

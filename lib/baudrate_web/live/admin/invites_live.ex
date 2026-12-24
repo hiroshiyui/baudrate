@@ -15,6 +15,7 @@ defmodule BaudrateWeb.Admin.InvitesLive do
   on_mount {BaudrateWeb.AuthHooks, :require_admin}
 
   alias Baudrate.Auth
+  alias Baudrate.Moderation
   import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1, invite_url: 1, translate_role: 1]
 
   @impl true
@@ -42,7 +43,9 @@ defmodule BaudrateWeb.Admin.InvitesLive do
   @impl true
   def handle_event("generate", _params, socket) do
     case Auth.generate_invite_code(socket.assigns.current_user) do
-      {:ok, _code} ->
+      {:ok, invite} ->
+        log(socket, "generate_invite", invite)
+
         {:noreply,
          socket
          |> put_flash(:info, gettext("Invite code generated."))
@@ -102,7 +105,9 @@ defmodule BaudrateWeb.Admin.InvitesLive do
                socket.assigns.current_user,
                target_user
              ) do
-          {:ok, _code} ->
+          {:ok, invite} ->
+            log(socket, "generate_invite", invite, %{"username" => target_user.username})
+
             {:noreply,
              socket
              |> put_flash(
@@ -134,6 +139,8 @@ defmodule BaudrateWeb.Admin.InvitesLive do
   defp do_revoke_invite(socket, invite) do
     case Auth.revoke_invite_code(invite) do
       {:ok, _} ->
+        log(socket, "revoke_invite", invite)
+
         {:noreply,
          socket
          |> put_flash(:info, gettext("Invite code revoked."))
@@ -143,6 +150,13 @@ defmodule BaudrateWeb.Admin.InvitesLive do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, gettext("Failed to revoke invite code."))}
     end
+  end
+
+  # By row id: the code itself admits whoever reads it.
+  defp log(socket, action, invite, details \\ %{}) do
+    Moderation.log_action(socket.assigns.current_user.id, action,
+      details: Map.put(details, "invite_id", invite.id)
+    )
   end
 
   defp load_page(socket, page) do

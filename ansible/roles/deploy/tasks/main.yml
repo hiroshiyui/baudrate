@@ -431,6 +431,11 @@
 # so the DB is ready before the app restarts. Ecto migrations
 # are forward-compatible — the old running code can tolerate
 # new columns/tables (additive migrations). This minimises the
+# Both read the 0600 environment file themselves. Passed through
+# `environment:`, the secrets were part of the command line Ansible starts on
+# the server, which any local user can read in /proc while it runs. The file is
+# read line by line, not sourced: like systemd, and unlike a shell, that leaves
+# an `&` or `$` in a password alone.
 # restart window: only the symlink swap + service restart
 # remain, which nginx buffers via proxy_next_upstream.
 
@@ -444,31 +449,29 @@
   ansible.builtin.shell:
     # umask, so a release older than the dump's own chmod still writes a dump
     # no other local user can read.
-    cmd: >-
-      umask 0027 &&
-      {{ deploy_path }}/releases/{{ release_timestamp }}/bin/baudrate eval
-      'if Code.ensure_loaded?(Baudrate.Release) and
-      function_exported?(Baudrate.Release, :predeploy_dump, 2),
-      do: Baudrate.Release.predeploy_dump("{{ backup_path }}/predeploy",
-      keep: {{ backup_keep_predeploy }}, label: "{{ release_tag }}"),
-      else: IO.puts("skipped: this release has no pre-deploy dump")'
-  environment:
-    DATABASE_URL: "ecto://{{ postgres_db_user }}:{{ postgres_db_password }}@localhost/{{ postgres_db_name }}"
-    DATABASE_SSL: "false"
-    SECRET_KEY_BASE: "{{ secret_key_base }}"
-    PHX_HOST: "{{ domain }}"
+    cmd: |
+      set -e
+      umask 0027
+      while IFS= read -r line; do
+        case "$line" in '') ;; '#'*) ;; *) export "$line" ;; esac
+      done < "{{ deploy_path }}/env/baudrate.env"
+      {{ deploy_path }}/releases/{{ release_timestamp }}/bin/baudrate eval '
+        if Code.ensure_loaded?(Baudrate.Release) and
+             function_exported?(Baudrate.Release, :predeploy_dump, 2),
+           do: Baudrate.Release.predeploy_dump("{{ backup_path }}/predeploy",
+                 keep: {{ backup_keep_predeploy }}, label: "{{ release_tag }}"),
+           else: IO.puts("skipped: this release has no pre-deploy dump")'
   register: predeploy_dump
   changed_when: "'database dump:' in predeploy_dump.stdout"
 
 - name: Run database migrations
-  ansible.builtin.command:
-    cmd: "{{ deploy_path }}/releases/{{ release_timestamp }}/bin/migrate"
-  environment:
-    DATABASE_URL: "ecto://{{ postgres_db_user }}:{{ postgres_db_password }}@localhost/{{ postgres_db_name }}"
-    DATABASE_SSL: "false"
-    SECRET_KEY_BASE: "{{ secret_key_base }}"
-    PHX_HOST: "{{ domain }}"
-    PHX_SERVER: "true"
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      while IFS= read -r line; do
+        case "$line" in '') ;; '#'*) ;; *) export "$line" ;; esac
+      done < "{{ deploy_path }}/env/baudrate.env"
+      {{ deploy_path }}/releases/{{ release_timestamp }}/bin/migrate
   no_log: true
   register: migration_result
   changed_when: "'already up' not in migration_result.stdout"

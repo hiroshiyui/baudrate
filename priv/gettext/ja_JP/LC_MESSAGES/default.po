@@ -3742,6 +3742,7 @@ msgid "Timezone"
 msgstr "タイムゾーン"
 
 #: lib/baudrate_web/live/admin/moderation_live.ex
+#: lib/baudrate_web/live/article_live.ex
 #: lib/baudrate_web/live/moderation_live.ex
 #, elixir-autogen, elixir-format
 msgid "Article not found."
@@ -11989,3 +11990,18 @@ msgstr "あなたのロールでは二要素認証が必須です。このセキ
 #, elixir-autogen, elixir-format
 msgid "Security key"
 msgstr "セキュリティキー"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Generate Invite Code"
+msgstr "招待コードを生成"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Retry Deliveries"
+msgstr "配信を再試行"
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke Invite Code"
+msgstr "招待コードを無効化"

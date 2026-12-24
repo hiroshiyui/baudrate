@@ -121,10 +121,13 @@ defmodule Baudrate.Auth.UserManagementTest do
       assert unbanned.ban_reason == nil
     end
 
-    test "unbanning an already active user is a no-op", %{user: user, admin: admin} do
-      {:ok, same} = Auth.unban_user(user, admin)
-      assert same.status == "active"
-      assert same.banned_at == nil
+    test "refuses an account that is not banned", %{user: user, admin: admin} do
+      assert Auth.unban_user(user, admin) == {:error, :not_banned}
+
+      # Above all a pending one: unbanning it would approve it.
+      {:ok, pending} = user |> Ecto.Changeset.change(status: "pending") |> Repo.update()
+      assert Auth.unban_user(pending, admin) == {:error, :not_banned}
+      assert Repo.reload!(pending).status == "pending"
     end
   end
 

@@ -140,15 +140,25 @@ defmodule Baudrate.Auth.Moderation do
 
   Authorized by `Sanctions.authorize_unban/2`: the same permission as a ban,
   deliberately without the rank rule, so a banned account can always be
-  restored through the UI.
+  restored through the UI. An account that is not banned is refused with
+  `:not_banned`: "active" would otherwise approve a pending registration
+  without the approval, its rules or its log line.
   """
   @spec unban_user(User.t(), User.t()) ::
-          {:ok, User.t()} | {:error, :self_action | :unauthorized | Ecto.Changeset.t()}
-  def unban_user(%User{} = user, %User{} = actor) do
+          {:ok, User.t()}
+          | {:error, :self_action | :unauthorized | :not_banned | Ecto.Changeset.t()}
+  def unban_user(%User{id: id} = user, %User{} = actor) do
     with :ok <- Sanctions.authorize_unban(actor, user) do
-      user
-      |> User.unban_changeset()
-      |> Repo.update()
+      Repo.transaction(fn ->
+        with %User{status: "banned"} = banned <-
+               Repo.one(from(u in User, where: u.id == ^id, preload: :role, lock: "FOR UPDATE")),
+             {:ok, restored} <- banned |> User.unban_changeset() |> Repo.update() do
+          restored
+        else
+          {:error, changeset} -> Repo.rollback(changeset)
+          _ -> Repo.rollback(:not_banned)
+        end
+      end)
     end
   end
 

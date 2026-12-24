@@ -359,10 +359,26 @@ defmodule Baudrate.Moderation do
   clears it.
 
   The text comes from the stored record, never from attributes, and is capped
-  at the content size limit.
+  at the content size limit. Nothing is kept when the report is not about
+  `content` (`report_about?/2`): the two ids arrive separately from the client,
+  and one report's evidence must not be replaced by another post's text.
   """
-  @spec capture_evidence(Report.t(), String.t() | nil) :: :ok
-  def capture_evidence(%Report{} = report, body) when is_binary(body) do
+  @spec capture_evidence(Report.t(), Baudrate.Content.Article.t() | Comment.t()) :: :ok
+  def capture_evidence(%Report{} = report, %{body: body} = content) when is_binary(body) do
+    if report_about?(report, content), do: keep_evidence(report, body), else: :ok
+  end
+
+  def capture_evidence(_report, _content), do: :ok
+
+  @doc "Whether `report` names exactly this article or comment."
+  @spec report_about?(Report.t(), Baudrate.Content.Article.t() | Comment.t()) :: boolean()
+  def report_about?(%Report{article_id: id}, %Baudrate.Content.Article{id: id})
+      when not is_nil(id), do: true
+
+  def report_about?(%Report{comment_id: id}, %Comment{id: id}) when not is_nil(id), do: true
+  def report_about?(_report, _content), do: false
+
+  defp keep_evidence(report, body) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     from(r in Report, where: r.id == ^report.id)
@@ -372,8 +388,6 @@ defmodule Baudrate.Moderation do
 
     :ok
   end
-
-  def capture_evidence(_report, _body), do: :ok
 
   @doc """
   Clears the evidence copies of reports closed more than #{@evidence_days}

@@ -143,11 +143,12 @@ defmodule BaudrateWeb.ModerationLive do
          {:ok, article_id} <- parse_id(id),
          %{} = article <- Content.get_article(article_id),
          true <- Content.can_delete_article?(user, article) do
-      if report = report(socket, params), do: Moderation.capture_evidence(report, article.body)
+      report = report(socket, params, article)
+      if report, do: Moderation.capture_evidence(report, article)
 
       case Content.soft_delete_article(article, deleted_by: user.id) do
         {:ok, _} ->
-          Hooks.notify_content_removed(article, user.id, reason_category(socket, params))
+          Hooks.notify_content_removed(article, user.id, report && report.category)
 
           Moderation.log_action(user.id, "delete_article",
             target_type: "article",
@@ -178,11 +179,12 @@ defmodule BaudrateWeb.ModerationLive do
          %{} = comment <- Content.get_comment(comment_id),
          %{} = article <- Content.get_article(comment.article_id),
          true <- Content.can_delete_comment?(user, comment, article) do
-      if report = report(socket, params), do: Moderation.capture_evidence(report, comment.body)
+      report = report(socket, params, comment)
+      if report, do: Moderation.capture_evidence(report, comment)
 
       case Content.soft_delete_comment(comment, deleted_by: user.id) do
         {:ok, _} ->
-          Hooks.notify_content_removed(comment, user.id, reason_category(socket, params))
+          Hooks.notify_content_removed(comment, user.id, report && report.category)
 
           Moderation.log_action(user.id, "delete_comment",
             target_type: "comment",
@@ -223,20 +225,16 @@ defmodule BaudrateWeb.ModerationLive do
     end
   end
 
-  # The reason the author is told, taken from the report this deletion was made
-  # from. Only a report already on this page counts, so the value never comes
-  # from the client.
-  defp reason_category(socket, params) do
-    case report(socket, params) do
-      %{category: category} -> category
-      nil -> nil
-    end
-  end
-
-  defp report(socket, params) do
+  # The report this deletion was made from: its category is the reason the
+  # author is told. Only a report already on this page and about this very
+  # content counts, so the value never comes from the client.
+  defp report(socket, params, content) do
     with id when is_binary(id) <- params["report"],
          {:ok, report_id} <- parse_id(id) do
-      Enum.find(socket.assigns.reports, &(&1.id == report_id))
+      Enum.find(
+        socket.assigns.reports,
+        &(&1.id == report_id and Moderation.report_about?(&1, content))
+      )
     else
       _ -> nil
     end

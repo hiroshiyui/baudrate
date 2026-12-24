@@ -395,4 +395,97 @@ defmodule Baudrate.Bots.FetcherTest do
     {:ok, entries} = Baudrate.Bots.SyndicationFeedParser.parse(xml)
     entries
   end
+
+  describe "a hostile feed" do
+    test "cannot flood a board after the first fetch", %{bot: bot} do
+      serve(rss(items(60)))
+      assert :ok = bot |> fetched() |> Fetcher.run()
+
+      titles = posted_titles(bot)
+      assert length(titles) == 50
+      # The newest are posted; the rest are recorded, so they never arrive.
+      assert "Entry 1" in titles
+      refute "Entry 60" in titles
+
+      assert Repo.aggregate(from(i in BotSyndicationItem, where: i.bot_id == ^bot.id), :count) ==
+               60
+    end
+
+    test "an over-long guid is posted once and does not stop the bot", %{bot: bot} do
+      guid = String.duplicate("g", 5000)
+      feed = rss([{guid, "Long", "Text"}])
+
+      for _ <- 1..2 do
+        serve(feed)
+        assert :ok = Fetcher.run(reload(bot))
+      end
+
+      assert posted_titles(bot) == ["Long"]
+
+      assert "sha256:" <> _ =
+               Repo.one!(from i in BotSyndicationItem, where: i.bot_id == ^bot.id, select: i.guid)
+
+      assert reload(bot).last_fetched_at
+    end
+
+    test "a NUL in a JSON feed does not stop the bot", %{bot: bot} do
+      serve(
+        Jason.encode!(%{
+          version: "https://jsonfeed.org/version/1.1",
+          title: "F",
+          items: [
+            %{
+              id: "n\0ul",
+              url: "https://feed.example/n",
+              title: "Ti\0tle",
+              content_html: "<p>a\0b</p>"
+            }
+          ]
+        })
+      )
+
+      assert :ok = Fetcher.run(reload(bot))
+      assert posted_titles(bot) == ["Title"]
+      assert reload(bot).error_count == 0
+    end
+  end
+
+  test "a fetch that crashes counts as a failed one, so the bot backs off", %{bot: bot} do
+    Req.Test.stub(HTTPClient, fn _conn -> raise "boom" end)
+
+    ExUnit.CaptureLog.capture_log(fn ->
+      # Run here rather than in the worker, so the stub and the sandbox apply.
+      {:noreply, _} =
+        Baudrate.Bots.SyndicationFeedWorker.handle_info(:poll, %{shutting_down: false})
+    end)
+
+    bot = reload(bot)
+    assert bot.error_count == 1
+    assert bot.last_error =~ "crashed"
+    assert DateTime.after?(bot.next_fetch_at, DateTime.utc_now())
+  end
+
+  test "a page listing a thousand icons is asked for a handful", %{bot: bot} do
+    {:ok, agent} = Agent.start_link(fn -> 0 end)
+
+    links =
+      for i <- 1..1000,
+          into: "",
+          do: ~s(<link rel="icon" href="https://victim.example/#{i}.png">)
+
+    Req.Test.stub(HTTPClient, fn conn ->
+      if to_string(conn.request_path) =~ ~r{\A/\d+\.png\z} do
+        Agent.update(agent, &(&1 + 1))
+        Plug.Conn.send_resp(conn, 404, "")
+      else
+        Plug.Conn.send_resp(conn, 200, links)
+      end
+    end)
+
+    ExUnit.CaptureLog.capture_log(fn ->
+      assert :ok = Baudrate.Bots.FaviconFetcher.fetch_and_set(bot)
+    end)
+
+    assert Agent.get(agent, & &1) in 1..8
+  end
 end

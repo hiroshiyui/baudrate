@@ -3753,6 +3753,7 @@ msgid "Timezone"
 msgstr ""
 
 #: lib/baudrate_web/live/admin/moderation_live.ex
+#: lib/baudrate_web/live/article_live.ex
 #: lib/baudrate_web/live/moderation_live.ex
 #, elixir-autogen, elixir-format
 msgid "Article not found."
@@ -12029,4 +12030,19 @@ msgstr ""
 #: lib/baudrate_web/live/admin/login_attempts_live.ex
 #, elixir-autogen, elixir-format
 msgid "Security key"
+msgstr ""
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Generate Invite Code"
+msgstr ""
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Retry Deliveries"
+msgstr ""
+
+#: lib/baudrate_web/live/admin/moderation_log_live.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke Invite Code"
 msgstr ""

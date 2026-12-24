@@ -825,4 +825,20 @@ defmodule BaudrateWeb.Admin.ModerationLiveTest do
       refute has_element?(lv, "#admin-moderation-report-instance-link-#{report.id}")
     end
   end
+
+  test "deleting one post leaves an unrelated report's evidence alone", %{conn: conn} do
+    {reported, _article} = create_report_with_article(setup_user("user"))
+    {_report, other} = create_report_with_article(setup_user("user"))
+
+    {:ok, lv, _html} = live(log_in_admin(conn, setup_user("admin")), "/admin/moderation")
+
+    render_click(lv, "delete_content", %{
+      "type" => "article",
+      "id" => to_string(other.id),
+      "report" => to_string(reported.id)
+    })
+
+    assert Repo.reload!(other).deleted_at
+    refute Repo.reload!(reported).evidence_body
+  end
 end

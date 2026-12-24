@@ -33,6 +33,9 @@ defmodule Baudrate.Bots.FaviconFetcher do
   alias Baudrate.Federation.HTTPClient
 
   @max_favicon_size 2 * 1024 * 1024
+  @max_html_candidates 8
+  # No further candidate is tried once this has passed.
+  @deadline_ms 60_000
 
   # Browser-like User-Agent used for all favicon HTTP requests.
   # Some sites block bot user-agents (including Baudrate's own UA) at the
@@ -146,15 +149,22 @@ defmodule Baudrate.Bots.FaviconFetcher do
   end
 
   defp try_direct(candidates, site_url) do
+    deadline = System.monotonic_time(:millisecond) + @deadline_ms
+
     Enum.reduce_while(candidates, {:error, :no_usable_favicon}, fn url, _acc ->
-      with {:ok, data} <- download_favicon(url, site_url),
+      with :ok <- before(deadline),
+           {:ok, data} <- download_favicon(url, site_url),
            {:ok, avatar_id} <- process_favicon(data) do
         {:halt, {:ok, url, avatar_id}}
       else
+        :too_late -> {:halt, {:error, :timeout}}
         {:error, _} -> {:cont, {:error, :no_usable_favicon}}
       end
     end)
   end
+
+  defp before(deadline),
+    do: if(System.monotonic_time(:millisecond) < deadline, do: :ok, else: :too_late)
 
   # Returns a deduplicated, ordered list of candidate URLs:
   # 1. Raster icon URLs from HTML <link> tags (apple-touch-icon first, SVG excluded)
@@ -172,7 +182,13 @@ defmodule Baudrate.Bots.FaviconFetcher do
       site_url <> "/favicon.ico"
     ]
 
-    (html_candidates ++ standard_paths) |> Enum.uniq()
+    # The page is the site's to write, and each candidate is a request to a host
+    # it names: without a bound it could aim thousands at a third party.
+    html_candidates
+    |> Enum.uniq()
+    |> Enum.take(@max_html_candidates)
+    |> Enum.concat(standard_paths)
+    |> Enum.uniq()
   end
 
   # Extracts raster icon URLs from HTML link tags, skipping SVG.

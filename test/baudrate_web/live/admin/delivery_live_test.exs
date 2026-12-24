@@ -171,4 +171,25 @@ defmodule BaudrateWeb.Admin.DeliveryLiveTest do
 
     refute has_element?(lv, "#admin-federation-job-#{j.id}")
   end
+
+  test "retrying and abandoning are logged, one job or a whole domain", %{conn: conn} do
+    retried = job("peer.example", "failed")
+    abandoned = job("peer.example")
+    job("bulk.example", "failed")
+
+    {:ok, lv, _html} = live(conn, "/admin/federation/delivery")
+    render_click(lv, "retry_job", %{"id" => to_string(retried.id)})
+    render_click(lv, "abandon_job", %{"id" => to_string(abandoned.id)})
+    # Nothing happened, so nothing is logged.
+    render_click(lv, "retry_job", %{"id" => "0"})
+
+    {:ok, lv, _html} = live(conn, "/admin/federation/delivery?domain=bulk.example")
+    render_click(lv, "retry_domain", %{})
+
+    assert Enum.map(logged("retry_deliveries"), & &1.details["domain"]) |> Enum.sort() ==
+             ["bulk.example", "peer.example"]
+
+    assert [%{details: %{"domain" => "peer.example", "count" => 1}}] =
+             logged("abandon_deliveries")
+  end
 end

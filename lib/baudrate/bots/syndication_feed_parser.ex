@@ -54,7 +54,8 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
 
   # --- Entry normalization ---
 
-  defp normalize_entry(%SyndicationFeedParserNative.Entry{} = entry) do
+  defp normalize_entry(%SyndicationFeedParserNative.Entry{} = raw) do
+    entry = strip_nul(raw)
     link = entry.link
     guid = if is_binary(entry.id) and entry.id != "", do: entry.id, else: link
 
@@ -62,7 +63,7 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
       nil
     else
       %{
-        guid: guid,
+        guid: bound_guid(guid),
         title: normalize_title(entry.title),
         body: normalize_body(entry.content, entry.summary),
         link: link,
@@ -70,6 +71,29 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
         published_at: clamp_published_at(entry.published_rfc3339)
       }
     end
+  end
+
+  # A JSON feed may carry U+0000, which PostgreSQL text cannot hold: the ledger
+  # lookup or the insert raises, and the bot dies before its fetch is recorded.
+  defp strip_nul(%SyndicationFeedParserNative.Entry{} = entry) do
+    struct(
+      entry,
+      Map.new(Map.from_struct(entry), fn {key, value} -> {key, without_nul(value)} end)
+    )
+  end
+
+  defp without_nul(value) when is_binary(value), do: String.replace(value, <<0>>, "")
+  defp without_nul(values) when is_list(values), do: Enum.map(values, &without_nul/1)
+  defp without_nul(value), do: value
+
+  # `bot_syndication_items.guid` holds 2048 characters, and a longer one raised
+  # on every fetch. A digest identifies the entry just as well.
+  @max_guid_length 2048
+
+  defp bound_guid(guid) do
+    if Baudrate.Text.codepoint_length(guid) <= @max_guid_length,
+      do: guid,
+      else: "sha256:" <> Base.encode16(:crypto.hash(:sha256, guid), case: :lower)
   end
 
   defp normalize_title(nil), do: "(untitled)"
