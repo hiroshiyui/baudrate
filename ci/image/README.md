@@ -96,8 +96,8 @@ pinned to commit SHAs.
 
 1. `ci-image.yml` builds both images (on a `Dockerfile` change on `current`,
    weekly for Debian security updates and advisories, or by hand), checks their
-   versions against `.tool-versions`, `config/config.exs` and the Ansible
-   inventory, smoke-tests them, pushes them, and records a build-provenance
+   versions against `.tool-versions`, `rust-toolchain.toml`,
+   `config/config.exs` and the Ansible inventory, smoke-tests them, pushes them, and records a build-provenance
    attestation for each.
 2. It pushes a branch `ci-image/<date>-<commit>` that changes both lock files
    to the new digests and opens a pull request into `current` ("ci: use CI
@@ -134,6 +134,9 @@ isolation on GitHub-hosted runners: the job VM is ephemeral and the runner
 user already has passwordless `sudo` on it.
 
 ## Changing a version
+
+For Erlang, Elixir and Rust, `ansible/playbooks/pin-toolchain.yml` does steps 1
+and 2 (`ansible/README.md`, "Upgrading Erlang, Elixir and Rust").
 
 1. Change the version in the project (`.tool-versions`, `config/config.exs`,
    `lib/mix/tasks/selenium_setup.ex`) and the matching `ARG` in `Dockerfile`.

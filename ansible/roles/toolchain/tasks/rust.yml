@@ -1,0 +1,80 @@
+---
+- name: Check the Rust version is a full version
+  ansible.builtin.assert:
+    that:
+      - toolchain_rust is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+    fail_msg: >-
+      Rust '{{ toolchain_rust }}' is not an exact version; a channel name such
+      as "stable" would install whatever is current that day.
+    quiet: true
+
+- name: Read the installed rustup's version
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.cargo/bin/rustup --version"
+    chdir: "{{ baudrate_home }}"
+  environment: "{{ toolchain_rust_env }}"
+  register: toolchain_rustup
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# rustup-init over an existing installation replaces rustup and keeps the
+# toolchains. Downloaded pinned and checked, never `rustup self update`, which
+# takes whatever is current, and never piped from a URL into a shell.
+- name: Install or upgrade rustup to {{ rustup_version }}
+  when: ('rustup ' ~ rustup_version ~ ' ') not in (toolchain_rustup.stdout | default(''))
+  become: true
+  become_user: "{{ baudrate_user }}"
+  block:
+    - name: Download rustup-init
+      ansible.builtin.get_url:
+        url: "https://static.rust-lang.org/rustup/archive/{{ rustup_version }}/x86_64-unknown-linux-gnu/rustup-init"
+        checksum: "sha256:{{ rustup_init_sha256 }}"
+        dest: "{{ baudrate_home }}/rustup-init"
+        mode: "0755"
+
+    - name: Run rustup-init
+      ansible.builtin.command:
+        cmd: "{{ baudrate_home }}/rustup-init -y --profile minimal --default-toolchain none"
+        chdir: "{{ baudrate_home }}"
+      environment: "{{ toolchain_rust_env }}"
+      changed_when: true
+  always:
+    - name: Remove rustup-init
+      ansible.builtin.file:
+        path: "{{ baudrate_home }}/rustup-init"
+        state: absent
+
+# The components rust-toolchain.toml lists, so that a build in the checkout
+# finds nothing left to download.
+- name: Install Rust {{ toolchain_rust }}
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: >-
+      {{ baudrate_home }}/.cargo/bin/rustup toolchain install {{ toolchain_rust }}
+      --profile minimal --component rustfmt --component clippy --no-self-update
+    chdir: "{{ baudrate_home }}"
+    creates: "{{ baudrate_home }}/.rustup/toolchains/{{ toolchain_rust }}-x86_64-unknown-linux-gnu/bin/cargo-clippy"
+  environment: "{{ toolchain_rust_env }}"
+
+- name: Ask the installed Rust what it is
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.cargo/bin/rustup run {{ toolchain_rust }} rustc --version"
+    chdir: "{{ baudrate_home }}"
+  environment: "{{ toolchain_rust_env }}"
+  register: toolchain_rustc
+  changed_when: false
+
+- name: Check it is exactly the version asked for
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    that:
+      - toolchain_rustc.stdout.split(' ')[1] == toolchain_rust
+    fail_msg: "Asked for Rust {{ toolchain_rust }}, got {{ toolchain_rustc.stdout }}."
+    quiet: true

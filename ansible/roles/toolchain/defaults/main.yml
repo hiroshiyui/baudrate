@@ -1,0 +1,27 @@
+---
+# What to install. The defaults are the repository's own pins
+# (inventory/group_vars/all.yml); the deploy passes the pins of the tag it
+# builds instead.
+toolchain_erlang: "{{ erlang_version }}"
+toolchain_elixir: "{{ elixir_version }}"
+toolchain_rust: "{{ rust_version }}"
+
+# rustup itself, pinned by version and SHA-256 like the CI image's
+# (ci/image/Dockerfile: RUSTUP_VERSION, RUSTUP_SHA256; pinned together by
+# test/ops/ansible_toolchain_test.exs). rustup then verifies each toolchain it
+# installs against the channel manifest.
+rustup_version: "1.29.3"
+rustup_init_sha256: "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"
+
+# Compiling Erlang needs this much room; running out would hit the database on
+# the same disk.
+toolchain_min_free_gib: 3
+
+toolchain_beam_env:
+  ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
+  ASDF_ERLANG_VERSION: "{{ toolchain_erlang }}"
+  ASDF_ELIXIR_VERSION: "{{ toolchain_elixir }}"
+  PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
+toolchain_rust_env:
+  CARGO_HOME: "{{ baudrate_home }}/.cargo"
+  RUSTUP_HOME: "{{ baudrate_home }}/.rustup"

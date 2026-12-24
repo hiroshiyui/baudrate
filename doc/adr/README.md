@@ -115,6 +115,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) | A security key is a second factor on its own | Accepted |
 | [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md) | Sign-in tokens are bound to the credentials they were minted with | Accepted |
 | [0095](0095-an-article-already-here-is-not-linked-into-a-wider-board.md) | An article already here is not linked into a wider board | Accepted |
+| [0096](0096-the-server-runs-only-pinned-toolchains.md) | The server runs only pinned toolchains | Accepted |
 
 ## Writing a new ADR
 

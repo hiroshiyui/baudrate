@@ -34,10 +34,16 @@ keep_releases: 5
 
 # asdf version manager
 asdf_version: "0.16.7"
+# SHA-256 of asdf-v<version>-linux-amd64.tar.gz; change it with the version.
+asdf_sha256: "6a5f56833da9e94068f3e70d5ca6ffe0a14a0887e1eac1b9b0c96f67d96242be"
 
-# Erlang/Elixir versions (match .tool-versions)
-erlang_version: "29.2"
-elixir_version: "1.20.5-otp-29"
+# Erlang, Elixir and Rust: read from the repository's own pins, so there is no
+# copy here to fall behind. Change them with playbooks/pin-toolchain.yml.
+tool_versions_file: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../.tool-versions') }}"
+rust_toolchain_file: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../rust-toolchain.toml') }}"
+erlang_version: "{{ tool_versions_file | regex_findall('(?m)^erlang\\s+(\\S+)') | first }}"
+elixir_version: "{{ tool_versions_file | regex_findall('(?m)^elixir\\s+(\\S+)') | first }}"
+rust_version: "{{ rust_toolchain_file | regex_findall('(?m)^channel\\s*=\\s*\"([^\"]+)\"') | first }}"
 
 # --- Backups (roles/backup, ADR 0028) ---
 backup_path: /var/backups/baudrate

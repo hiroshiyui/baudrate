@@ -1,0 +1,48 @@
+---
+# The versions used outside a checkout. Inside one, .tool-versions and
+# rust-toolchain.toml decide.
+- name: Read the default Erlang and Elixir
+  ansible.builtin.slurp:
+    src: "{{ baudrate_home }}/.tool-versions"
+  register: toolchain_home_pins
+  failed_when: false
+
+- name: Set the default Erlang and Elixir
+  when: >-
+    (item.name ~ ' ' ~ item.version)
+    not in (toolchain_home_pins.content | default('') | b64decode).splitlines()
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.asdf/bin/asdf set --home {{ item.name }} {{ item.version }}"
+    chdir: "{{ baudrate_home }}"
+  loop:
+    - { name: erlang, version: "{{ toolchain_erlang }}" }
+    - { name: elixir, version: "{{ toolchain_elixir }}" }
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+  environment:
+    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
+  changed_when: true
+
+- name: Read the default Rust
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.cargo/bin/rustup default"
+    chdir: "{{ baudrate_home }}"
+  environment: "{{ toolchain_rust_env }}"
+  register: toolchain_rust_default
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Set the default Rust
+  when: not (toolchain_rust_default.stdout | default('')).startswith(toolchain_rust ~ '-')
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.cargo/bin/rustup default {{ toolchain_rust }}"
+    chdir: "{{ baudrate_home }}"
+  environment: "{{ toolchain_rust_env }}"
+  changed_when: true

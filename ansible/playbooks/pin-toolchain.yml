@@ -1,0 +1,98 @@
+---
+# Baudrate — Toolchain pin playbook
+#
+# Changes the versions this repository pins. Runs on your machine only, edits
+# files in the checkout, and commits nothing.
+#
+#   ansible-playbook playbooks/pin-toolchain.yml -e erlang=29.2.1
+#   ansible-playbook playbooks/pin-toolchain.yml -e elixir=1.20.5 -e rust=1.101.0
+#   ansible-playbook playbooks/pin-toolchain.yml -e rust=1.101.0 --check --diff
+#
+# It writes .tool-versions, rust-toolchain.toml and ci/image/Dockerfile, with
+# the SHA-256 upstream publishes for the Erlang source and the Elixir build.
+# Everything else reads those files. A version upstream has not released fails
+# before anything is written. Then: run the tests, commit, push to `current`
+# (which rebuilds the CI images), and run upgrade-toolchain.yml.
+
+- name: Pin the Baudrate toolchain
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    ansible_become: false
+    repo: "{{ playbook_dir }}/../.."
+    erlang: ""
+    elixir: ""
+    rust: ""
+    # What the files will say: the version asked for, or the one pinned now.
+    pin_erlang: "{{ erlang | string or erlang_version }}"
+    pin_elixir: "{{ (elixir | string or elixir_version) | regex_replace('-otp-.*$', '') }}"
+    pin_rust: "{{ rust | string or rust_version }}"
+    pin_otp_major: "{{ pin_erlang.split('.')[0] }}"
+
+  tasks:
+    - name: Check what was asked for
+      ansible.builtin.assert:
+        that:
+          - (erlang | string ~ elixir | string ~ rust | string) | length > 0
+          - pin_erlang is match('^[0-9]+(\.[0-9]+)+$')
+          - pin_elixir is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+          - pin_rust is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+        fail_msg: >-
+          Name at least one exact version: -e erlang=29.2.1, -e elixir=1.20.5
+          (without -otp-NN, which follows from Erlang) or -e rust=1.101.0.
+        quiet: true
+
+    - name: Fetch the published checksums
+      ansible.builtin.uri:
+        url: "{{ item }}"
+        return_content: true
+      loop:
+        - "https://github.com/erlang/otp/releases/download/OTP-{{ pin_erlang }}/SHA256.txt"
+        - "https://github.com/elixir-lang/elixir/releases/download/v{{ pin_elixir }}/elixir-otp-{{ pin_otp_major }}.zip.sha256sum"
+        - "https://static.rust-lang.org/dist/channel-rust-{{ pin_rust }}.toml.sha256"
+      register: pin_sums
+      check_mode: false
+
+    - name: Read the checksums
+      ansible.builtin.set_fact:
+        pin_otp_sha256: >-
+          {{ pin_sums.results[0].content
+             | regex_findall('(?m)^([0-9a-f]{64})\s+\*?otp_src_' ~ (pin_erlang | regex_escape) ~ '\.tar\.gz$')
+             | first | default('') }}
+        pin_elixir_sha256: "{{ pin_sums.results[1].content | regex_findall('^([0-9a-f]{64})\\b') | first | default('') }}"
+
+    - name: Check both checksums were found
+      ansible.builtin.assert:
+        that:
+          - pin_otp_sha256 | length == 64
+          - pin_elixir_sha256 | length == 64
+        fail_msg: "Upstream's checksum files do not name the artifacts the CI image downloads."
+        quiet: true
+
+    - name: Write the pins
+      ansible.builtin.lineinfile:
+        path: "{{ repo }}/{{ item.file }}"
+        regexp: "{{ item.key }}"
+        line: "{{ item.line }}"
+      loop:
+        - { file: .tool-versions, key: '^elixir\s', line: "elixir {{ pin_elixir }}-otp-{{ pin_otp_major }}" }
+        - { file: .tool-versions, key: '^erlang\s', line: "erlang {{ pin_erlang }}" }
+        - { file: rust-toolchain.toml, key: '^channel\s*=', line: 'channel = "{{ pin_rust }}"' }
+        - { file: ci/image/Dockerfile, key: '^ARG OTP_VERSION=', line: "ARG OTP_VERSION={{ pin_erlang }}" }
+        - { file: ci/image/Dockerfile, key: '^ARG OTP_SHA256=', line: "ARG OTP_SHA256={{ pin_otp_sha256 }}" }
+        - { file: ci/image/Dockerfile, key: '^ARG ELIXIR_VERSION=', line: "ARG ELIXIR_VERSION={{ pin_elixir }}" }
+        - { file: ci/image/Dockerfile, key: '^ARG ELIXIR_OTP_MAJOR=', line: "ARG ELIXIR_OTP_MAJOR={{ pin_otp_major }}" }
+        - { file: ci/image/Dockerfile, key: '^ARG ELIXIR_SHA256=', line: "ARG ELIXIR_SHA256={{ pin_elixir_sha256 }}" }
+        - { file: ci/image/Dockerfile, key: '^ARG RUST_TOOLCHAIN=', line: "ARG RUST_TOOLCHAIN={{ pin_rust }}" }
+      loop_control:
+        label: "{{ item.line }}"
+
+    - name: Say what is left to do
+      ansible.builtin.debug:
+        msg:
+          - "Pinned: Erlang {{ pin_erlang }}, Elixir {{ pin_elixir }}-otp-{{ pin_otp_major }}, Rust {{ pin_rust }}."
+          - "Install them here (asdf install; rustup reads its pin itself) and run the tests."
+          - "Commit and push to current: that rebuilds the CI images, whose new digests come back as a pull request."
+          - "Then: ansible-playbook playbooks/upgrade-toolchain.yml, and deploy a tag that carries the pins."

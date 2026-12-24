@@ -47,11 +47,15 @@ case "$pinned_elixir" in
   *-otp-*) check elixir-otp "$(erl -noshell -eval 'io:format("~s", [erlang:system_info(otp_release)]), halt().')" "${pinned_elixir##*-otp-}" ;;
 esac
 
-# Production builds the release on the server with the Ansible pins
-# (ADR 0037), so they must be the versions CI tested.
-ansible_pin() { sed -nE "s/^$1: \"?([^\"]+)\"?.*/\1/p" ansible/inventory/group_vars/all.yml; }
-check ansible-erlang "$(ansible_pin erlang_version)" "$(pinned_tool erlang)"
-check ansible-elixir "$(ansible_pin elixir_version)" "$pinned_elixir"
+# Production builds the release on the server (ADR 0037). The Ansible inventory
+# reads its versions from .tool-versions and rust-toolchain.toml; a version
+# written there by hand would be a second pin that nothing keeps current.
+if grep -nE '^(erlang|elixir|rust)_version:[[:space:]]*["'"'"']?[0-9]' ansible/inventory/group_vars/all.yml; then
+  echo "::error::the Ansible inventory pins a toolchain version of its own; it must read .tool-versions and rust-toolchain.toml"
+  fail=1
+else
+  echo "ok   ansible-toolchain (reads the repository's pins)"
+fi
 check esbuild "$esbuild_version" "$(pinned_asset esbuild)"
 check tailwind "$tailwind_version" "$(pinned_asset tailwind)"
 

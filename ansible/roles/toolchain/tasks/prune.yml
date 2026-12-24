@@ -1,0 +1,28 @@
+---
+# Removes exactly what report.yml listed as unused, through the tools that
+# installed it (kerl keeps a registry that a plain delete would leave stale).
+- name: Remove unused Erlang and Elixir versions
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.asdf/bin/asdf uninstall {{ item.0 }} {{ item.1 }}"
+    chdir: "{{ baudrate_home }}"
+    removes: "{{ baudrate_home }}/.asdf/installs/{{ item.0 }}/{{ item.1 }}"
+  loop: >-
+    {{ (['erlang'] | product(toolchain_unused.erlang) | list)
+       + (['elixir'] | product(toolchain_unused.elixir) | list) }}
+  loop_control:
+    label: "{{ item.0 }} {{ item.1 }}"
+  environment:
+    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
+    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
+
+- name: Remove unused Rust toolchains
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.cargo/bin/rustup toolchain uninstall {{ item }}"
+    chdir: "{{ baudrate_home }}"
+    removes: "{{ baudrate_home }}/.rustup/toolchains/{{ item }}"
+  loop: "{{ toolchain_unused.rust }}"
+  environment: "{{ toolchain_rust_env }}"

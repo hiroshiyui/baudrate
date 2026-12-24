@@ -1,0 +1,58 @@
+---
+# Only reads, and runs in --check mode too. A version is needed when it is one
+# of the pins, or when the source tree of the last deploy pins it: that tree is
+# what the next deploy builds from. Kept releases need none of them, since each
+# carries its own runtime.
+- name: List the installed versions
+  ansible.builtin.find:
+    paths: "{{ item }}"
+    file_type: directory
+    recurse: false
+  loop:
+    - "{{ baudrate_home }}/.asdf/installs/erlang"
+    - "{{ baudrate_home }}/.asdf/installs/elixir"
+    - "{{ baudrate_home }}/.rustup/toolchains"
+  register: toolchain_found
+
+- name: Read the pins of the last deployed source
+  ansible.builtin.slurp:
+    src: "{{ deploy_path }}/src/{{ item }}"
+  loop: [.tool-versions, rust-toolchain.toml]
+  register: toolchain_src
+  failed_when: false
+
+- name: Read what those files pin
+  ansible.builtin.set_fact:
+    toolchain_src_beam: "{{ toolchain_src.results[0].content | default('') | b64decode }}"
+    toolchain_src_rust: "{{ toolchain_src.results[1].content | default('') | b64decode }}"
+
+- name: Work out which versions are needed
+  ansible.builtin.set_fact:
+    toolchain_needed:
+      erlang: "{{ ([toolchain_erlang] + (toolchain_src_beam | regex_findall('(?m)^erlang\\s+(\\S+)'))) | unique }}"
+      elixir: "{{ ([toolchain_elixir] + (toolchain_src_beam | regex_findall('(?m)^elixir\\s+(\\S+)'))) | unique }}"
+      rust: >-
+        {{ ([toolchain_rust] + (toolchain_src_rust | regex_findall('(?m)^channel\s*=\s*"([^"]+)"')))
+           | unique | map('regex_replace', '$', '-x86_64-unknown-linux-gnu') | list }}
+    toolchain_installed:
+      erlang: "{{ toolchain_found.results[0].files | map(attribute='path') | map('basename') | sort }}"
+      elixir: "{{ toolchain_found.results[1].files | map(attribute='path') | map('basename') | sort }}"
+      rust: "{{ toolchain_found.results[2].files | map(attribute='path') | map('basename') | sort }}"
+
+- name: Work out which are unused
+  ansible.builtin.set_fact:
+    toolchain_unused:
+      erlang: "{{ toolchain_installed.erlang | difference(toolchain_needed.erlang) }}"
+      elixir: "{{ toolchain_installed.elixir | difference(toolchain_needed.elixir) }}"
+      rust: "{{ toolchain_installed.rust | difference(toolchain_needed.rust) }}"
+
+- name: Show the toolchains
+  ansible.builtin.debug:
+    msg:
+      installed: "{{ toolchain_installed }}"
+      needed: "{{ toolchain_needed }}"
+      missing:
+        erlang: "{{ toolchain_needed.erlang | difference(toolchain_installed.erlang) }}"
+        elixir: "{{ toolchain_needed.elixir | difference(toolchain_installed.elixir) }}"
+        rust: "{{ toolchain_needed.rust | difference(toolchain_installed.rust) }}"
+      unused: "{{ toolchain_unused }}"

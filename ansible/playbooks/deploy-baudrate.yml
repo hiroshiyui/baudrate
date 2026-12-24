@@ -7,8 +7,8 @@
 # server, use rollback-baudrate.yml.
 #
 # Requires setup-server.yml to have been run first (server must already have
-# asdf, Rust, PostgreSQL, nginx, and the baudrate system user). The Erlang and
-# Elixir the tag's .tool-versions pins are installed by the deploy itself when
+# asdf, Rust, PostgreSQL, nginx, and the baudrate system user). The Erlang,
+# Elixir and Rust the tag pins are installed by the deploy itself when
 # missing, and the build stops unless it runs exactly those versions.
 #
 # Secrets are decrypted automatically from all.sops.yml via your GPG key.

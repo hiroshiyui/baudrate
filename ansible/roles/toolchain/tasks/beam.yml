@@ -1,0 +1,103 @@
+---
+# chdir on every asdf command: a become_user command otherwise runs from
+# Ansible's temp directory under root's home, which the service user cannot
+# read, and asdf (a Go binary) exits 1 without a word when it cannot stat its
+# working directory.
+- name: Check the Erlang and Elixir versions are full versions
+  ansible.builtin.assert:
+    that:
+      - toolchain_erlang is match('^[0-9]+(\.[0-9]+)+$')
+      - toolchain_elixir is match('^[0-9]+\.[0-9]+\.[0-9]+(-otp-[0-9]+)?$')
+      - >-
+        '-otp-' not in toolchain_elixir
+        or (toolchain_elixir | regex_replace('^.*-otp-', '')) == toolchain_erlang.split('.')[0]
+    fail_msg: >-
+      Erlang '{{ toolchain_erlang }}' and Elixir '{{ toolchain_elixir }}' are
+      not a usable pair: both must be exact versions, and an Elixir built for
+      an OTP major needs that Erlang major.
+    quiet: true
+
+- name: Look for Erlang {{ toolchain_erlang }}
+  ansible.builtin.stat:
+    path: "{{ baudrate_home }}/.asdf/installs/erlang/{{ toolchain_erlang }}/bin/erl"
+  register: toolchain_erl
+
+- name: Read the free disk space
+  when: not toolchain_erl.stat.exists
+  ansible.builtin.command:
+    cmd: df --output=avail --block-size=1G {{ baudrate_home }}
+  register: toolchain_disk
+  changed_when: false
+  check_mode: false
+
+- name: Check there is room to compile Erlang
+  when: not toolchain_erl.stat.exists
+  ansible.builtin.assert:
+    that:
+      - toolchain_disk.stdout_lines[-1] | trim | int >= toolchain_min_free_gib | int
+    fail_msg: >-
+      Compiling Erlang needs {{ toolchain_min_free_gib }} GiB free under
+      {{ baudrate_home }}; there is {{ toolchain_disk.stdout_lines[-1] | trim }} GiB.
+      upgrade-toolchain.yml with -e toolchain_prune=yes removes unused versions.
+    quiet: true
+
+# nice: this compiles for minutes on the machine that is serving the site.
+# async: it says nothing meanwhile, and an idle SSH session may be dropped
+# (Ansible refuses async in check mode, where nothing runs anyway).
+- name: Install Erlang {{ toolchain_erlang }}
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "nice -n 19 {{ baudrate_home }}/.asdf/bin/asdf install erlang {{ toolchain_erlang }}"
+    chdir: "{{ baudrate_home }}"
+    creates: "{{ baudrate_home }}/.asdf/installs/erlang/{{ toolchain_erlang }}/bin/erl"
+  environment: "{{ toolchain_beam_env }}"
+  async: "{{ ansible_check_mode | ternary(0, 5400) }}"
+  poll: 15
+
+- name: Install Elixir {{ toolchain_elixir }}
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.asdf/bin/asdf install elixir {{ toolchain_elixir }}"
+    chdir: "{{ baudrate_home }}"
+    creates: "{{ baudrate_home }}/.asdf/installs/elixir/{{ toolchain_elixir }}/bin/elixir"
+  environment: "{{ toolchain_beam_env }}"
+
+- name: Install Hex and Rebar for this Elixir
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: "{{ baudrate_home }}/.asdf/bin/asdf exec mix {{ item }} --force"
+    chdir: "{{ baudrate_home }}"
+  loop: [local.hex, local.rebar]
+  environment: "{{ toolchain_beam_env }}"
+  changed_when: false
+
+# Asked of the programs, not of the directory names. crypto is loaded because
+# an Erlang built without a usable OpenSSL installs cleanly and fails later.
+- name: Ask the installed Erlang and Elixir what they are
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ baudrate_user }}"
+  ansible.builtin.command:
+    cmd: >-
+      {{ baudrate_home }}/.asdf/bin/asdf exec elixir -e
+      '{:ok, _} = Application.ensure_all_started(:crypto);
+      IO.puts(System.version()); IO.puts(:erlang.system_info(:otp_release));
+      IO.puts(File.read!(Path.join([:code.root_dir(), "releases", :erlang.system_info(:otp_release), "OTP_VERSION"])))'
+    chdir: "{{ baudrate_home }}"
+  environment: "{{ toolchain_beam_env }}"
+  register: toolchain_beam
+  changed_when: false
+
+- name: Check they are exactly the versions asked for
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    that:
+      - toolchain_beam.stdout_lines[0] == (toolchain_elixir | regex_replace('-otp-.*$', ''))
+      - toolchain_beam.stdout_lines[2] | trim == toolchain_erlang
+    fail_msg: >-
+      Asked for Elixir {{ toolchain_elixir }} on Erlang {{ toolchain_erlang }},
+      got {{ toolchain_beam.stdout_lines | join(', ') }}.
+    quiet: true

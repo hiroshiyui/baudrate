@@ -161,11 +161,12 @@
 # Phase 4: Build OTP release
 # ============================================================
 
-# Compiled BEAM files and Rust NIFs in _build/prod belong to the Erlang/Elixir
-# toolchain that built them. A stamp copy of .tool-versions is written after
-# each successful compile; when the checked-out tag pins a different toolchain
-# (or no stamp exists yet), _build/prod is wiped so nothing built by the old
-# toolchain is reused in the release.
+# Compiled BEAM files and Rust NIFs in _build/prod belong to the toolchain that
+# built them. A stamp naming it is written after each successful compile; when
+# the checked-out tag pins another Erlang, Elixir or Rust (or no stamp exists
+# yet), _build/prod is wiped so nothing built by the old one is reused. Rust is
+# in the stamp because Mix does not watch rust-toolchain.toml and would keep
+# the NIFs the previous Rust compiled.
 - name: Read toolchain pins of the checked-out tag
   ansible.builtin.slurp:
     src: "{{ deploy_path }}/src/.tool-versions"
@@ -181,45 +182,39 @@
     tag_erlang_version: "{{ (tool_versions_current.content | b64decode | regex_search('(?m)^erlang\\s+(\\S+)', '\\1')) | first }}"
     tag_elixir_version: "{{ (tool_versions_current.content | b64decode | regex_search('(?m)^elixir\\s+(\\S+)', '\\1')) | first }}"
 
-- name: Install the tag's Erlang {{ tag_erlang_version }}
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf install erlang {{ tag_erlang_version }}"
-    creates: "{{ baudrate_home }}/.asdf/installs/erlang/{{ tag_erlang_version }}/bin/erl"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
+# The tag's rust-toolchain.toml pins the NIF toolchain.
+- name: Read the tag's Rust pin
+  ansible.builtin.slurp:
+    src: "{{ deploy_path }}/src/rust-toolchain.toml"
+  register: rust_toolchain_current
 
-- name: Install the tag's Elixir {{ tag_elixir_version }}
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf install elixir {{ tag_elixir_version }}"
-    creates: "{{ baudrate_home }}/.asdf/installs/elixir/{{ tag_elixir_version }}/bin/elixir"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
+- name: Parse the tag's Rust pin and name the build's toolchain
+  ansible.builtin.set_fact:
+    tag_rust_version: "{{ tag_rust_pin }}"
+    build_stamp: |
+      erlang {{ tag_erlang_version }}
+      elixir {{ tag_elixir_version }}
+      rust {{ tag_rust_pin }}
+  vars:
+    tag_rust_pin: "{{ rust_toolchain_current.content | b64decode | regex_findall('(?m)^channel\\s*=\\s*\"([^\"]+)\"') | first }}"
 
-- name: Install Hex and Rebar for the tag's Elixir
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf exec mix {{ item }} --force"
-    chdir: "{{ deploy_path }}/src"
-  loop: [local.hex, local.rebar]
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
-  changed_when: false
+- name: Install and check the tag's Erlang and Elixir
+  ansible.builtin.include_role:
+    name: toolchain
+    tasks_from: beam
+  vars:
+    toolchain_erlang: "{{ tag_erlang_version }}"
+    toolchain_elixir: "{{ tag_elixir_version }}"
 
-# The tag's rust-toolchain.toml pins the NIF toolchain; with no argument,
-# `rustup toolchain install` installs exactly that one (skipped when present),
-# so the NIFs are built with the Rust CI tested.
-- name: Install the tag's Rust toolchain
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.cargo/bin/rustup toolchain install --no-self-update"
-    chdir: "{{ deploy_path }}/src"
-  environment:
-    CARGO_HOME: "{{ baudrate_home }}/.cargo"
-    RUSTUP_HOME: "{{ baudrate_home }}/.rustup"
-  register: deploy_rust_toolchain_install
-  changed_when: "'using existing install' not in deploy_rust_toolchain_install.stderr"
+- name: Install and check the tag's Rust
+  ansible.builtin.include_role:
+    name: toolchain
+    tasks_from: rust
+  vars:
+    toolchain_rust: "{{ tag_rust_version }}"
 
+# The role checked the versions it installed. This checks what the checkout
+# itself selects, which is what the build uses.
 - name: Read the toolchain the build will use
   ansible.builtin.command:
     cmd: >-
@@ -246,20 +241,17 @@
       {{ build_toolchain.stdout_lines[2] | default('?') }}, but the tag pins
       Elixir {{ tag_elixir_version }} and Erlang {{ tag_erlang_version }}.
 
-- name: Check toolchain stamp of the previous build
-  ansible.builtin.stat:
-    path: "{{ deploy_path }}/src/_build/prod/.tool-versions.stamp"
-    get_checksum: true
-    checksum_algorithm: sha256
-  register: tool_versions_stamp
+- name: Read the toolchain stamp of the previous build
+  ansible.builtin.slurp:
+    src: "{{ deploy_path }}/src/_build/prod/.toolchain.stamp"
+  register: previous_stamp
+  failed_when: false
 
-- name: Remove build artifacts from a different Erlang/Elixir toolchain
+- name: Remove build artifacts from a different toolchain
   ansible.builtin.file:
     path: "{{ deploy_path }}/src/_build/prod"
     state: absent
-  when: >-
-    not tool_versions_stamp.stat.exists
-    or tool_versions_stamp.stat.checksum != (tool_versions_current.content | b64decode | hash('sha256'))
+  when: (previous_stamp.content | default('') | b64decode) != build_stamp
 
 - name: Install mix dependencies (prod only)
   ansible.builtin.command:
@@ -287,9 +279,8 @@
 
 - name: Record toolchain stamp for this build
   ansible.builtin.copy:
-    src: "{{ deploy_path }}/src/.tool-versions"
-    dest: "{{ deploy_path }}/src/_build/prod/.tool-versions.stamp"
-    remote_src: true
+    content: "{{ build_stamp }}"
+    dest: "{{ deploy_path }}/src/_build/prod/.toolchain.stamp"
     mode: "0644"
 
 - name: Deploy assets
@@ -431,11 +422,6 @@
 # so the DB is ready before the app restarts. Ecto migrations
 # are forward-compatible — the old running code can tolerate
 # new columns/tables (additive migrations). This minimises the
-# Both read the 0600 environment file themselves. Passed through
-# `environment:`, the secrets were part of the command line Ansible starts on
-# the server, which any local user can read in /proc while it runs. The file is
-# read line by line, not sourced: like systemd, and unlike a shell, that leaves
-# an `&` or `$` in a password alone.
 # restart window: only the symlink swap + service restart
 # remain, which nginx buffers via proxy_next_upstream.
 
@@ -445,6 +431,11 @@
 # disk; any failure stops the deploy before the database changes. A release
 # older than the pre-deploy dump (a rollback) skips it with a message.
 
+# Both read the 0600 environment file themselves. Passed through
+# `environment:`, the secrets were part of the command line Ansible starts on
+# the server, which any local user can read in /proc while it runs. The file is
+# read line by line, not sourced: like systemd, and unlike a shell, that leaves
+# an `&` or `$` in a password alone.
 - name: Dump the database before migrations
   ansible.builtin.shell:
     # umask, so a release older than the dump's own chmod still writes a dump

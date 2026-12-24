@@ -24,6 +24,7 @@
   become_user: "{{ baudrate_user }}"
   ansible.builtin.get_url:
     url: "https://github.com/asdf-vm/asdf/releases/download/v{{ asdf_version }}/asdf-v{{ asdf_version }}-linux-amd64.tar.gz"
+    checksum: "sha256:{{ asdf_sha256 }}"
     dest: "/tmp/asdf-v{{ asdf_version }}.tar.gz"
     mode: "0644"
 
@@ -126,66 +127,7 @@
     state: absent
   when: rebuild_erlang | default('') == 'yes'
 
-- name: Install Erlang {{ erlang_version }}
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf install erlang {{ erlang_version }}"
-    chdir: "{{ baudrate_home }}"
-    creates: "{{ baudrate_home }}/.asdf/installs/erlang/{{ erlang_version }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
-
-- name: Set the global default Erlang to {{ erlang_version }}
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf set --home erlang {{ erlang_version }}"
-    chdir: "{{ baudrate_home }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-  changed_when: true
-
-- name: Install Elixir {{ elixir_version }}
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf install elixir {{ elixir_version }}"
-    chdir: "{{ baudrate_home }}"
-    creates: "{{ baudrate_home }}/.asdf/installs/elixir/{{ elixir_version }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
-
-- name: Set the global default Elixir to {{ elixir_version }}
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf set --home elixir {{ elixir_version }}"
-    chdir: "{{ baudrate_home }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-  changed_when: true
-
-- name: Install Hex
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf exec mix local.hex --force"
-    chdir: "{{ baudrate_home }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
-  changed_when: false
-
-- name: Install Rebar
-  become: true
-  become_user: "{{ baudrate_user }}"
-  ansible.builtin.command:
-    cmd: "{{ baudrate_home }}/.asdf/bin/asdf exec mix local.rebar --force"
-    chdir: "{{ baudrate_home }}"
-  environment:
-    ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
-    PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
-  changed_when: false
+- name: Install and check Erlang and Elixir
+  ansible.builtin.include_role:
+    name: toolchain
+    tasks_from: beam

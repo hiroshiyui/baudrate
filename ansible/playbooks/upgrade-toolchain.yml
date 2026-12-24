@@ -1,0 +1,65 @@
+---
+# Baudrate — Toolchain upgrade playbook
+#
+# Installs the Erlang/OTP, Elixir and Rust this repository pins
+# (.tool-versions, rust-toolchain.toml) next to the ones already on the server,
+# checks each reports exactly that version, and makes them the service user's
+# defaults. Change the pins first, with pin-toolchain.yml.
+#
+# The site keeps running and does not change: a release carries its own
+# runtime, so the new versions reach production with the next deploy. That
+# deploy would install them as well; doing it here first means it does not wait
+# for Erlang to compile.
+#
+# Usage:
+#   ansible-playbook playbooks/upgrade-toolchain.yml --check                  # report only, change nothing
+#   ansible-playbook playbooks/upgrade-toolchain.yml                          # install what is pinned
+#   ansible-playbook playbooks/upgrade-toolchain.yml -e toolchain_prune=yes   # and remove unused versions
+#
+# Removing is safe for the releases kept for a rollback (they need no
+# toolchain). Deploying an old tag again reinstalls what it pins.
+
+- name: Upgrade the Baudrate toolchain
+  hosts: production
+  become: true
+  vars:
+    toolchain_prune: false
+
+  tasks:
+    - name: Look for asdf
+      ansible.builtin.stat:
+        path: "{{ baudrate_home }}/.asdf/bin/asdf"
+      register: toolchain_asdf
+
+    - name: Check the server is provisioned
+      ansible.builtin.assert:
+        that:
+          - toolchain_asdf.stat.exists
+        fail_msg: "asdf is not installed for {{ baudrate_user }}. Run setup-server.yml first."
+        quiet: true
+
+    - name: Install and check Erlang and Elixir
+      ansible.builtin.include_role:
+        name: toolchain
+        tasks_from: beam
+
+    - name: Install and check Rust
+      ansible.builtin.include_role:
+        name: toolchain
+        tasks_from: rust
+
+    - name: Make them the defaults
+      ansible.builtin.include_role:
+        name: toolchain
+        tasks_from: default
+
+    - name: Report the toolchains
+      ansible.builtin.include_role:
+        name: toolchain
+        tasks_from: report
+
+    - name: Remove unused versions
+      when: toolchain_prune | bool
+      ansible.builtin.include_role:
+        name: toolchain
+        tasks_from: prune

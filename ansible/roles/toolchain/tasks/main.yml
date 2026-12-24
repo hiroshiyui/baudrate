@@ -1,0 +1,18 @@
+---
+# Baudrate — Toolchain role
+#
+# The one place that installs, checks, reports and removes Erlang/OTP, Elixir
+# and Rust. Included by task file, never run as a whole:
+#
+#   beam.yml   install toolchain_erlang and toolchain_elixir, and check them
+#   rust.yml   install toolchain_rust (and the pinned rustup), and check it
+#   default.yml  make them the service user's defaults outside the checkout
+#   report.yml   what is installed, what is needed, what is unused
+#   prune.yml    remove what report.yml found unused
+#
+# Installing never touches the running site: a release carries its own Erlang
+# runtime and its compiled NIFs, so a new version reaches production with the
+# next deploy and not before (ADR 0037).
+- name: Refuse to run the role as a whole
+  ansible.builtin.fail:
+    msg: "Include one of the toolchain role's task files (tasks_from)."

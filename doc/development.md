@@ -3680,10 +3680,9 @@ from its crates.io source crate: its 0.37.x release binaries are signed only by
 a Mozilla subkey revoked as compromised. Jobs use the images only through the
 digests in `ci/image/image.lock` and `ci/image/build-image.lock`, after
 `ci-image-ref.yml` verifies their build provenance, and each job first runs
-`ci/image/verify-toolchain.sh`, which also holds the Ansible inventory's
-`erlang_version`/`elixir_version` to `.tool-versions`, so production builds
-with the versions CI tested (the deploy installs them on the server when
-missing). Only GitHub-owned actions are used, pinned to commit SHAs; the
+`ci/image/verify-toolchain.sh`. The Ansible inventory reads `.tool-versions` and
+`rust-toolchain.toml`, so production builds with the versions CI tested (the
+deploy installs them on the server when missing, ADR 0096). Only GitHub-owned actions are used, pinned to commit SHAs; the
 PostgreSQL service is pinned by digest. Inside the container the database is
 reached as `postgres` (`PGHOST`), and esbuild, Tailwind and Selenium come from
 the image (`MIX_ESBUILD_PATH`, `MIX_TAILWIND_PATH`, `BAUDRATE_SELENIUM_DIR`).

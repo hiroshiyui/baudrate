@@ -39,7 +39,7 @@ major) is `ansible/playbooks/upgrade-debian.yml`; see `ansible/README.md`,
 | Requirement | Version | Purpose |
 |-------------|---------|---------|
 | Elixir | the version in `.tool-versions` (1.20.5-otp-29) | Application runtime |
-| Erlang/OTP | the version in `.tool-versions` (29.2) | VM |
+| Erlang/OTP | the version in `.tool-versions` (29.2.1) | VM |
 | PostgreSQL | 17 (production's major, the one CI tests) | Database (requires `pg_trgm` extension) |
 | libvips | any | Avatar and image processing |
 | Rust toolchain | `rust-toolchain.toml` (installed by the deploy) | Three Rustler NIFs: HTML sanitizer (Ammonia), HTML parser (scraper), feed parser (feed-rs) |
@@ -2395,22 +2395,22 @@ BEAM code, ERTS, the NIF `.so` files (Baudrate's own three, plus every NIF its d
 > accumulating alongside the new version. The Ansible deploy playbook and
 > `ci/release/build.sh` both do this.
 >
-> When `.tool-versions` changes the Erlang/OTP or Elixir version, remove all of
+> When the Erlang/OTP, Elixir or Rust version changes, remove all of
 > `_build/prod/` instead. Compiled BEAM files and Rust NIFs belong to the
 > toolchain that built them. The Ansible deploy playbook does this
-> automatically: it compares the tag's `.tool-versions` with a
-> `_build/prod/.tool-versions.stamp` written after each successful compile.
-> It also installs the tag's Erlang and Elixir with asdf when the server lacks
+> automatically: it compares the tag's pins with a
+> `_build/prod/.toolchain.stamp` written after each successful compile.
+> It also installs the tag's Erlang, Elixir and Rust when the server lacks
 > them (compiling Erlang takes several minutes, once), and stops before
 > building unless the toolchain reports exactly the tag's pins. The release
 > carries the runtime it was built with, so production runs the versions CI
 > tested. CI always builds from a clean checkout.
 >
-> One set of versions everywhere: `.tool-versions` is the pin (development
-> uses it through asdf); the CI image's Dockerfile, the dev container (the CI
-> image by digest) and `erlang_version`/`elixir_version` in the Ansible
-> inventory must equal it, and `ci/image/verify-toolchain.sh` fails CI when
-> any of them differs.
+> One set of versions everywhere: `.tool-versions` and `rust-toolchain.toml`
+> are the pins. The Ansible inventory reads them; the CI image's Dockerfile and
+> the dev container (the CI image by digest) must equal them, and
+> `ci/image/verify-toolchain.sh` fails CI when they differ. To change a
+> version, see `ansible/README.md`, "Upgrading Erlang, Elixir and Rust".
 
 ### Uploads Directory
 

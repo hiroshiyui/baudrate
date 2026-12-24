@@ -76,8 +76,8 @@ Provisions infrastructure only — does **not** deploy the application.
 |------|-----|---------|
 | `common` | `common` | System packages, `baudrate` user, UFW firewall, SSH hardening, fail2ban, NTP |
 | `postgresql` | `postgresql` | PostgreSQL `postgres_version` (17), database + user, `pg_trgm` extension |
-| `elixir` | `elixir` | asdf + Erlang 29.2 + Elixir 1.20.5-otp-29 + Hex/Rebar |
-| `rust` | `rust` | rustup with minimal profile (for the Rust NIFs) |
+| `elixir` | `elixir` | asdf + the Erlang and Elixir `.tool-versions` pins + Hex/Rebar |
+| `rust` | `rust` | rustup + the Rust `rust-toolchain.toml` pins (for the Rust NIFs) |
 | `nginx` | `nginx` | nginx, Let's Encrypt SSL via certbot, reverse proxy config |
 
 ## Deploying Baudrate
@@ -126,7 +126,7 @@ root.
 | Pre-flight | Verify the `baudrate` user and asdf exist and that the host runs Debian `debian_version` on x86_64 (ADR 0036 decision 1); warn if deploying an older version |
 | Directories | Create `releases/`, `shared/uploads/`, `env/` |
 | Source | Clone repo and checkout the prompted release tag |
-| Build | Install the tag's `.tool-versions` Erlang and Elixir if missing, and stop unless the build toolchain reports exactly those → wipe `_build/prod` if the tag's `.tool-versions` differs from the last build → `mix deps.get` → `mix compile` → `mix assets.deploy` → clean stale rel → `mix release` |
+| Build | Install the tag's Erlang, Elixir and Rust if missing, and stop unless each reports exactly the tag's pin → wipe `_build/prod` if any of the three differs from the last build → `mix deps.get` → `mix compile` → `mix assets.deploy` → clean stale rel → `mix release` |
 | Install | Copy release to `releases/<timestamp>/`, symlink shared uploads |
 | Env file | Generate this server's Erlang cookie once (`env/release_cookie`), then template `baudrate.env` with `DATABASE_URL`, `SECRET_KEY_BASE`, `RELEASE_COOKIE`, `HEALTH_DETAIL_PORT` (`health_detail_port`, default 4001), `BAUDRATE_BACKUP_DIR`, `LOG_FORMAT` when `log_format` is set, and `BAUDRATE_AUTH_KEYS` / `BAUDRATE_SIGNING_KEYS` when `auth_keys` / `signing_keys` are set (ADR 0038) |
 | Systemd | Install and enable `baudrate.service` |
@@ -201,8 +201,8 @@ back a deploy"). `-e force=true` rolls back anyway, once you have checked the
 older code works with the newer schema.
 
 Re-deploying an older tag with `deploy-baudrate.yml` also works, but it rebuilds
-that tag from source with the Erlang/Elixir versions pinned in *that tag's*
-`.tool-versions` (installing them if the server lacks them), and it runs its
+that tag from source with the Erlang, Elixir and Rust *that tag* pins
+(installing them if the server lacks them), and it runs its
 migrations step; prefer the rollback playbook for a release still on the
 server.
 
@@ -260,6 +260,46 @@ provider (Vultr: Snapshots) and to keep the web console open for the reboot;
 `-e confirm=yes` skips both questions. Expect the site to be down for over an
 hour.
 
+### Upgrading Erlang, Elixir and Rust
+
+`.tool-versions` and `rust-toolchain.toml` pin the versions; the inventory reads
+them (ADR 0096). To move to a new one:
+
+1. **Pin it**, on your machine. This writes both files and the CI image's
+   Dockerfile, with the checksums upstream publishes, and commits nothing:
+
+   ```bash
+   ansible-playbook playbooks/pin-toolchain.yml -e erlang=29.2.1 -e rust=1.101.0
+   ansible-playbook playbooks/pin-toolchain.yml -e elixir=1.20.5 --check --diff   # preview
+   ```
+
+   Name only what changes. Elixir takes no `-otp-NN`: it follows from Erlang.
+2. **Test and push** to `current`. The push rebuilds the CI images; CI fails
+   until their new digests are merged (`ci/image/README.md`).
+3. **Install it on the server**, from the same checkout:
+
+   ```bash
+   ansible-playbook playbooks/upgrade-toolchain.yml --check   # what is installed, needed, missing, unused
+   ansible-playbook playbooks/upgrade-toolchain.yml
+   ```
+
+   The new versions go beside the old ones and the site keeps running
+   unchanged. Erlang compiles for several minutes at low priority. This step is
+   optional: the deploy installs what its tag pins, and only takes longer.
+4. **Deploy** a tag that carries the pins. That is when production changes.
+
+Old versions stay until you remove them, at about a gigabyte each in all:
+
+```bash
+ansible-playbook playbooks/upgrade-toolchain.yml -e toolchain_prune=yes
+```
+
+It keeps what the pins and the last deployed source name. Releases kept for a
+rollback carry their own runtime and need no toolchain. Going back is step 1
+with the older version, or deploying an older tag. asdf and rustup themselves
+are pinned with checksums (`asdf_version` in the inventory, `rustup_version` in
+`roles/toolchain/defaults/main.yml`).
+
 ### Rebuilding Erlang on demand
 
 `upgrade-debian.yml` rebuilds Erlang on its first run. To do the same at any other
@@ -306,6 +346,8 @@ ansible-playbook playbooks/setup-server.yml --syntax-check
 ansible-playbook playbooks/deploy-baudrate.yml --syntax-check
 ansible-playbook playbooks/rollback-baudrate.yml --syntax-check
 ansible-playbook playbooks/upgrade-debian.yml --syntax-check
+ansible-playbook playbooks/upgrade-toolchain.yml --syntax-check
+ansible-playbook playbooks/pin-toolchain.yml --syntax-check
 
 # Dry run (connects to server, shows what would change)
 ansible-playbook playbooks/setup-server.yml --check --diff
@@ -380,11 +422,14 @@ ansible/
     deploy-baudrate.yml                    # Application deployment playbook
     rollback-baudrate.yml                  # Return to a release kept on the server
     upgrade-debian.yml                     # Move the host one Debian major (and PostgreSQL)
+    pin-toolchain.yml                      # Change the pinned Erlang/Elixir/Rust (local, edits files)
+    upgrade-toolchain.yml                  # Install the pinned Erlang/Elixir/Rust on the server
   roles/
     common/                                # System packages, firewall, SSH
     postgresql/                            # PostgreSQL setup (postgres_version)
-    elixir/                                # asdf + Erlang/Elixir
-    rust/                                  # rustup + Rust toolchain
+    toolchain/                             # Install, check, report and prune Erlang/Elixir/Rust
+    elixir/                                # asdf, then toolchain's Erlang/Elixir
+    rust/                                  # toolchain's rustup and Rust
     nginx/                                 # nginx + Let's Encrypt SSL
     deploy/                                # Build, release, and activate Baudrate
     rollback/                              # Point current back at a kept release

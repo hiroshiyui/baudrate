@@ -304,9 +304,11 @@ that kind goes in it.
   digests in `image.lock` / `build-image.lock`; no third-party actions, `curl | sh` or
   unpinned downloads; GitHub-owned actions pinned by SHA.
 - **One toolchain everywhere**: `.tool-versions` pins Erlang/Elixir and
-  `rust-toolchain.toml` pins Rust; the Dockerfile, dev container and Ansible
-  `erlang_version`/`elixir_version` must equal them (`verify-toolchain.sh`). The deploy
-  installs the tag's pins and builds on the server (ADR 0037).
+  `rust-toolchain.toml` pins Rust; the Dockerfile and dev container must equal them
+  (`verify-toolchain.sh`), and Ansible reads them. Change them with
+  `ansible/playbooks/pin-toolchain.yml`. The deploy installs the tag's pins and builds on
+  the server (ADR 0037); only the Ansible `toolchain` role installs a toolchain, exact
+  versions only (ADR 0096, `ansible_toolchain_test.exs`).
 - CI tests production's PostgreSQL major, server and client; never upgrade ahead of
   production. Production is Debian 13 / PostgreSQL 17 (ADR 0077): `debian_version`,
   `postgres_version`, the Dockerfile and the service images change together; the host
