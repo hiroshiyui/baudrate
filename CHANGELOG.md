@@ -9,6 +9,28 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [2.5.2] — 2026-12-24
+
+Admin tables that fit the window. There are no migrations and no
+configuration changes. The deploy installs Rust 1.100.1 on the server from
+the tag's pin.
+
+### Changed
+
+- `/admin/bots`, `/admin/boards`, `/admin/invites` and `/invites` list each
+  record's actions on a row of their own under its details, so the tables fit
+  a desktop window without sideways scrolling. A bot's feed URL and last error
+  are on that row too, shown in full.
+- The Rust toolchain for the NIFs is 1.100.1.
+
+### Fixed
+
+- The moderation log's details and the delivery queue's errors were cut off
+  with no way to read the rest, which could hide the reason for a sanction.
+  They now wrap.
+- The sysop and troubleshooting guides say that **Reset & Retry** does not
+  switch a stopped bot back on; **Activate** does.
+
 ## [2.5.1] — 2026-12-20
 
 Dependency security fixes only. Deploy promptly. There are no migrations and
