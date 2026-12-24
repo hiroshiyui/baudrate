@@ -598,7 +598,8 @@ more boards. Create and manage them at `/admin/bots` (admin only).
   (roughly two days) the bot is switched off, shown as *Stopped after
   failures*, and every admin gets a notification. Fix the feed URL or wait
   for the site to come back, then activate the bot again, which clears the
-  count. **Reset & Retry** clears the count and fetches at once. Automatic
+  count. **Reset & Retry** clears the count and fetches an active bot at once;
+  it does not switch a stopped bot back on. Automatic
   favicon fetching gives up after 3 consecutive failures until you refresh it
   by hand.
 - **Terms and sanctions.** Publishing new terms does not stop the feeds: a bot

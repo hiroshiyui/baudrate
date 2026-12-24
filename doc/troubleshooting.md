@@ -638,7 +638,8 @@ looks idle rather than broken — check `error_count` and `last_error` on
 
 Two things reset it: fixing the feed and waiting for the next attempt, or the
 reset control on `/admin/bots`, which clears the counter and makes the bot due
-immediately.
+immediately. A bot switched off after 10 failures needs **Activate** instead,
+which clears the counter too.
 
 What to grep:
 
