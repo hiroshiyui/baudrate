@@ -816,6 +816,11 @@ invariants at the context boundary rather than relying on their callers:
   `deleted_at`, so a removed comment or a withdrawn timeline item could otherwise
   be resurrected as a permanent board article.
 
+When the post is already an article here, that article is what gets linked, so
+it is checked too: the member must see it, and the target board may not be open
+to more people than it already is
+([ADR 0095](adr/0095-an-article-already-here-is-not-linked-into-a-wider-board.md)).
+
 For timeline items specifically, a third gate applies. `timeline_items` rows are
 global — timeline membership is a query-time JOIN on `user_follows`, not a
 per-user column — so `Federation.timeline_item_accessible?/2` is the single
@@ -1709,7 +1714,7 @@ moderators are not held to the all-boards rule.
 **Evidence (P1-D6).** When content is removed from a queue, the report keeps a
 copy of its text (`reports.evidence_body`, `evidence_taken_at`, set by
 `Moderation.capture_evidence/2` from the stored record, never cast from
-attributes), so a closed report still explains itself once the content reads
+attributes, and only when the report is about that very content), so a closed report still explains itself once the content reads
 as deleted. `Moderation.purge_closed_report_evidence/0` clears that copy and
 the copied direct message 90 days after the report was closed, hourly from
 `SessionCleaner`; an open report keeps its evidence however old it is.
@@ -2187,7 +2192,7 @@ Each bot consists of:
    `:excluded` (matched an exclude pattern), `:not_included` (the bot has
    include patterns and matched none), `:backlog` (a **first** fetch —
    `last_fetched_at` is nil — posts only the newest `first_fetch_limit`
-   entries) or `:post`. Patterns are the admin content filters' `word` and
+   entries, and any later one the newest 50) or `:post`. Patterns are the admin content filters' `word` and
    `substring` kinds, matched by `Moderation.PatternMatcher` against the title
    and the text of the body.
 6. A `:post` entry becomes an article through `Content.create_article/3`

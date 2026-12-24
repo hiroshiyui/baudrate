@@ -81,7 +81,9 @@ that kind goes in it.
   `publicKey.owner` to be the actor; activity `id` host = actor host; `Create`/`Update`
   objects must live on the signer's host (`validate_object_origin/2`); `ObjectResolver`
   compares against the final URL too. `resolve_by_key_id/1` is the one unauthenticated
-  fetch: bounded per target host, misses negative-cached (ADR 0078).
+  fetch: bounded per target host, misses negative-cached, a stale actor included (ADR 0078).
+- Decode remote JSON with `Federation.RemoteJSON.decode/1`, never `Jason.decode/1`: a
+  U+0000 makes the insert raise and wedges the actor's inbound queue.
 - Announce: `attributedTo` host must equal the object `id` host; never re-home local URIs
   or content the booster does not own. An embedded object body is believed only from a
   booster on the object's own host; otherwise the `id` is fetched (also for a group-carried
@@ -167,7 +169,9 @@ that kind goes in it.
   the hiding query and follow severing; an allowlist entry stays exact (ADR 0088).
 - `timeline_items` are global; every client-supplied id goes through
   `Federation.timeline_item_accessible?/2` (source actor = booster for `Announce`).
-- User-page and timeline listings are viewer-gated (`viewer:` option).
+- User-page and timeline listings are viewer-gated (`viewer:` option), counts and tag
+  suggestions too; board names on an article come from `Content.visible_boards/2`; open
+  pages re-check on every PubSub message. Gate: `view_rights_test.exs`.
 - Local posts are `public`/`unlisted` only; DMs are the private channel.
 
 ### Accounts, auth and sanctions
@@ -183,7 +187,8 @@ that kind goes in it.
   `Auth.verify_totp_code/3` (single-use, ADR 0024). A TOTP enrolment secret is bound to
   its account (`totp_setup_secret_for/2`); a sign-in starts with `forget_half_login/1`. The
   half-login is read only through `HalfLogin.user/1` (10 min, bound to credentials, ADR 0084).
-  The `user_auth`/`totp_reset` tokens are single-use (`Auth.SignInNonces`, ADR 0090).
+  The `user_auth`/`totp_reset` tokens are single-use (`Auth.SignInNonces`, ADR 0090) and
+  carry `HalfLogin.stamp/1` of the verified credentials (ADR 0094).
 - WebAuthn: store the full `Wax.Challenge`; `pop/3` requires the purpose; `wax_` origin
   must equal `window.location.origin` exactly.
 - Session deletion only through `Auth.Sessions`; keep "this" session by row id, never token.
@@ -221,7 +226,8 @@ that kind goes in it.
   (ADR 0032).
 - Forwarding checks the source board's view gate and refuses soft-deleted sources, in
   the context (clients supply the id). Another member's local comment forwards only from
-  a thread that federates, and only while its author may act (ADR 0085). A local comment
+  a thread that federates, and only while its author may act (ADR 0085). A post that is
+  already an article is never linked into a wider board (ADR 0095). A local comment
   materializes once (`articles.forwarded_from_comment_id`); every forward handler is
   rate-limited (`ArticleHelpers.check_forward_rate_limit/1`).
 - A locked or soft-deleted article refuses inbound replies; a soft-deleted article or

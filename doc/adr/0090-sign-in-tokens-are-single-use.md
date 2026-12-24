@@ -1,6 +1,7 @@
 # 0090 — Sign-in tokens are single-use
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md): a token also carries a
+  stamp of the credentials it was minted with
 - **Date:** 2026-12-04
 - **Deciders:** Baudrate maintainers
 - **Related:** [0033](0033-baudrate-runs-on-one-node.md) (security state lives in

@@ -588,7 +588,8 @@ more boards. Create and manage them at `/admin/bots` (admin only).
 - **The first fetch posts only the newest entries** — 5 by default, set per
   bot, 0 for none — so adding a bot for a feed with 200 items in it does not
   flood a board. The older ones are recorded and never posted. Changing a
-  bot's feed URL starts over with a first fetch.
+  bot's feed URL starts over with a first fetch. A later fetch posts at most
+  the 50 newest entries, so a feed that is taken over cannot flood a board.
 - **Dry run** shows what the next fetch would do with every entry in the feed
   — post it, or why not — without posting or recording anything. Use it after
   changing the patterns. **Fetch now** makes the bot fetch within a minute.
@@ -908,19 +909,20 @@ Do not copy it anywhere else — not into a ticket, not into a chat. It is a new
 category of personal data this instance holds, so it belongs in your privacy
 policy; see [Policy Pages](#policy-pages).
 
-**The reset token is in the URL, so it is written to your logs.** Both the
-nginx access log and the application log record the request path, which means
-a live recovery link sits in plaintext in two places for as long as you keep
-those logs. This is inherent to a link anyone can click, and three things
-bound it: the link expires in 24 hours, it works exactly once, and redeeming
-it tells the member (`account_reset_used`) and writes to
-`/admin/moderation-log`. Issuing one also notifies the account immediately, so
-somebody who still has a session finds out while it is outstanding.
+**The reset token is in the URL, so its path is kept out of the logs.** The
+application logs no request line for `/account-reset/`, and the nginx role
+turns the access log off for the same path. The role is applied by
+`setup-server.yml`, not by a deploy: on a server set up before this, run it, or
+add the `location /account-reset/` block to the site by hand. A proxy or CDN of your own in
+front of nginx still logs the path; exclude it there, and treat any such line
+as credential material.
 
-If your log retention is long or your logs are shipped somewhere else, treat
-`/account-reset/` lines as credential material: exclude them at the shipper,
-or shorten retention. Revoking an outstanding link from `/admin/users/:id`
-makes any copy worthless at once.
+Three more things bound a leaked link: it expires in 24 hours, it works
+exactly once, and redeeming it tells the member (`account_reset_used`) and
+writes to `/admin/moderation-log`. Issuing one also notifies the account
+immediately, so somebody who still has a session finds out while it is
+outstanding. Revoking an outstanding link from `/admin/users/:id` makes any
+copy worthless at once.
 
 ### TOTP Two-Factor Authentication
 

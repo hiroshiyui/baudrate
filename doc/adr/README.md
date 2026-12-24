@@ -109,10 +109,12 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0087](0087-the-feed-parser-nif-is-built-on-feed-rs.md) | The feed parser NIF is built on feed-rs | Accepted |
 | [0088](0088-a-domain-block-covers-its-subdomains.md) | A domain block covers its subdomains | Accepted |
 | [0089](0089-outbound-fetches-use-one-connection-per-request.md) | Outbound fetches use one connection per request, never a per-host pool | Accepted |
-| [0090](0090-sign-in-tokens-are-single-use.md) | Sign-in tokens are single-use | Accepted |
+| [0090](0090-sign-in-tokens-are-single-use.md) | Sign-in tokens are single-use | Accepted; amended by [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md) |
 | [0091](0091-guests-send-only-the-events-a-page-lists.md) | Guests send only the events a page lists | Accepted |
 | [0092](0092-libvips-loads-four-formats.md) | libvips loads four formats | Accepted |
 | [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) | A security key is a second factor on its own | Accepted |
+| [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md) | Sign-in tokens are bound to the credentials they were minted with | Accepted |
+| [0095](0095-an-article-already-here-is-not-linked-into-a-wider-board.md) | An article already here is not linked into a wider board | Accepted |
 
 ## Writing a new ADR
 
