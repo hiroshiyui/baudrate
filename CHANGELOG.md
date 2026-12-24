@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [2.6.0] — 2026-12-25
+
+The fixes of a project-wide security audit, and nobody moderates their own
+content any more. Deploy promptly. There is **one migration** (longer remote
+links fit). The deploy installs Erlang/OTP 29.2.1 and Rust 1.101.0 on the
+server from the tag's pins and rebuilds everything, so it takes longer. Anyone
+mid-sign-in during the deploy signs in again.
+
+Password-reset links also leave the nginx access log, but a deploy does not
+change nginx: run `ansible-playbook playbooks/setup-server.yml --tags nginx`,
+or add the `location /account-reset/` block by hand (`doc/sysop.md`).
+
+### Added
+
+- `ansible/playbooks/upgrade-toolchain.yml` installs the pinned Erlang/OTP,
+  Elixir and Rust beside the running site, reports what is installed, needed
+  and unused (`--check`), and removes unused versions when asked
+  (`-e toolchain_prune=yes`). `pin-toolchain.yml` changes the pins, with
+  upstream's checksums
+  ([ADR 0096](doc/adr/0096-the-server-runs-only-pinned-toolchains.md)).
+- The moderation log records invite codes generated or revoked by staff and
+  failed deliveries retried by hand.
+
+### Changed
+
+- **Moderators do not decide on their own content, or each other's.** A held
+  post by, or a report about, someone who moderates where the content appears is
+  seen, notified and decided by admins only. Check both queues as an admin:
+  nobody else empties these
+  ([ADR 0097](doc/adr/0097-nobody-moderates-their-own-content.md)).
+- A post that is already an article here cannot be forwarded into a board open
+  to more people than it already is
+  ([ADR 0095](doc/adr/0095-an-article-already-here-is-not-linked-into-a-wider-board.md)).
+- A feed bot posts at most the 50 newest entries per fetch.
+- Ansible reads the toolchain versions from `.tool-versions` and
+  `rust-toolchain.toml`, installs exact versions only, and checks asdf's
+  download. A deploy rebuilds when only Rust changed.
+- `mdex` 0.16.0, `hackney` 4.15.0 and their dependencies, and the locked crates
+  of the three NIFs.
+
+### Fixed
+
+- A remote post, account or feed entry with a link longer than 255 characters
+  could not be stored, and held up the sender's later activities.
+
+### Security
+
+- `plug` 1.21.0 fixes CVE-2026-155471. `ammonia` 4.2.7 fixes RUSTSEC-2026-0716
+  (a `javascript:` link on a MathML element passed the sanitizer; our
+  allow-lists never let that element through).
+- The names of boards a reader may not open, and posts in them, no longer show
+  through cross-posted articles, link previews, search by address, tag
+  suggestions, counts or a page left open after access was lost.
+- A sign-in or TOTP-reset step begun with an old password is refused once the
+  password or the TOTP enrolment has changed
+  ([ADR 0094](doc/adr/0094-sign-in-tokens-are-bound-to-the-credentials.md)).
+- A signed request addressed to another site is refused, signed reads refuse
+  blocked domains and suspended accounts, and re-fetching a known account's key
+  is rate limited per server.
+- A NUL character in a remote activity or a feed no longer stops that sender's
+  queue or the bot.
+- Password-reset paths are kept out of the application log, and the deploy no
+  longer passes secrets through Ansible task arguments.
+
 ## [2.5.3] — 2026-12-24
 
 A header fix. There are no migrations and no configuration changes.
