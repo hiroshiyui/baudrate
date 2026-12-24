@@ -5,7 +5,9 @@ defmodule BaudrateWeb.ModerationLive do
   Board moderators are ordinary members (role `user`), so this page lives
   outside `/admin` and shows only what they may act on: reports about articles
   in the boards they moderate and comments on those articles. Never reports
-  about accounts, direct messages or timeline items, and never another board's.
+  about accounts, direct messages or timeline items, never another board's, and
+  never about their own content or a fellow moderator's, which waits for an
+  admin (`Baudrate.Moderation.Recusal`).
 
   The scope is `Content.moderated_board_ids/1` (every board for staff, so an
   admin sees the same page as a lighter view of `/admin/moderation`). Every
@@ -18,6 +20,7 @@ defmodule BaudrateWeb.ModerationLive do
   use BaudrateWeb, :live_view
 
   alias Baudrate.{Content, Moderation}
+  alias Baudrate.Moderation.Recusal
   alias Baudrate.Notification.Hooks
   alias BaudrateWeb.RateLimits
 
@@ -218,7 +221,8 @@ defmodule BaudrateWeb.ModerationLive do
     with {:ok, report_id} <- parse_id(id),
          report <- Moderation.get_report(report_id),
          true <- report != nil,
-         true <- Moderation.report_in_boards?(report, socket.assigns.board_ids) do
+         true <- Moderation.report_in_boards?(report, socket.assigns.board_ids),
+         true <- Recusal.may_decide?(report, socket.assigns.current_user) do
       fun.(report)
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Report not found."))}
@@ -252,7 +256,8 @@ defmodule BaudrateWeb.ModerationLive do
       Moderation.paginate_reports(
         status: socket.assigns.status_filter,
         page: socket.assigns.page,
-        boards: socket.assigns.board_ids
+        boards: socket.assigns.board_ids,
+        viewer: socket.assigns.current_user
       )
 
     assign(socket,

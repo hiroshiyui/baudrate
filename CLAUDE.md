@@ -218,6 +218,9 @@ that kind goes in it.
   `submit_comment/2`, never `create_*` (`submit_path_test.exs`). Filters are word,
   substring or domain, never regex, applied at create, edit and every inbound route;
   DMs are never screened (ADR 0065/0066).
+- Held posts by, and reports about, someone who moderates where the content appears are
+  for admins only: queue, count, notice and decision ask `Moderation.Recusal` (ADR 0097,
+  `recusal_test.exs`).
 - Cross-posted articles need rights on every board; never remove an article from its
   last board unless that board federates (`may_leave_board?/2`). Moving needs both
   boards (ADR 0075).

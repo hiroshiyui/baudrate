@@ -45,7 +45,7 @@ defmodule Baudrate.Notification.Hooks do
   import Ecto.Query, only: [from: 2]
 
   alias Baudrate.Content.{Article, BoardArticle, BoardModerator, Comment}
-  alias Baudrate.Moderation.Report
+  alias Baudrate.Moderation.{Recusal, Report}
 
   @doc """
   Notifies the article author of a reply, the parent comment author of a
@@ -426,14 +426,17 @@ defmodule Baudrate.Notification.Hooks do
   end
 
   @doc """
-  Notifies all admin users when a new moderation report is created.
+  Notifies those who can act on a new report: staff and the board moderators of
+  its boards, or admins only when it is about someone who moderates there
+  (`Baudrate.Moderation.Recusal`).
   """
   def notify_report_created(report_id) do
     report = Repo.get(Report, report_id)
 
-    (Setup.staff_user_ids() ++ board_moderator_ids(report))
-    |> Enum.uniq()
-    |> Enum.each(fn user_id ->
+    recipients = Enum.uniq(Setup.staff_user_ids() ++ board_moderator_ids(report))
+    recipients = if report, do: Recusal.reviewers(report, recipients), else: recipients
+
+    Enum.each(recipients, fn user_id ->
       Notification.create_notification(%{
         type: "moderation_report",
         user_id: user_id,
@@ -490,13 +493,15 @@ defmodule Baudrate.Notification.Hooks do
   @doc """
   Tells the people who can review a held post that it is waiting (ADR 0065):
   admins, global moderators, and the board moderators who moderate every
-  board it would appear in. Always delivered, for `pending_registration`'s
+  board it would appear in; admins only when its author moderates there
+  (`Baudrate.Moderation.Recusal`). Always delivered, for `pending_registration`'s
   reason: a queue nobody is told about is a queue nobody empties.
   """
   @spec notify_post_held(Baudrate.Moderation.HeldPost.t()) :: :ok
   def notify_post_held(%Baudrate.Moderation.HeldPost{} = held) do
     (Setup.staff_user_ids() ++ Baudrate.Moderation.HeldPosts.board_reviewer_ids(held))
     |> Enum.uniq()
+    |> then(&Recusal.reviewers(held, &1))
     |> Enum.reject(&(&1 == held.user_id))
     |> Enum.each(fn user_id ->
       Notification.create_notification(%{

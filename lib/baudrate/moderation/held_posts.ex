@@ -45,7 +45,10 @@ defmodule Baudrate.Moderation.HeldPosts do
 
   ## Who reviews what
 
-  Admins and global moderators review everything. A board moderator reviews
+  Admins review everything, and global moderators everything but a post by
+  someone who moderates where it would appear, themselves included: that one
+  waits for an admin (`Baudrate.Moderation.Recusal`). A board moderator, with
+  the same exception, reviews
   an article only when they moderate **every** board it names, and a comment
   only when they moderate every board its article is in — the rule for
   deleting a cross-posted article (P1-D5), because approving one publishes it
@@ -67,7 +70,7 @@ defmodule Baudrate.Moderation.HeldPosts do
   alias Baudrate.Content
   alias Baudrate.Content.{Article, BoardArticle, BoardModerator}
   alias Baudrate.Moderation
-  alias Baudrate.Moderation.HeldPost
+  alias Baudrate.Moderation.{HeldPost, Recusal}
   alias Baudrate.Notification.Hooks
   alias Baudrate.Repo
   alias Baudrate.Setup
@@ -274,7 +277,7 @@ defmodule Baudrate.Moderation.HeldPosts do
     page = max(Keyword.get(opts, :page, 1), 1)
 
     query =
-      from(h in HeldPost, where: h.status == ^status)
+      from(h in HeldPost, as: :item, where: h.status == ^status)
       |> scope(reviewer)
 
     total = Repo.aggregate(query, :count, :id)
@@ -300,7 +303,7 @@ defmodule Baudrate.Moderation.HeldPosts do
   @doc "How many submissions are waiting for `reviewer`."
   @spec count_pending(map()) :: non_neg_integer()
   def count_pending(reviewer) do
-    from(h in HeldPost, where: h.status == "pending")
+    from(h in HeldPost, as: :item, where: h.status == "pending")
     |> scope(reviewer)
     |> Repo.aggregate(:count, :id)
   end
@@ -311,7 +314,7 @@ defmodule Baudrate.Moderation.HeldPosts do
   """
   @spec get_pending_for_reviewer(integer(), map()) :: HeldPost.t() | nil
   def get_pending_for_reviewer(id, reviewer) when is_integer(id) do
-    from(h in HeldPost, where: h.id == ^id and h.status == "pending")
+    from(h in HeldPost, as: :item, where: h.id == ^id and h.status == "pending")
     |> scope(reviewer)
     |> Repo.one()
   end
@@ -324,9 +327,14 @@ defmodule Baudrate.Moderation.HeldPosts do
   def reviewer?(%{} = user), do: Content.moderated_board_ids(user) != []
   def reviewer?(_), do: false
 
-  defp scope(query, %{role: %{name: name}}) when name in @staff_roles, do: query
+  defp scope(query, %{id: id} = reviewer) when is_integer(id),
+    do: query |> scope_to_boards(reviewer) |> Recusal.scope(HeldPost, reviewer)
 
-  defp scope(query, %{id: user_id}) when is_integer(user_id) do
+  defp scope(query, _), do: from(h in query, where: false)
+
+  defp scope_to_boards(query, %{role: %{name: name}}) when name in @staff_roles, do: query
+
+  defp scope_to_boards(query, %{id: user_id}) do
     # Articles: every board named is one this member moderates, and there is
     # at least one. Comments: the same, for the boards the article is in.
     from(h in query,
@@ -349,8 +357,6 @@ defmodule Baudrate.Moderation.HeldPosts do
              ))
     )
   end
-
-  defp scope(query, _), do: from(h in query, where: false)
 
   @doc """
   Approves a held submission as `reviewer`: publishes it as its author and

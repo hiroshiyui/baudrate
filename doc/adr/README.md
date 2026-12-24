@@ -84,7 +84,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0062](0062-a-draft-is-kept-in-two-places-on-purpose.md) | A draft is kept in two places, on purpose | Accepted |
 | [0063](0063-the-door-is-defended-by-work-not-by-a-third-party.md) | The door is defended by work, not by a third party | Accepted |
 | [0064](0064-a-new-account-is-slowed-down-not-shut-out.md) | A new account is slowed down, not shut out | Accepted |
-| [0065](0065-what-waits-for-review-is-not-content-yet.md) | What waits for review is not content yet | Accepted, except decisions 8 and 13, amended by [0066](0066-a-filter-reads-what-is-stored-not-what-the-object-claims.md) |
+| [0065](0065-what-waits-for-review-is-not-content-yet.md) | What waits for review is not content yet | Accepted, except decisions 8 and 13, amended by [0066](0066-a-filter-reads-what-is-stored-not-what-the-object-claims.md); who reviews what amended by [0097](0097-nobody-moderates-their-own-content.md) |
 | [0066](0066-a-filter-reads-what-is-stored-not-what-the-object-claims.md) | A filter reads what is stored, not what the object claims | Accepted |
 | [0067](0067-the-instance-issues-the-challenge-the-admin-still-verifies-it.md) | The instance issues the challenge; the admin still verifies it | Accepted |
 | [0068](0068-a-profile-says-what-was-checked-not-that-someone-is-verified.md) | A profile says what was checked, not that someone is verified | Accepted |
@@ -116,6 +116,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md) | Sign-in tokens are bound to the credentials they were minted with | Accepted |
 | [0095](0095-an-article-already-here-is-not-linked-into-a-wider-board.md) | An article already here is not linked into a wider board | Accepted |
 | [0096](0096-the-server-runs-only-pinned-toolchains.md) | The server runs only pinned toolchains | Accepted |
+| [0097](0097-nobody-moderates-their-own-content.md) | Nobody moderates their own content | Accepted |
 
 ## Writing a new ADR
 

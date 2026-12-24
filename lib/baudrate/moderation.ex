@@ -27,7 +27,7 @@ defmodule Baudrate.Moderation do
   alias Baudrate.Content.{BoardArticle, Comment}
   alias Baudrate.Federation.{TimelineItem, RemoteActor}
   alias Baudrate.Messaging.DirectMessage
-  alias Baudrate.Moderation.{Log, Report}
+  alias Baudrate.Moderation.{Log, Recusal, Report}
   alias Baudrate.Setup.User
 
   @log_per_page 25
@@ -276,15 +276,20 @@ defmodule Baudrate.Moderation do
 
   Part of the record a moderator needs before deciding on a person rather
   than a post (ADR 0029): three removals in a week look different from one.
+
+  A report reserved for admins is left out for any other `viewer`, here and in
+  `list_reports_by_user/3`.
   """
-  @spec list_reports_about_user(integer(), pos_integer()) :: [Report.t()]
-  def list_reports_about_user(user_id, limit \\ 10) when is_integer(user_id) do
+  @spec list_reports_about_user(integer(), User.t() | nil, pos_integer()) :: [Report.t()]
+  def list_reports_about_user(user_id, viewer \\ nil, limit \\ 10) when is_integer(user_id) do
     from(r in Report,
+      as: :item,
       where: r.reported_user_id == ^user_id,
       order_by: [desc: r.inserted_at, desc: r.id],
       limit: ^limit,
       preload: ^@report_preloads
     )
+    |> scope_to_viewer(viewer)
     |> Repo.all()
   end
 
@@ -294,14 +299,16 @@ defmodule Baudrate.Moderation do
   Shown next to the reports against it: someone who reports constantly and
   someone who is reported constantly are different problems.
   """
-  @spec list_reports_by_user(integer(), pos_integer()) :: [Report.t()]
-  def list_reports_by_user(user_id, limit \\ 10) when is_integer(user_id) do
+  @spec list_reports_by_user(integer(), User.t() | nil, pos_integer()) :: [Report.t()]
+  def list_reports_by_user(user_id, viewer \\ nil, limit \\ 10) when is_integer(user_id) do
     from(r in Report,
+      as: :item,
       where: r.reporter_id == ^user_id,
       order_by: [desc: r.inserted_at, desc: r.id],
       limit: ^limit,
       preload: ^@report_preloads
     )
+    |> scope_to_viewer(viewer)
     |> Repo.all()
   end
 
@@ -314,20 +321,28 @@ defmodule Baudrate.Moderation do
   moderator sees nothing else: no reports about accounts, direct messages or
   timeline items, and none about other boards (`Content.moderated_board_ids/1`).
 
+  `:viewer` is whose queue this is; a report reserved for admins is left out of
+  anyone else's (`Baudrate.Moderation.Recusal`). Every page passes it; without
+  it every report is returned.
+
   Returns `%{reports: […], page:, per_page:, total:, total_pages:}`.
   """
   @spec paginate_reports(keyword()) :: map()
   def paginate_reports(opts \\ []) do
     status = Keyword.get(opts, :status, "open")
 
-    from(r in Report, where: r.status == ^status)
+    from(r in Report, as: :item, where: r.status == ^status)
     |> scope_to_boards(Keyword.get(opts, :boards))
+    |> scope_to_viewer(Keyword.get(opts, :viewer))
     |> Pagination.paginate_query(Pagination.paginate_opts(opts, 20, max_per_page: 100),
       result_key: :reports,
       order_by: [desc: :inserted_at, desc: :id],
       preloads: @report_preloads
     )
   end
+
+  defp scope_to_viewer(query, nil), do: query
+  defp scope_to_viewer(query, viewer), do: Recusal.scope(query, Report, viewer)
 
   # Reports about content in these boards: the article itself, or a comment on
   # an article in one of them.
@@ -506,10 +521,11 @@ defmodule Baudrate.Moderation do
 
   Returns `{:error, :not_open}` for a report already resolved or dismissed:
   closing it again would overwrite who decided and when, restart the 90-day
-  evidence purge, and tell the reporter a second time.
+  evidence purge, and tell the reporter a second time. `{:error, :reserved}`
+  when only an admin may decide on it (`Baudrate.Moderation.Recusal`).
   """
   @spec resolve_report(Report.t(), integer(), String.t() | nil) ::
-          {:ok, Report.t()} | {:error, Ecto.Changeset.t() | :not_open}
+          {:ok, Report.t()} | {:error, Ecto.Changeset.t() | :not_open | :reserved}
   def resolve_report(%Report{} = report, resolver_id, note \\ nil) do
     close_report(report, %{
       status: "resolved",
@@ -520,11 +536,11 @@ defmodule Baudrate.Moderation do
   end
 
   @doc """
-  Dismisses an **open** report (no action taken). `{:error, :not_open}` for
-  one already closed, as `resolve_report/3`.
+  Dismisses an **open** report (no action taken). `{:error, :not_open}` and
+  `{:error, :reserved}` as `resolve_report/3`.
   """
   @spec dismiss_report(Report.t(), integer()) ::
-          {:ok, Report.t()} | {:error, Ecto.Changeset.t() | :not_open}
+          {:ok, Report.t()} | {:error, Ecto.Changeset.t() | :not_open | :reserved}
   def dismiss_report(%Report{} = report, resolver_id) do
     close_report(report, %{
       status: "dismissed",
@@ -539,6 +555,12 @@ defmodule Baudrate.Moderation do
   defp close_report(report, attrs) do
     changeset = Report.changeset(report, attrs)
 
+    if Recusal.may_decide?(report, attrs.resolved_by_id),
+      do: write_closed(report, changeset),
+      else: {:error, :reserved}
+  end
+
+  defp write_closed(report, changeset) do
     if changeset.valid? do
       set =
         changeset.changes
@@ -557,11 +579,14 @@ defmodule Baudrate.Moderation do
   end
 
   @doc """
-  Returns the count of open reports.
+  Returns the count of open reports; given a `viewer`, of those in their queue
+  (`Baudrate.Moderation.Recusal`).
   """
-  @spec open_report_count() :: non_neg_integer()
-  def open_report_count do
-    Repo.one(from(r in Report, where: r.status == "open", select: count(r.id))) || 0
+  @spec open_report_count(User.t() | nil) :: non_neg_integer()
+  def open_report_count(viewer \\ nil) do
+    from(r in Report, as: :item, where: r.status == "open")
+    |> scope_to_viewer(viewer)
+    |> Repo.aggregate(:count, :id)
   end
 
   # --- Moderation Log ---

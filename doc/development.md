@@ -1669,6 +1669,12 @@ A new report notifies every admin and global moderator, plus the board
 moderators of the board the reported article or comment is in
 (`Notification.Hooks.notify_report_created/1`).
 
+**Recusal (ADR 0097).** A report about, or a held post by, someone who moderates
+where the content appears is for admins only. `Baudrate.Moderation.Recusal`
+narrows both queues, the counts, the account page and the notices, and
+`resolve_report/3`, `dismiss_report/2` (`{:error, :reserved}`) and `HeldPosts`
+refuse the decision. Admins are exempt.
+
 **Outcomes (P1-D4).** Resolving a report tells its reporter that it was
 reviewed, with no detail about the decision; dismissing tells nobody.
 Removing content tells its author (`notify_content_removed/3`), with the
@@ -1777,7 +1783,8 @@ open (`:article_gone`, `:cannot_comment`), and blocks. It takes no place in
 the author's bucket.
 
 Reviewing happens at **`/moderation/held`** (`HeldPostsLive`), one page for
-everyone: staff see every held post, a board moderator sees an article only
+everyone: staff see every held post (moderators except those reserved for
+admins, ADR 0097), a board moderator sees an article only
 when they moderate every board it names and a comment only when they moderate
 every board its article is in — approving publishes into all of them (P1-D5).
 The scope is part of the query (`HeldPosts.get_pending_for_reviewer/2`); the

@@ -2,7 +2,9 @@
 
 - **Status:** Accepted, except decisions 8 (what a filter reads) and 13 (the
   routes remote content is screened on), amended by
-  [0066](0066-a-filter-reads-what-is-stored-not-what-the-object-claims.md)
+  [0066](0066-a-filter-reads-what-is-stored-not-what-the-object-claims.md); who
+  reviews a moderator's own post is amended by
+  [0097](0097-nobody-moderates-their-own-content.md)
 - **Date:** 2026-09-22
 - **Deciders:** Baudrate maintainers
 - **Related:** a held post passes every gate a published one must — the

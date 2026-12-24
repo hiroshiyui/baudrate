@@ -47,8 +47,8 @@ defmodule Baudrate.Dashboard do
   end
 
   @doc """
-  What is waiting for `reviewer`: open reports, posts held for review (only
-  those `reviewer` could approve, like `/moderation/held`), and registrations
+  What is waiting for `reviewer`: open reports and posts held for review (only
+  those `reviewer` could decide on, like the queues), and registrations
   waiting to be let in.
   """
   @spec moderation(map()) :: %{
@@ -58,7 +58,7 @@ defmodule Baudrate.Dashboard do
         }
   def moderation(reviewer) do
     %{
-      open_reports: Moderation.open_report_count(),
+      open_reports: Moderation.open_report_count(reviewer),
       held_posts: HeldPosts.count_pending(reviewer),
       pending_registrations: count(from(u in User, where: u.status == "pending" and not u.is_bot))
     }

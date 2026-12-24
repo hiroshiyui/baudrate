@@ -439,8 +439,9 @@ are notified when it is approved (it is then published as if it had never
 waited) or declined (with the note, if the moderator wrote one).
 
 Reviewing is at **`/moderation/held`** (linked from the admin menu as *Held
-Posts* and from both report queues with the count). Admins and moderators see
-everything. A board moderator sees only what they could approve: an article
+Posts* and from both report queues with the count). Admins see everything, and
+moderators everything but [their own and each other's](#board-moderators). A
+board moderator sees only what they could approve: an article
 whose boards they all moderate, or a comment on an article in only boards they
 moderate — approving publishes into every board, so it needs rights on all of
 them. Everyone who can review a post is notified when it arrives.
@@ -1064,6 +1065,13 @@ Assign per-board moderators at `/admin/boards` -> "Moderators" button:
 
 Users with admin or moderator role are automatically treated as moderators of
 all boards. All moderator actions are logged in the moderation log.
+
+**Nobody moderates their own content.** A held post by someone who moderates one
+of its boards, and a report about their articles or comments there, goes to
+**admins only**: other moderators do not see it and are not notified. The same
+holds for a global moderator's posts anywhere and for reports about a staff
+account. Check the queues as an admin: nobody else will empty these. An admin's
+own content is decided by any admin, themselves included.
 
 ### SysOp Board
 

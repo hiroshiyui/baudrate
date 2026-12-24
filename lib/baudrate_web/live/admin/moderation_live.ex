@@ -3,7 +3,9 @@ defmodule BaudrateWeb.Admin.ModerationLive do
   LiveView for the moderation queue.
 
   Accessible to both admin and moderator roles. Displays content
-  reports with filtering, resolution, and dismissal actions.
+  reports with filtering, resolution, and dismissal actions. A moderator does
+  not see reports about someone who moderates where the content is, themselves
+  included; those wait for an admin (`Baudrate.Moderation.Recusal`).
   """
 
   use BaudrateWeb, :live_view
@@ -464,7 +466,11 @@ defmodule BaudrateWeb.Admin.ModerationLive do
 
   defp load_reports(socket) do
     %{reports: reports, page: page, total_pages: total_pages} =
-      Moderation.paginate_reports(status: socket.assigns.status_filter, page: socket.assigns.page)
+      Moderation.paginate_reports(
+        status: socket.assigns.status_filter,
+        page: socket.assigns.page,
+        viewer: socket.assigns.current_user
+      )
 
     assign(socket,
       reports: reports,

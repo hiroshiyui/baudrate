@@ -88,8 +88,11 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
     |> assign(:max_expiry, Auth.max_sanction_expiry(actor))
     |> assign(:sanctions, Auth.list_sanctions(user))
     |> assign(:active_sanctions, Auth.active_sanctions(user))
-    |> assign(:reports_about, Moderation.list_reports_about_user(user.id))
-    |> assign(:reports_by, Moderation.list_reports_by_user(user.id))
+    |> assign(
+      :reports_about,
+      Moderation.list_reports_about_user(user.id, socket.assigns.current_user)
+    )
+    |> assign(:reports_by, Moderation.list_reports_by_user(user.id, socket.assigns.current_user))
     |> assign(:articles, Content.list_recent_articles_by_user(user.id, 10, viewer: actor))
     |> assign(:comments, Content.list_recent_comments_by_user(user.id, 10, viewer: actor))
     |> assign(:invitees, Auth.list_invitees(user.id))
