@@ -104,7 +104,8 @@ defmodule BaudrateWeb.Endpoint do
     pass: ["*/*"],
     body_reader: {BaudrateWeb.Plugs.CacheBodyReader, :read_body, []},
     json_decoder: Phoenix.json_library(),
-    length: 1_000_000
+    length: 1_000_000,
+    file_length: 1_000_000
 
   plug Plug.MethodOverride
   plug Plug.Head
