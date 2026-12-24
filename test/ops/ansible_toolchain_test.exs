@@ -80,6 +80,20 @@ defmodule Ops.AnsibleToolchainTest do
     end
   end
 
+  # The v2.6.0 deploy failed on this: an older Erlang's `erlc` shim was on the
+  # build's PATH and asked asdf for the version still being compiled.
+  test "Erlang is compiled without asdf's shims or a selected version" do
+    beam = read("roles/toolchain/tasks/beam.yml")
+    assert [task] = Regex.run(~r/- name: Install Erlang .+?(?=\n- name:)/s, beam)
+    assert task =~ ~s(environment: "{{ toolchain_erlang_build_env }}")
+
+    defaults = read("roles/toolchain/defaults/main.yml")
+    assert [env] = Regex.run(~r/^toolchain_erlang_build_env:\n(?:  .+\n)+/m, defaults)
+    refute env =~ "shims"
+    refute env =~ ~r/ASDF_\w+_VERSION/
+    refute env =~ "ansible_facts"
+  end
+
   test "a deploy with another Erlang, Elixir or Rust rebuilds everything" do
     deploy = read("roles/deploy/tasks/main.yml")
     assert [stamp] = Regex.run(~r/build_stamp: \|\n(?: {6}.+\n)+/, deploy)

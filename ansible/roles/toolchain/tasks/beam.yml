@@ -51,7 +51,7 @@
     cmd: "nice -n 19 {{ baudrate_home }}/.asdf/bin/asdf install erlang {{ toolchain_erlang }}"
     chdir: "{{ baudrate_home }}"
     creates: "{{ baudrate_home }}/.asdf/installs/erlang/{{ toolchain_erlang }}/bin/erl"
-  environment: "{{ toolchain_beam_env }}"
+  environment: "{{ toolchain_erlang_build_env }}"
   async: "{{ ansible_check_mode | ternary(0, 5400) }}"
   poll: 15
 

@@ -22,6 +22,12 @@ toolchain_beam_env:
   ASDF_ERLANG_VERSION: "{{ toolchain_erlang }}"
   ASDF_ELIXIR_VERSION: "{{ toolchain_elixir }}"
   PATH: "{{ baudrate_home }}/.asdf/bin:{{ baudrate_home }}/.asdf/shims:{{ ansible_facts.env.PATH }}"
+# For compiling Erlang: no shims and no version. The build calls `erlc` when it
+# finds one, and the shim an older Erlang left would look for the version still
+# being compiled and fail. Without it, Erlang bootstraps itself.
+toolchain_erlang_build_env:
+  ASDF_DATA_DIR: "{{ baudrate_home }}/.asdf"
+  PATH: "{{ baudrate_home }}/.asdf/bin:/usr/local/bin:/usr/bin:/bin"
 toolchain_rust_env:
   CARGO_HOME: "{{ baudrate_home }}/.cargo"
   RUSTUP_HOME: "{{ baudrate_home }}/.rustup"
