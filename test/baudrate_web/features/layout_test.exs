@@ -57,6 +57,25 @@ defmodule BaudrateWeb.Features.LayoutTest do
     innermost.slice(0, 4).map(describe).join(", ")];
   """
 
+  # Each visible header control must lie inside the window, on one row.
+  @header_problems """
+  const vw = document.documentElement.clientWidth;
+  const header = document.getElementById("header-controls").closest("header");
+  const problems = [];
+  if (document.documentElement.scrollWidth > vw + 1)
+    problems.push("page is " + document.documentElement.scrollWidth + "px wide in " + vw + "px");
+  for (const el of header.querySelectorAll("#nav-logo, .nav-link, #header-controls button")) {
+    if (el.getClientRects().length === 0 || el.closest(".dropdown-content")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.left < -1 || r.right > vw + 1)
+      problems.push((el.id || el.className) + " spans " + Math.round(r.left) + " to " + Math.round(r.right));
+  }
+  const nav = document.getElementById("desktop-nav").getBoundingClientRect();
+  const logo = document.getElementById("nav-logo").getBoundingClientRect();
+  if (logo.right > nav.left + 1) problems.push("the site name runs under the menu");
+  return problems;
+  """
+
   # Opens every visible dropdown in turn and records menus that stick out of
   # the viewport or have items another element covers or clips. Results land
   # in window.__menuProblems.
@@ -224,6 +243,33 @@ defmodule BaudrateWeb.Features.LayoutTest do
   } do
     session = log_in_via_browser(session, user)
     assert check_layout(session, paths) == []
+  end
+
+  # The desktop menu starts at 1024 px, where a member's name used to push the
+  # user menu past the right edge. The crawl above skips that width.
+  feature "the header fits from the first desktop width, with a long name", %{
+    session: session,
+    user: user
+  } do
+    session = log_in_via_browser(session, user)
+
+    problems =
+      for locale <- ["en", "ja_JP"],
+          _ =
+            user
+            |> Repo.reload!()
+            |> Ecto.Changeset.change(
+              display_name: "A Rather Long Display Name",
+              preferred_locales: [locale]
+            )
+            |> Repo.update!(),
+          width <- [1024, 1280],
+          session = resize_window(session, width, 900),
+          problem <- session |> visit("/") |> js_value(@header_problems) do
+        "#{locale} #{width}px — #{problem}"
+      end
+
+    assert problems == []
   end
 
   # A link whose first child is an icon must not ride a pixel higher than one

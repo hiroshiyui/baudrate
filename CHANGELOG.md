@@ -9,6 +9,12 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+### Fixed
+
+- In windows from 1024 to 1279 px wide, the member's name pushed the user menu
+  past the right edge of the header. The name now appears from 1280 px and is
+  the button's tooltip below that; a long site name is shortened.
+
 ## [2.5.2] — 2026-12-24
 
 Admin tables that fit the window. There are no migrations and no

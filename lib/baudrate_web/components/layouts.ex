@@ -195,9 +195,15 @@ defmodule BaudrateWeb.Layouts do
       their mobile nav is the bottom dock, which carries icons and no name — so
       for a guest it stays visible at every width, or the site never says what
       it is called on a phone. --%>
-      <div class={["flex-1", if(@current_user, do: "hidden lg:block", else: "block")]}>
-        <.link navigate="/" id="nav-logo" class="nav-logo btn btn-ghost text-xl site-name">
-          {Baudrate.Setup.get_setting("site_name") || "Baudrate"}
+      <div class={["flex-1 min-w-0", if(@current_user, do: "hidden lg:block", else: "block")]}>
+        <.link
+          navigate="/"
+          id="nav-logo"
+          class="nav-logo btn btn-ghost text-xl site-name max-w-full justify-start"
+        >
+          <span class="nav-logo-text truncate">
+            {Baudrate.Setup.get_setting("site_name") || "Baudrate"}
+          </span>
         </.link>
       </div>
 
@@ -209,7 +215,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/"
                 id="nav-home"
-                class="nav-link btn btn-ghost"
+                class="nav-link btn btn-ghost px-2 xl:px-4"
                 aria-current={if active_nav?(assigns[:current_path], "/"), do: "page"}
               >
                 {gettext("Home")}
@@ -219,7 +225,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/timeline"
                 id="nav-timeline"
-                class="nav-link btn btn-ghost"
+                class="nav-link btn btn-ghost px-2 xl:px-4"
                 aria-current={if active_nav?(assigns[:current_path], "/timeline"), do: "page"}
               >
                 {gettext("Timeline")}
@@ -229,7 +235,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/search"
                 id="nav-search"
-                class="nav-link btn btn-ghost"
+                class="nav-link btn btn-ghost px-2 xl:px-4"
                 aria-current={if active_nav?(assigns[:current_path], "/search"), do: "page"}
               >
                 {gettext("Search")}
@@ -239,7 +245,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/messages"
                 id="nav-messages"
-                class="nav-link btn btn-ghost"
+                class="nav-link btn btn-ghost px-2 xl:px-4"
                 aria-current={if active_nav?(assigns[:current_path], "/messages"), do: "page"}
               >
                 {gettext("Messages")}
@@ -267,7 +273,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/notifications"
                 id="nav-notifications"
-                class="nav-link btn btn-ghost"
+                class="nav-link btn btn-ghost px-2 xl:px-4"
                 aria-current={if active_nav?(assigns[:current_path], "/notifications"), do: "page"}
               >
                 {gettext("Notifications")}
@@ -298,7 +304,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate={author_path(@current_user)}
                 id="nav-me"
-                class="nav-link nav-me btn btn-ghost"
+                class="nav-link nav-me btn btn-ghost px-2 xl:px-4"
                 title={gettext("My public profile")}
                 aria-current={if assigns[:current_path] == author_path(@current_user), do: "page"}
               >
@@ -352,10 +358,16 @@ defmodule BaudrateWeb.Layouts do
             tabindex="0"
             aria-haspopup="true"
             aria-expanded="false"
-            class="nav-menu-button btn btn-ghost gap-2"
+            class="nav-menu-button btn btn-ghost gap-2 px-2 xl:px-4"
+            title={display_name(@current_user)}
           >
             <.avatar user={@current_user} size={36} decorative />
-            <span class="truncate max-w-[10rem]">{display_name(@current_user)}</span>
+            <%!-- The name has no room beside the menu until `xl`; it is still
+            the button's name for a screen reader. --%>
+            <span class="nav-user-name-hidden sr-only xl:hidden">{display_name(@current_user)}</span>
+            <span class="nav-user-name hidden xl:block truncate max-w-24 2xl:max-w-40">
+              {display_name(@current_user)}
+            </span>
             <.icon name="hero-chevron-down-micro" class="size-4" />
           </button>
           <nav id="nav-user-menu" class="nav-user-menu" aria-label={gettext("User menu")}>
