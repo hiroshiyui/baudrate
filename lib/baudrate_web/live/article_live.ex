@@ -70,6 +70,7 @@ defmodule BaudrateWeb.ArticleLive do
         |> assign(:move_targets, [])
         |> assign(:comment_roots, [])
         |> assign(:children_map, %{})
+        |> assign(:loaded, false)
         |> assign(:comment_page, 1)
         |> assign(:comment_total_pages, 1)
         |> assign(:comment_total, 0)
@@ -184,7 +185,10 @@ defmodule BaudrateWeb.ArticleLive do
   def handle_params(params, _uri, socket) do
     comment_page = parse_page(params["page"])
 
-    {:noreply, load_comments(socket, comment_page)}
+    # The first call follows `mount/3`, which has just checked.
+    if socket.assigns.loaded and not still_visible?(socket),
+      do: leave(socket),
+      else: {:noreply, socket |> assign(:loaded, true) |> load_comments(comment_page)}
   end
 
   @impl true
@@ -886,7 +890,8 @@ defmodule BaudrateWeb.ArticleLive do
   # boards, or every board for the author and staff — never the last one
   # unless it federates, because an article in no board is public.
   defp removable_board_ids(article, %{} = user) do
-    for board <- article.boards,
+    # Among the boards the member may see: the control names the board.
+    for board <- Content.visible_boards(article, user),
         Content.can_remove_from_board?(user, article, board),
         Content.may_leave_board?(article, board),
         do: board.id
@@ -969,8 +974,42 @@ defmodule BaudrateWeb.ArticleLive do
   defp with_remote_author(attrs, remote_actor_id),
     do: Map.put(attrs, :remote_actor_id, remote_actor_id)
 
+  # The page was allowed when it opened. Its article may since have moved to a
+  # board, or its reader to a role, that no longer allows it, so everything
+  # that arrives is checked again before more of the thread is sent.
   @impl true
-  def handle_info({:comment_created, payload}, socket) do
+  def handle_info({event, _payload} = message, socket)
+      when event in [:comment_created, :comment_deleted, :link_preview_fetched, :article_updated] do
+    if still_visible?(socket), do: handle_change(message, socket), else: leave(socket)
+  end
+
+  @impl true
+  def handle_info({:article_deleted, _payload}, socket) do
+    board =
+      socket.assigns.article
+      |> Content.visible_boards(socket.assigns.current_user)
+      |> List.first()
+
+    redirect_path = if board, do: ~p"/boards/#{board.slug}", else: ~p"/"
+
+    {:noreply,
+     socket
+     |> put_flash(:info, gettext("This article has been deleted."))
+     |> redirect(to: redirect_path)}
+  end
+
+  # Ignore PubSub messages forwarded by the unread DM / notification count
+  # hooks (e.g. :dm_received, :notification_created) for logged-in viewers.
+  def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp still_visible?(%{assigns: %{article: article, current_user: user}}),
+    do: Content.article_visible_to_user?(article.id, user && user.id)
+
+  defp leave(socket) do
+    {:noreply, socket |> put_flash(:error, gettext("Article not found.")) |> redirect(to: ~p"/")}
+  end
+
+  defp handle_change({:comment_created, payload}, socket) do
     # Seen live, so it is not new again on the next visit. It is still
     # marked new on this one: `unread_since` is fixed at mount.
     if user = socket.assigns.current_user do
@@ -981,35 +1020,20 @@ defmodule BaudrateWeb.ArticleLive do
     {:noreply, announce_new_comment(socket, payload)}
   end
 
-  @impl true
-  def handle_info({:comment_deleted, _payload}, socket) do
+  defp handle_change({:comment_deleted, _payload}, socket) do
     {:noreply, load_comments(socket, socket.assigns.comment_page)}
   end
 
-  @impl true
-  def handle_info({:link_preview_fetched, %{article_id: _}}, socket) do
+  defp handle_change({:link_preview_fetched, %{article_id: _}}, socket) do
     article = Content.get_article_by_slug!(socket.assigns.article.slug)
     {:noreply, assign(socket, :article, article)}
   end
 
-  @impl true
-  def handle_info({:link_preview_fetched, %{comment_id: _}}, socket) do
+  defp handle_change({:link_preview_fetched, %{comment_id: _}}, socket) do
     {:noreply, load_comments(socket, socket.assigns.comment_page)}
   end
 
-  @impl true
-  def handle_info({:article_deleted, _payload}, socket) do
-    board = List.first(socket.assigns.article.boards)
-    redirect_path = if board, do: ~p"/boards/#{board.slug}", else: ~p"/"
-
-    {:noreply,
-     socket
-     |> put_flash(:info, gettext("This article has been deleted."))
-     |> redirect(to: redirect_path)}
-  end
-
-  @impl true
-  def handle_info({:article_updated, _payload}, socket) do
+  defp handle_change({:article_updated, _payload}, socket) do
     article = Content.get_article_by_slug!(socket.assigns.article.slug)
 
     {:noreply,
@@ -1018,10 +1042,6 @@ defmodule BaudrateWeb.ArticleLive do
      |> assign(:can_forward, Content.can_forward_article?(socket.assigns.current_user, article))
      |> assign_poll_data(article, socket.assigns.current_user)}
   end
-
-  # Ignore PubSub messages forwarded by the unread DM / notification count
-  # hooks (e.g. :dm_received, :notification_created) for logged-in viewers.
-  def handle_info(_msg, socket), do: {:noreply, socket}
 
   # Authors are held to the ordinary deletion limit; moderators removing other
   # people's content get their own, higher one (1B). Admins are unlimited, as
@@ -1047,7 +1067,7 @@ defmodule BaudrateWeb.ArticleLive do
           )
         end
 
-        board = List.first(article.boards)
+        board = article |> Content.visible_boards(user) |> List.first()
         redirect_path = if board, do: ~p"/boards/#{board.slug}", else: ~p"/"
 
         {:noreply,

@@ -8,6 +8,7 @@ defmodule Baudrate.Content.Filters do
 
   import Ecto.Query
   alias Baudrate.{Auth, Repo, Setup}
+  alias Baudrate.Content.{Board, BoardArticle}
   alias Baudrate.Federation.{DomainBlock, DomainBlockCache, RemoteActor}
 
   @doc """
@@ -234,6 +235,34 @@ defmodule Baudrate.Content.Filters do
 
   def allowed_view_roles(%{role: %{name: role_name}}) do
     Setup.roles_at_or_below(role_name)
+  end
+
+  @doc """
+  Restricts a query with an `:article` named binding to articles the viewer
+  may see: board-less articles are visible to everyone, otherwise at least one
+  of the article's boards must be at or below the viewer's role. Mirrors
+  `ArticleHelpers.user_can_view_article?/2`. Without it a listing discloses
+  titles, board names and text from boards the viewer cannot open.
+  """
+  def where_viewable(query, viewer) do
+    roles = allowed_view_roles(viewer)
+
+    from([article: a] in query,
+      where:
+        not exists(
+          from(ba in BoardArticle, where: ba.article_id == parent_as(:article).id, select: 1)
+        ) or
+          exists(
+            from(ba in BoardArticle,
+              join: b in Board,
+              on: b.id == ba.board_id,
+              where:
+                ba.article_id == parent_as(:article).id and
+                  b.min_role_to_view in ^roles,
+              select: 1
+            )
+          )
+    )
   end
 
   @doc """

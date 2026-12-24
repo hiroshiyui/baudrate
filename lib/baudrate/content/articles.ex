@@ -10,6 +10,7 @@ defmodule Baudrate.Content.Articles do
 
   import Ecto.Query
   alias Baudrate.Repo
+  alias Baudrate.Setup
 
   alias Baudrate.Content.{
     Article,
@@ -89,6 +90,7 @@ defmodule Baudrate.Content.Articles do
           group_by: c.article_id,
           select: {c.article_id, count(c.id)}
         )
+        |> Filters.exclude_unservable_remote()
         |> Repo.all()
         |> Map.new()
       else
@@ -498,7 +500,7 @@ defmodule Baudrate.Content.Articles do
   Publishes an `Update(Article)` activity to federation after success.
   """
   @spec update_article(%Article{}, map(), map() | nil) ::
-          {:ok, %Article{}} | {:error, Ecto.Changeset.t() | :account_moved}
+          {:ok, %Article{}} | {:error, Ecto.Changeset.t() | :account_moved | :not_found}
   def update_article(%Article{} = article, attrs) do
     update_article(article, attrs, nil)
   end
@@ -563,6 +565,7 @@ defmodule Baudrate.Content.Articles do
 
     result =
       Ecto.Multi.new()
+      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_article(article.id) end)
       |> maybe_snapshot_revision(article, editor)
       |> Ecto.Multi.update(:article, Article.update_changeset(article, attrs))
       |> Ecto.Multi.run(:federation, fn _repo, %{article: updated} ->
@@ -592,8 +595,26 @@ defmodule Baudrate.Content.Articles do
 
       {:ok, updated_article}
     else
+      {:error, :live, reason, _} -> {:error, reason}
       {:error, :article, changeset, _} -> {:error, changeset}
       other -> other
+    end
+  end
+
+  # The caller's struct may be as old as the page it was loaded for. Editing an
+  # article deleted since would send an `Update` after its `Delete` and give
+  # the withdrawn text back to every peer that honoured it. The row is locked
+  # so a deletion cannot land in between.
+  defp lock_live_article(id) do
+    from(a in Article,
+      where: a.id == ^id and is_nil(a.deleted_at),
+      select: a.id,
+      lock: "FOR UPDATE"
+    )
+    |> Repo.one()
+    |> case do
+      nil -> {:error, :not_found}
+      id -> {:ok, id}
     end
   end
 
@@ -627,8 +648,20 @@ defmodule Baudrate.Content.Articles do
   Links an existing article into `board_ids` and announces it in each board
   it was not already in (`announce_arrival/2`). The inbox's cross-post: the
   same remote article reaching another board that follows its author.
+
+  An article that is only in boards guests cannot read is left there: staff
+  took it to a private board to discuss, and linking it into a public one
+  would publish their whole thread. A deleted article is not linked either.
   """
   def cross_post_article(%Article{} = article, board_ids) when is_list(board_ids) do
+    boards = Permissions.ensure_boards_loaded(article).boards
+
+    if is_nil(article.deleted_at) and (boards == [] or Enum.any?(boards, &Board.public?/1)),
+      do: link_and_announce(article, board_ids),
+      else: :ok
+  end
+
+  defp link_and_announce(article, board_ids) do
     added =
       for board_id <- board_ids,
           {:ok, %BoardArticle{id: id}} <- [add_article_to_board(article, board_id)],
@@ -761,22 +794,7 @@ defmodule Baudrate.Content.Articles do
         existing = Repo.get_by(Article, ap_id: timeline_item.ap_id)
 
         if existing do
-          existing = Permissions.ensure_boards_loaded(existing)
-
-          if Enum.any?(existing.boards, &(&1.id == board.id)) do
-            {:ok, existing}
-          else
-            case add_article_to_board(existing, board.id) do
-              {:ok, _} ->
-                existing = Repo.preload(existing, :boards, force: true)
-                announce_arrival(existing, [board.id])
-
-                {:ok, existing}
-
-              {:error, _} = err ->
-                err
-            end
-          end
+          link_existing(existing, board, user)
         else
           title = TitleDeriver.derive_title_from_body(timeline_item.body)
           slug = Baudrate.Content.generate_slug(title)
@@ -857,30 +875,48 @@ defmodule Baudrate.Content.Articles do
           nil ->
             do_materialize_comment(comment, board)
 
-          # A deleted forward stays deleted: forwarding again must not
-          # resurrect it into another board.
-          %Article{deleted_at: %DateTime{}} ->
-            {:error, :not_found}
-
           existing ->
-            existing = Permissions.ensure_boards_loaded(existing)
-
-            if Enum.any?(existing.boards, &(&1.id == board.id)) do
-              {:ok, existing}
-            else
-              case add_article_to_board(existing, board.id) do
-                {:ok, _} ->
-                  existing = Repo.preload(existing, :boards, force: true)
-                  announce_arrival(existing, [board.id])
-
-                  {:ok, existing}
-
-                {:error, _} = err ->
-                  err
-              end
-            end
+            link_existing(existing, board, user)
         end
     end
+  end
+
+  # Links the article a timeline item or a comment already became into another
+  # board. The caller has checked the item, not this article, which carries its
+  # own thread and may live somewhere narrower: a post staff took to a private
+  # board to discuss would otherwise be published, comments and all, by the
+  # next member to forward the same post. So the member must be able to see the
+  # article, and `board` may not be open to more people than it already is.
+  # A deleted one stays deleted: forwarding again must not resurrect it.
+  defp link_existing(%Article{deleted_at: %DateTime{}}, _board, _user), do: {:error, :not_found}
+
+  defp link_existing(%Article{} = existing, %Board{} = board, user) do
+    existing = Permissions.ensure_boards_loaded(existing)
+
+    cond do
+      Enum.any?(existing.boards, &(&1.id == board.id)) ->
+        {:ok, existing}
+
+      widens_audience?(existing, board) or
+          not Interactions.article_visible_to_user?(existing.id, user.id) ->
+        {:error, :unauthorized}
+
+      true ->
+        with {:ok, _} <- add_article_to_board(existing, board.id) do
+          existing = Repo.preload(existing, :boards, force: true)
+          announce_arrival(existing, [board.id])
+
+          {:ok, existing}
+        end
+    end
+  end
+
+  # An article in no board is public already.
+  defp widens_audience?(%Article{boards: []}, _board), do: false
+
+  defp widens_audience?(%Article{boards: boards}, board) do
+    level = &Setup.role_level(&1.min_role_to_view)
+    level.(board) < boards |> Enum.map(level) |> Enum.min()
   end
 
   # The article a comment was already materialized as, if any. A remote
@@ -1098,6 +1134,8 @@ defmodule Baudrate.Content.Articles do
     |> case do
       {:ok, {_before, moved}} ->
         ContentPubSub.broadcast_to_board(from.id, :article_deleted, %{article_id: moved.id})
+        # Pages open on the article re-check whether their reader may stay.
+        ContentPubSub.broadcast_to_article(moved.id, :article_updated, %{article_id: moved.id})
         announce_arrival(moved, [to.id])
         {:ok, moved}
 

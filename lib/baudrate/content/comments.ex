@@ -381,6 +381,7 @@ defmodule Baudrate.Content.Comments do
 
     result =
       Ecto.Multi.new()
+      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_comment(comment.id) end)
       |> Ecto.Multi.insert(:revision, fn _changes ->
         CommentRevision.changeset(%CommentRevision{}, %{
           body: comment.body,
@@ -419,8 +420,27 @@ defmodule Baudrate.Content.Comments do
       {:error, :revision, changeset, _changes} ->
         {:error, changeset}
 
+      {:error, :live, reason, _changes} ->
+        {:error, reason}
+
       other ->
         other
+    end
+  end
+
+  # `ensure_editable/1` saw the caller's struct, which is as old as the page it
+  # was loaded for; this sees the row, and holds it so a deletion cannot land
+  # before the `Update` is queued.
+  defp lock_live_comment(id) do
+    from(c in Comment,
+      where: c.id == ^id and is_nil(c.deleted_at),
+      select: c.id,
+      lock: "FOR UPDATE"
+    )
+    |> Repo.one()
+    |> case do
+      nil -> {:error, :not_found}
+      id -> {:ok, id}
     end
   end
 

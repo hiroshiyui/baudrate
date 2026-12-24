@@ -58,7 +58,7 @@ defmodule BaudrateWeb.OpenGraph do
     base = base_url()
     url = base <> "/articles/#{article.slug}"
     description = LinkedData.excerpt(article.body)
-    board = List.first(article.boards || [])
+    board = article |> Baudrate.Content.visible_boards(nil) |> List.first()
 
     {image_url, card_type} = article_image(article, article_images, base)
 

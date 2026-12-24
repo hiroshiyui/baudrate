@@ -346,9 +346,9 @@
                     <time datetime={datetime_attr(article_datetime(article))}>
                       {format_datetime(article_datetime(article))}
                     </time>
-                    <span :if={article.boards != []}>
+                    <span :if={Content.visible_boards(article, @current_user) != []}>
                       &middot;
-                      <span :for={board <- article.boards}>
+                      <span :for={board <- Content.visible_boards(article, @current_user)}>
                         <.link navigate={~p"/boards/#{board.slug}"} class="link link-hover">
                           {board.name}
                         </.link>
@@ -395,9 +395,9 @@
                     <time datetime={datetime_attr(comment.inserted_at)}>
                       {format_datetime(comment.inserted_at)}
                     </time>
-                    <span :if={comment.article && comment.article.boards != []}>
+                    <span :if={Content.visible_boards(comment.article, @current_user) != []}>
                       &middot;
-                      <span :for={board <- comment.article.boards}>
+                      <span :for={board <- Content.visible_boards(comment.article, @current_user)}>
                         <.link navigate={~p"/boards/#{board.slug}"} class="link link-hover">
                           {board.name}
                         </.link>
@@ -482,9 +482,9 @@
                     <time datetime={datetime_attr(boosted_at)}>
                       {format_datetime(boosted_at)}
                     </time>
-                    <span :if={article.boards != []}>
+                    <span :if={Content.visible_boards(article, @current_user) != []}>
                       &middot;
-                      <span :for={board <- article.boards}>
+                      <span :for={board <- Content.visible_boards(article, @current_user)}>
                         <.link navigate={~p"/boards/#{board.slug}"} class="link link-hover">
                           {board.name}
                         </.link>
@@ -535,9 +535,9 @@
                     <time datetime={datetime_attr(boosted_at)}>
                       {format_datetime(boosted_at)}
                     </time>
-                    <span :if={comment.article && comment.article.boards != []}>
+                    <span :if={Content.visible_boards(comment.article, @current_user) != []}>
                       &middot;
-                      <span :for={board <- comment.article.boards}>
+                      <span :for={board <- Content.visible_boards(comment.article, @current_user)}>
                         <.link navigate={~p"/boards/#{board.slug}"} class="link link-hover">
                           {board.name}
                         </.link>

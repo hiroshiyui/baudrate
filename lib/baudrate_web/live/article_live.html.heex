@@ -1,7 +1,7 @@
 <div id="article-page" class="article-page mx-auto max-w-4xl">
   <div id="article-back-links" class="article-back-links mb-4 flex flex-wrap gap-2">
     <.link
-      :for={board <- @article.boards}
+      :for={board <- Content.visible_boards(@article, @current_user)}
       id={"article-back-link-#{board.slug}"}
       navigate={~p"/boards/#{board.slug}"}
       class="article-back-link text-sm text-base-content/70 hover:text-base-content"
@@ -84,10 +84,13 @@
       </time>
     </div>
 
-    <div :if={@article.boards != []} class="article-boards flex items-center gap-2 text-sm">
+    <div
+      :if={Content.visible_boards(@article, @current_user) != []}
+      class="article-boards flex items-center gap-2 text-sm"
+    >
       <span class="text-base-content/70">{gettext("Posted in")}</span>
       <.link
-        :for={board <- @article.boards}
+        :for={board <- Content.visible_boards(@article, @current_user)}
         id={"article-board-#{board.slug}"}
         navigate={~p"/boards/#{board.slug}"}
         class="article-board-link badge badge-outline"

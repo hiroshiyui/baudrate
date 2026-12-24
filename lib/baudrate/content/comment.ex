@@ -110,6 +110,7 @@ defmodule Baudrate.Content.Comment do
       :sensitive
     ])
     |> Baudrate.Content.ContentWarning.validate()
+    |> Baudrate.Content.SourceUrl.bound()
     |> validate_required([:body, :ap_id, :article_id, :remote_actor_id])
     |> validate_length(:body, max: @max_body_length)
     |> validate_inclusion(:visibility, ~w(public unlisted followers_only direct))

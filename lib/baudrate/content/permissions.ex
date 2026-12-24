@@ -31,6 +31,17 @@ defmodule Baudrate.Content.Permissions do
   end
 
   @doc """
+  The boards of `article` that `user` (`nil` for a guest) may be told about. A
+  cross-posted article is readable through any one of its boards; the names of
+  the others are not the reader's to see.
+  """
+  @spec visible_boards(map(), map() | nil) :: [%Board{}]
+  def visible_boards(%{boards: boards}, user) when is_list(boards),
+    do: Enum.filter(boards, &can_view_board?(&1, user))
+
+  def visible_boards(_article, _user), do: []
+
+  @doc """
   Returns true if the user can post in the given board.
   Requires active account, content creation permission, and sufficient role.
   """

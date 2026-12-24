@@ -27,7 +27,7 @@ defmodule BaudrateWeb.HomeLive do
 
     board_ids = Enum.map(boards, & &1.id)
     unread_board_ids = Content.unread_board_ids(current_user, board_ids)
-    last_activity = Content.last_activity_by_board(board_ids)
+    last_activity = Content.last_activity_by_board(board_ids, current_user)
 
     if connected?(socket) && current_user != nil do
       Enum.each(board_ids, &ContentPubSub.subscribe_board/1)
@@ -55,7 +55,7 @@ defmodule BaudrateWeb.HomeLive do
     {:noreply,
      assign(socket,
        unread_board_ids: Content.unread_board_ids(socket.assigns.current_user, board_ids),
-       last_activity: Content.last_activity_by_board(board_ids)
+       last_activity: Content.last_activity_by_board(board_ids, socket.assigns.current_user)
      )}
   end
 

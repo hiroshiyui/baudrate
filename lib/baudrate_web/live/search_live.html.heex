@@ -683,8 +683,11 @@
           <time datetime={datetime_attr(article_datetime(article))}>
             {format_datetime(article_datetime(article))}
           </time>
-          <span :if={article.boards != []}>&middot;</span>
-          <span :for={board <- article.boards} class="badge badge-outline badge-sm ml-1">
+          <span :if={Content.visible_boards(article, @current_user) != []}>&middot;</span>
+          <span
+            :for={board <- Content.visible_boards(article, @current_user)}
+            class="badge badge-outline badge-sm ml-1"
+          >
             {board.name}
           </span>
         </div>

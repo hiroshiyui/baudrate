@@ -365,7 +365,8 @@ defmodule BaudrateWeb.SearchLive do
         # Each import is an outbound fetch of an address the member chose, so
         # it is rate limited like the preview that precedes it.
         with :ok <- RateLimits.check_remote_import(user.id),
-             {:ok, article} <- Federation.lookup_remote_object(url) do
+             {:ok, article} <- Federation.lookup_remote_object(url),
+             true <- viewable?(article, user) || {:error, :not_viewable} do
           {:noreply, push_navigate(socket, to: ~p"/articles/#{article.slug}")}
         else
           {:error, :rate_limited} ->
@@ -418,10 +419,16 @@ defmodule BaudrateWeb.SearchLive do
   @impl true
   def handle_info({:lookup_remote_object, url}, socket) do
     case Federation.fetch_remote_object(url) do
+      # A post already stored here may be followers-only, deleted, or kept in a
+      # board this reader cannot open. Its page refuses them, so this card
+      # answers as if nothing was found.
       {:ok, :existing, article} ->
+        existing =
+          if viewable?(article, socket.assigns.current_user), do: {:existing, article}
+
         {:noreply,
          socket
-         |> assign(:remote_object, {:existing, article})
+         |> assign(:remote_object, existing)
          |> assign(:remote_object_loading, false)}
 
       {:ok, preview} ->
@@ -441,6 +448,9 @@ defmodule BaudrateWeb.SearchLive do
   # Ignore PubSub messages forwarded by the unread DM / notification count
   # hooks (e.g. :dm_received, :notification_created) for logged-in viewers.
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp viewable?(article, user),
+    do: Content.article_visible_to_user?(article.id, user && user.id)
 
   defp remote_actor_query?(query) do
     # Match @user@domain or user@domain (without /) or https:// actor URLs

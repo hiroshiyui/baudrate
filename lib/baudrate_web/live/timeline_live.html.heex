@@ -957,8 +957,14 @@
           </div>
 
           <div class="flex items-center gap-3 mt-2">
-            <div :if={item.article.boards != []} class="flex gap-1">
-              <span :for={board <- item.article.boards} class="badge badge-outline badge-sm">
+            <div
+              :if={Content.visible_boards(item.article, @current_user) != []}
+              class="flex gap-1"
+            >
+              <span
+                :for={board <- Content.visible_boards(item.article, @current_user)}
+                class="badge badge-outline badge-sm"
+              >
                 {board.name}
               </span>
             </div>

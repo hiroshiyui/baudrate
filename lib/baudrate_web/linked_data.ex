@@ -150,10 +150,14 @@ defmodule BaudrateWeb.LinkedData do
         data
       end
 
+    # As a guest sees it: these tags are read by crawlers and link previews.
+    # As a guest sees it: these tags are read by crawlers and link previews.
+    boards = Baudrate.Content.visible_boards(article, nil)
+
     data =
-      if article.boards && article.boards != [] do
+      if boards != [] do
         containers =
-          Enum.map(article.boards, fn board ->
+          Enum.map(boards, fn board ->
             %{"@id" => base <> "/boards/#{board.slug}"}
           end)
 

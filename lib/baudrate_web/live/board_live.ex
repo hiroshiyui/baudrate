@@ -75,7 +75,7 @@ defmodule BaudrateWeb.BoardLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, load_articles(socket, parse_page(params["page"]))}
+    with_access(socket, &load_articles(&1, parse_page(params["page"])))
   end
 
   @impl true
@@ -146,27 +146,8 @@ defmodule BaudrateWeb.BoardLive do
   # article under the reader (and under a screen reader's cursor) whenever
   # anybody posted. It counts only posts this viewer's listing would show.
   @impl true
-  def handle_info({:article_created, _payload}, socket) do
-    %{board: board, arrival_cursor: cursor, current_user: viewer} = socket.assigns
-    count = Content.count_new_articles_for_board(board, cursor, viewer)
-
-    socket =
-      if count > 0 and count != socket.assigns.new_article_count do
-        assign(socket,
-          new_article_count: count,
-          new_articles_status:
-            ngettext(
-              "%{count} new post in this board.",
-              "%{count} new posts in this board.",
-              count
-            )
-        )
-      else
-        socket
-      end
-
-    {:noreply, socket}
-  end
+  def handle_info({:article_created, _payload}, socket),
+    do: with_access(socket, &offer_new_articles/1)
 
   # These change rows the reader already has — and a moderator's removal
   # should leave the page at once — so they still reload in place.
@@ -180,12 +161,44 @@ defmodule BaudrateWeb.BoardLive do
              :article_locked,
              :article_unlocked
            ] do
-    {:noreply, load_articles(socket, socket.assigns.page)}
+    with_access(socket, &load_articles(&1, &1.assigns.page))
   end
 
   # Ignore PubSub messages forwarded by the unread DM / notification count
   # hooks (e.g. :dm_received, :notification_created) for logged-in viewers.
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # The board may have been closed to this reader, or their role lowered,
+  # since the page opened: nothing more is sent without asking again.
+  defp with_access(%{assigns: %{board: board, current_user: user}} = socket, fun) do
+    user = user && Baudrate.Auth.get_user(user.id)
+
+    with {:ok, board} <- Content.get_board(board.id),
+         true <- Content.can_view_board?(board, user) do
+      {:noreply, fun.(socket)}
+    else
+      _ -> {:noreply, redirect(socket, to: if(user, do: ~p"/", else: ~p"/login"))}
+    end
+  end
+
+  defp offer_new_articles(socket) do
+    %{board: board, arrival_cursor: cursor, current_user: viewer} = socket.assigns
+    count = Content.count_new_articles_for_board(board, cursor, viewer)
+
+    if count > 0 and count != socket.assigns.new_article_count do
+      assign(socket,
+        new_article_count: count,
+        new_articles_status:
+          ngettext(
+            "%{count} new post in this board.",
+            "%{count} new posts in this board.",
+            count
+          )
+      )
+    else
+      socket
+    end
+  end
 
   # Loads a page of the list. Anything already offered as new is on it now,
   # so the offer resets; the cursor is taken first, so a post arriving in

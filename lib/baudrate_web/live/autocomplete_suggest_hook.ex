@@ -50,7 +50,7 @@ defmodule BaudrateWeb.AutocompleteSuggestHook do
 
   def handle_event("hashtag_suggest", %{"prefix" => prefix}, socket) when is_binary(prefix) do
     if suggest_allowed?(socket, prefix) do
-      tags = Content.search_tags(prefix, limit: @limit)
+      tags = Content.search_tags(prefix, limit: @limit, viewer: socket.assigns.current_user)
       {:halt, push_event(socket, "hashtag_suggestions", %{tags: tags})}
     else
       {:halt, push_event(socket, "hashtag_suggestions", %{tags: []})}

@@ -107,6 +107,7 @@ defmodule Baudrate.Content.Article do
   defp base_changeset(article, attrs, fields) do
     article
     |> cast(attrs, fields)
+    |> Baudrate.Content.SourceUrl.bound()
     |> validate_required([:title, :body, :slug])
     |> validate_length(:title, max: @max_title_length)
     |> validate_length(:body, max: @max_body_length)
@@ -147,6 +148,7 @@ defmodule Baudrate.Content.Article do
       :summary,
       :sensitive
     ])
+    |> Baudrate.Content.SourceUrl.bound()
     |> validate_required([:title, :body, :slug, :ap_id, :remote_actor_id])
     |> validate_length(:title, max: @max_title_length)
     |> validate_length(:body, max: @max_body_length)

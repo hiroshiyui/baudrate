@@ -65,6 +65,9 @@ defmodule Baudrate.Content.Boards do
   dot and the "last active" line are computed from the same set of rows, so
   they cannot contradict each other.
 
+  A sub-board `viewer` (`nil` for a guest) cannot open does not count, here or
+  in the badge: activity in a private board is not theirs to notice.
+
   Per-viewer blocks and mutes are **not** applied, again matching the unread
   badge. They would make this per-viewer, and a board does not become quiet
   because one of its posters is muted — the posts are still there for everyone
@@ -74,9 +77,11 @@ defmodule Baudrate.Content.Boards do
   declines to bump it for a non-servable remote reply, so a hidden comment
   cannot move a board to the top of this map either.
   """
-  def last_activity_by_board([]), do: %{}
+  def last_activity_by_board(board_ids, viewer \\ nil)
+  def last_activity_by_board([], _viewer), do: %{}
 
-  def last_activity_by_board(board_ids) do
+  def last_activity_by_board(board_ids, viewer) do
+    roles = Filters.allowed_view_roles(viewer)
     descendants = descendant_board_ids_map(board_ids)
     all_desc_ids = descendants |> Map.values() |> List.flatten() |> Enum.uniq()
 
@@ -84,7 +89,10 @@ defmodule Baudrate.Content.Boards do
       from(a in Article,
         join: ba in BoardArticle,
         on: ba.article_id == a.id,
+        join: b in Board,
+        on: b.id == ba.board_id,
         where: ba.board_id in ^all_desc_ids and is_nil(a.deleted_at),
+        where: ba.board_id in ^board_ids or b.min_role_to_view in ^roles,
         where: is_nil(a.remote_actor_id) or a.visibility in ["public", "unlisted"],
         where:
           is_nil(a.remote_actor_id) or

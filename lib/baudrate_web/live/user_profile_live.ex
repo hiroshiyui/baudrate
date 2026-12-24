@@ -40,9 +40,9 @@ defmodule BaudrateWeb.UserProfileLive do
         # check nobody here performed.
         key_confirmed_at = Auth.recovery_key_confirmed_at(user)
 
-        article_count = Content.count_articles_by_user(user.id)
-        comment_count = Content.count_comments_by_user(user.id)
         current_user = socket.assigns.current_user
+        article_count = Content.count_articles_by_user(user.id, viewer: current_user)
+        comment_count = Content.count_comments_by_user(user.id, viewer: current_user)
 
         is_muted =
           if current_user && current_user.id != user.id do

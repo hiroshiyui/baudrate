@@ -155,19 +155,26 @@ defmodule Baudrate.Content.Tags do
   ## Options
 
     * `:limit` — max results (default 10)
+    * `:viewer` — only tags on live articles this user (`nil` for a guest) may
+      see; a tag used only in a private board names what is discussed there
   """
   @spec search_tags(String.t(), keyword()) :: [String.t()]
   def search_tags(prefix, opts \\ []) do
     limit = Keyword.get(opts, :limit, 10)
     pattern = Filters.sanitize_like(String.downcase(prefix)) <> "%"
 
-    from(at in ArticleTag,
-      where: like(at.tag, ^pattern),
+    from(a in Article,
+      as: :article,
+      join: at in ArticleTag,
+      on: at.article_id == a.id,
+      where: like(at.tag, ^pattern) and is_nil(a.deleted_at),
       group_by: at.tag,
       order_by: at.tag,
       limit: ^limit,
       select: at.tag
     )
+    |> Filters.exclude_unservable_remote()
+    |> Filters.where_viewable(Keyword.get(opts, :viewer))
     |> Repo.all()
   end
 end

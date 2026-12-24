@@ -89,6 +89,8 @@ defmodule Baudrate.Content do
   # --- Permissions ---
 
   defdelegate can_view_board?(board, user), to: Permissions
+  defdelegate visible_boards(article, user), to: Permissions
+  defdelegate article_visible_to_user?(article_id, user_id), to: Baudrate.Content.Interactions
   defdelegate can_post_in_board?(board, user), to: Permissions
   defdelegate authorize_post_in_boards(user, board_ids), to: Permissions
   defdelegate board_moderator?(board, user), to: Permissions
@@ -383,8 +385,8 @@ defmodule Baudrate.Content do
     do: Feed.list_recent_boosted_by_user(user_id, limit, opts)
 
   defdelegate count_user_content_stats(user_id), to: Feed
-  defdelegate count_articles_by_user(user_id), to: Feed
-  defdelegate count_comments_by_user(user_id), to: Feed
+  defdelegate count_articles_by_user(user_id, opts \\ []), to: Feed
+  defdelegate count_comments_by_user(user_id, opts \\ []), to: Feed
 
   def paginate_articles_by_user(user_id, opts \\ []),
     do: Feed.paginate_articles_by_user(user_id, opts)
@@ -399,7 +401,7 @@ defmodule Baudrate.Content do
   defdelegate mark_board_read(user_id, board_id), to: ReadTracking
   defdelegate unread_article_ids(user, article_ids, board_id), to: ReadTracking
   defdelegate unread_board_ids(user, board_ids), to: ReadTracking
-  defdelegate last_activity_by_board(board_ids), to: Boards
+  defdelegate last_activity_by_board(board_ids, viewer \\ nil), to: Boards
 
   # --- Sitemap inventory (ADR 0057) ---
 

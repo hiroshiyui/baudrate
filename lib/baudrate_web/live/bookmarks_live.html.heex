@@ -62,8 +62,8 @@
                   {display_name(bookmark.article.remote_actor)}<span class="text-base-content/70">@{bookmark.article.remote_actor.domain}</span>
                 </a>
               </span>
-              <span :if={bookmark.article.boards != []}>&middot;</span>
-              <span :for={board <- bookmark.article.boards || []}>
+              <span :if={Content.visible_boards(bookmark.article, @current_user) != []}>&middot;</span>
+              <span :for={board <- Content.visible_boards(bookmark.article, @current_user)}>
                 {board.name}
               </span>
               <span>&middot;</span>

@@ -12,6 +12,7 @@ defmodule Baudrate.Content.ReadTracking do
   alias Baudrate.Content.{
     Article,
     ArticleRead,
+    Board,
     BoardArticle,
     BoardRead,
     Boards,
@@ -139,7 +140,9 @@ defmodule Baudrate.Content.ReadTracking do
   def unread_board_ids(nil, _board_ids), do: MapSet.new()
   def unread_board_ids(_user, []), do: MapSet.new()
 
-  def unread_board_ids(%{id: user_id, inserted_at: user_registered_at} = _user, board_ids) do
+  def unread_board_ids(%{id: user_id, inserted_at: user_registered_at} = user, board_ids) do
+    roles = user |> Repo.preload(:role) |> Filters.allowed_view_roles()
+
     # Build map of each input board -> all descendant board IDs (including itself)
     descendants = Boards.descendant_board_ids_map(board_ids)
     all_desc_ids = descendants |> Map.values() |> List.flatten() |> Enum.uniq()
@@ -155,7 +158,11 @@ defmodule Baudrate.Content.ReadTracking do
         on: ar.article_id == a.id and ar.user_id == ^user_id,
         left_join: br in BoardRead,
         on: br.board_id == ba.board_id and br.user_id == ^user_id,
+        join: b in Board,
+        on: b.id == ba.board_id,
         where: ba.board_id in ^all_desc_ids and is_nil(a.deleted_at),
+        # A sub-board the member cannot open must not mark its parent.
+        where: ba.board_id in ^board_ids or b.min_role_to_view in ^roles,
         # An article nobody can open must not light up a board's unread badge:
         # it discloses that something arrived, and the badge could never clear.
         where: is_nil(a.remote_actor_id) or a.visibility in ["public", "unlisted"],

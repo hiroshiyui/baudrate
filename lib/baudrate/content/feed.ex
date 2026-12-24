@@ -159,34 +159,6 @@ defmodule Baudrate.Content.Feed do
 
   # --- User Content Queries ---
 
-  # Restricts a query with an `:article` named binding to articles the viewer
-  # may see: board-less articles (remote imports) are visible to everyone,
-  # otherwise at least one of the article's boards must be at or below the
-  # viewer's role. Mirrors `ArticleHelpers.user_can_view_article?/2` and the
-  # predicate `Search.search_articles/2` uses. Without it, a user's public
-  # profile listed titles, board names and comment bodies from boards the
-  # viewer (including guests) cannot open.
-  defp where_viewable(query, viewer) do
-    roles = Filters.allowed_view_roles(viewer)
-
-    from([article: a] in query,
-      where:
-        not exists(
-          from(ba in BoardArticle, where: ba.article_id == parent_as(:article).id, select: 1)
-        ) or
-          exists(
-            from(ba in BoardArticle,
-              join: b in Board,
-              on: b.id == ba.board_id,
-              where:
-                ba.article_id == parent_as(:article).id and
-                  b.min_role_to_view in ^roles,
-              select: 1
-            )
-          )
-    )
-  end
-
   @doc """
   Returns recent non-deleted articles by a user, newest first, with boards and
   article_images preloaded. Only articles the `:viewer` (a user or `nil` for
@@ -202,7 +174,7 @@ defmodule Baudrate.Content.Feed do
       limit: ^limit,
       preload: [:boards, :article_images]
     )
-    |> where_viewable(viewer)
+    |> Filters.where_viewable(viewer)
     |> Repo.all()
   end
 
@@ -222,7 +194,7 @@ defmodule Baudrate.Content.Feed do
       limit: ^limit,
       preload: [article: :boards]
     )
-    |> where_viewable(viewer)
+    |> Filters.where_viewable(viewer)
     |> Repo.all()
   end
 
@@ -269,7 +241,7 @@ defmodule Baudrate.Content.Feed do
         limit: ^limit,
         select: {b.inserted_at, a}
       )
-      |> where_viewable(viewer)
+      |> Filters.where_viewable(viewer)
       |> Repo.all()
 
     articles = Enum.map(rows, fn {_ts, a} -> a end) |> Repo.preload([:boards, :article_images])
@@ -306,7 +278,7 @@ defmodule Baudrate.Content.Feed do
         limit: ^limit,
         select: {b.inserted_at, c}
       )
-      |> where_viewable(viewer)
+      |> Filters.where_viewable(viewer)
       |> Repo.all()
 
     comments = Enum.map(rows, fn {_ts, c} -> c end) |> Repo.preload(article: :boards)
@@ -365,27 +337,32 @@ defmodule Baudrate.Content.Feed do
   end
 
   @doc """
-  Returns the count of non-deleted articles by a user.
+  Counts a user's non-deleted articles that `:viewer` (a user, or `nil` for a
+  guest) may see: the number of rows `paginate_articles_by_user/2` lists. A
+  larger one would tell the reader how much is in boards they cannot open.
   """
-  def count_articles_by_user(user_id) do
-    Repo.one(
-      from(a in Article,
-        where: a.user_id == ^user_id and is_nil(a.deleted_at),
-        select: count(a.id)
-      )
-    ) || 0
+  def count_articles_by_user(user_id, opts \\ []) do
+    from(a in Article,
+      as: :article,
+      where: a.user_id == ^user_id and is_nil(a.deleted_at)
+    )
+    |> Filters.where_viewable(Keyword.get(opts, :viewer))
+    |> Repo.aggregate(:count)
   end
 
   @doc """
-  Returns the count of non-deleted comments by a user.
+  Counts a user's non-deleted comments that `:viewer` may see, as
+  `count_articles_by_user/2` does articles.
   """
-  def count_comments_by_user(user_id) do
-    Repo.one(
-      from(c in Comment,
-        where: c.user_id == ^user_id and is_nil(c.deleted_at),
-        select: count(c.id)
-      )
-    ) || 0
+  def count_comments_by_user(user_id, opts \\ []) do
+    from(c in Comment,
+      join: a in Article,
+      as: :article,
+      on: a.id == c.article_id,
+      where: c.user_id == ^user_id and is_nil(c.deleted_at) and is_nil(a.deleted_at)
+    )
+    |> Filters.where_viewable(Keyword.get(opts, :viewer))
+    |> Repo.aggregate(:count)
   end
 
   @doc """
@@ -400,7 +377,7 @@ defmodule Baudrate.Content.Feed do
         as: :article,
         where: a.user_id == ^user_id and is_nil(a.deleted_at)
       )
-      |> where_viewable(viewer)
+      |> Filters.where_viewable(viewer)
 
     Pagination.paginate_query(base_query, pagination,
       result_key: :articles,
@@ -423,7 +400,7 @@ defmodule Baudrate.Content.Feed do
         on: a.id == c.article_id,
         where: c.user_id == ^user_id and is_nil(c.deleted_at) and is_nil(a.deleted_at)
       )
-      |> where_viewable(viewer)
+      |> Filters.where_viewable(viewer)
 
     Pagination.paginate_query(base_query, pagination,
       result_key: :comments,

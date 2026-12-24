@@ -209,6 +209,10 @@ defmodule Baudrate.Federation.Timeline do
         where: a.user_id == ^user.id or exists(participated_subquery),
         where: is_nil(c.deleted_at) and is_nil(a.deleted_at)
       )
+      # Taking part in a thread is not a right to keep reading it: the article
+      # may since have moved to a board, or the member to a role, that no longer
+      # lets them open it.
+      |> Filters.where_viewable(user)
 
     # Remote replies on the member's threads get what every other listing
     # gets: nothing that is not public (a `followers_only` or `direct` reply
@@ -262,6 +266,7 @@ defmodule Baudrate.Federation.Timeline do
           group_by: c.article_id,
           select: {c.article_id, count(c.id)}
         )
+        |> Filters.exclude_unservable_remote()
         |> Repo.all()
         |> Map.new()
       else
@@ -790,6 +795,9 @@ defmodule Baudrate.Federation.Timeline do
              WHERE (a.user_id = $1 OR EXISTS(
                SELECT 1 FROM comments oc WHERE oc.article_id = a.id AND oc.user_id = $1))
                AND c.deleted_at IS NULL AND a.deleted_at IS NULL
+               AND (NOT EXISTS (SELECT 1 FROM board_articles ba WHERE ba.article_id = a.id)
+                    OR EXISTS (SELECT 1 FROM board_articles ba JOIN boards b ON b.id = ba.board_id
+                               WHERE ba.article_id = a.id AND b.min_role_to_view = ANY($4::text[])))
                AND ($3::bigint[] IS NULL OR c.user_id IS NULL OR c.user_id != ALL($3))
                AND (c.remote_actor_id IS NULL OR (
                  c.visibility IN ('public', 'unlisted')

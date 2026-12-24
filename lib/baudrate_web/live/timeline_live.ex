@@ -826,7 +826,7 @@ defmodule BaudrateWeb.TimelineLive do
     |> assign(:total, result.total)
     # `aria-setsize`/`aria-posinset` on the feed articles need the page size.
     |> assign(:per_page, result.per_page)
-    |> assign(:article_count, Content.count_articles_by_user(user.id))
+    |> assign(:article_count, elem(Content.count_user_content_stats(user.id), 0))
   end
 
   # An `attachments` row carries both kinds since Phase 3E, told apart by
