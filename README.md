@@ -30,7 +30,7 @@ third party on your behalf.
 - **Content warnings** -- an optional warning on any article, comment or reply; content behind one stays collapsed until the reader opens it, and a warning from another instance is kept as a warning rather than pasted into the text
 - **Mentions** -- `@name` for members here and `@user@domain` for anyone on the fediverse; a remote mention is delivered to the person named, and never carries a post out of a board that does not federate
 - **Role-based access control** -- admin, moderator, user, and guest roles with per-board permission levels
-- **Board moderation** -- board moderators can pin/lock threads and delete articles/comments
+- **Board moderation** -- board moderators can pin/lock threads and delete articles/comments; nobody moderates their own content, which goes to the admins
 - **TOTP two-factor authentication** -- required for admin/moderator, optional for users, with recovery codes
 - **WebAuthn / FIDO2 security keys and passkeys** -- a second factor on their own (e.g. YubiKey, Touch ID, a phone), with the password: at sign-in, admin sudo mode and confirming account changes
 - **Account security** -- password change and sign out everywhere behind step-up re-authentication; a list of your own sessions (browser and dates, with the addresses and a per-session sign-out once you confirm your identity); always-delivered notices when a password, second factor, or session changes

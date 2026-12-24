@@ -976,6 +976,9 @@ as if it had never waited.
 
 - **Nobody can see it in the queue.** Board moderators see only what is wholly
   inside their boards; an admin or a global moderator sees everything.
+- **A moderator cannot see it, and an admin can.** Its author moderates one of
+  those boards, or everywhere. Such posts, and reports about such an author's
+  content, are for admins only (ADR 0097).
 - **Approving fails.** The message says why — the author was silenced or
   suspended since, can no longer post in any of its boards, or the article a
   comment answers was removed or locked — and the post stays in the queue to

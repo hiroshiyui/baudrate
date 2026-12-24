@@ -8,7 +8,8 @@ defmodule Baudrate.Moderation.HeldPostTest do
     * **Approval is publication**, as the author, once: the held row goes in
       the transaction that creates the post, so a second approval publishes
       nothing. What can have changed since the submission is checked again.
-    * **Who reviews what**: staff everything, a board moderator only what is
+    * **Who reviews what**: staff everything (a moderator's own posts are for
+      admins: `recusal_test.exs`), a board moderator only what is
       wholly inside the boards they moderate.
     * **Nothing is lost on the way**: the orphan image sweep spares a held
       post's uploads, a rejection keeps the text for the author and for

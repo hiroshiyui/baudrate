@@ -1183,6 +1183,8 @@ Immutable audit trail of all administrative actions:
 - Bot create/update/delete/toggle, error resets and favicon refreshes
 - Held posts approved or declined, and content filters added, changed or
   deleted
+- Invite codes generated or revoked by staff, and failed deliveries retried by
+  hand
 
 Before v1.18.2, pin/lock changes and bot actions were silently not recorded.
 

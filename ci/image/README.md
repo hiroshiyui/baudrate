@@ -97,8 +97,8 @@ pinned to commit SHAs.
 1. `ci-image.yml` builds both images (on a `Dockerfile` change on `current`,
    weekly for Debian security updates and advisories, or by hand), checks their
    versions against `.tool-versions`, `rust-toolchain.toml`,
-   `config/config.exs` and the Ansible inventory, smoke-tests them, pushes them, and records a build-provenance
-   attestation for each.
+   `config/config.exs` and the Ansible inventory, smoke-tests them, pushes
+   them, and records a build-provenance attestation for each.
 2. It pushes a branch `ci-image/<date>-<commit>` that changes both lock files
    to the new digests and opens a pull request into `current` ("ci: use CI
    images …"). If the repository setting that lets Actions create pull requests
