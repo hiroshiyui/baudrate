@@ -24,12 +24,6 @@ each is recorded. `CHANGELOG.md` has what shipped; the ADRs have why.
   when that reaches zero. (The separated keys were rotated end to end on
   production in 2026-09.)
 
-- **Several tabs restored together can sign a member out.** Session tokens
-  rotate daily; when tabs send the same old cookie at once, only the first
-  finds its row (`Auth.Sessions`, `RefreshSession`). A fix would accept the
-  previous token for about a minute after a rotation, which also gives a
-  stolen token that minute, so it needs a decision.
-
 ## Accepted knowingly
 
 Recorded so a later reader can tell a decision from an oversight.
@@ -38,6 +32,10 @@ Recorded so a later reader can tell a decision from an oversight.
   operator: a drop-in sets `PermitRootLogin yes`, and sshd keeps the first
   value it reads, so the `common` role's `no` has no effect. The fix is for
   the role to manage the drop-ins and assert the effective value.
+- **Several tabs restored together can sign a member out**, accepted by the
+  operator on 2026-12-25. Session tokens rotate daily; when tabs send the same
+  old cookie at once, only the first finds its row. Accepting the previous
+  token for a minute would fix it and give a stolen one that minute too.
 - **No always-on puller**: off-host copies arrive only while the workstation
   runs. The rebuild from nothing was rehearsed on 2026-12-25 without nginx,
   the certificate and DNS (`doc/sysop.md`).
