@@ -219,7 +219,15 @@ defmodule Baudrate.Content.BoardCache do
   end
 
   defp write_to_ets(entries) do
-    :ets.delete_all_objects(@table)
+    # Insert first: emptied before it is filled, the table has a moment in
+    # which a reader finds nothing.
     :ets.insert(@table, entries)
+    current = MapSet.new(entries, &elem(&1, 0))
+
+    for {key} <- :ets.select(@table, [{{:"$1", :_}, [], [{{:"$1"}}]}]),
+        not MapSet.member?(current, key),
+        do: :ets.delete(@table, key)
+
+    :ok
   end
 end

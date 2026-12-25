@@ -53,7 +53,9 @@ defmodule Baudrate.Auth.IpBanCache do
   """
   def refresh do
     if cache_enabled?() do
-      GenServer.call(__MODULE__, {:update, IpBans.ranges_from_db()})
+      Baudrate.CacheRefresh.serialize(__MODULE__, fn ->
+        GenServer.call(__MODULE__, {:update, IpBans.ranges_from_db()})
+      end)
     else
       :ok
     end
