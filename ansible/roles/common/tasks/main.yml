@@ -14,7 +14,8 @@
       - git
       - ufw
       - fail2ban
-      - ntpsec
+      # Debian's own time client. It replaces ntpsec, a full time server.
+      - systemd-timesyncd
       - unzip
       - htop
       - logrotate
@@ -84,11 +85,22 @@
 
 # --- Services ---
 
-- name: Enable and start NTP
+- name: Enable and start time synchronisation
   ansible.builtin.systemd:
-    name: ntpsec
+    name: systemd-timesyncd
     state: started
     enabled: true
+
+# Two-factor codes change every 30 seconds and a federation signature is good
+# for 5 minutes, so a wrong clock locks members out and stops federation.
+- name: Check the clock is synchronised
+  ansible.builtin.command:
+    cmd: timedatectl show --property=NTPSynchronized --value
+  register: clock_synchronised
+  until: clock_synchronised.stdout == "yes"
+  retries: 30
+  delay: 2
+  changed_when: false
 
 - name: Enable and start fail2ban
   ansible.builtin.systemd:
