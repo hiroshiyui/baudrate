@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [2.6.1] — 2026-12-25
+
+One critical security fix. **Deploy it at once.** There are no migrations and
+no configuration changes.
+
+### Security
+
+- A few kilobytes of crafted HTML could use up the server's memory and stop
+  the site, without an account: tags left open are repeated in every following
+  paragraph, and a remote account's name was parsed before its signature was
+  checked. Posts, link previews and feeds went through the same parser. HTML
+  is now measured before it is parsed, and refused when it would grow far
+  beyond its size.
+
+### Fixed
+
+- Ansible could not install a newer Erlang/OTP on a server that already had an
+  older one, so the v2.6.0 deploy stopped before it changed anything.
+
 ## [2.6.0] — 2026-12-25
 
 The fixes of a project-wide security audit, and nobody moderates their own
