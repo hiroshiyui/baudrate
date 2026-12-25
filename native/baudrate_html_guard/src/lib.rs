@@ -5,6 +5,10 @@
 //! paragraphs make N x M elements: 16 KB of markup took over 400 MB, and 64 KB
 //! would take several gigabytes. html5ever, ammonia and scraper set no limit.
 //!
+//! Time grows the same way without the tree growing: each new tag may walk
+//! every element still open, so 64,000 nested quotes took twelve seconds. The
+//! sink counts those steps as well.
+//!
 //! [`fragment`] and [`document`] parse the source once with the same parser
 //! into a sink that keeps no tree and only counts, and stop at a budget. Using
 //! the parser itself, not a scan for tags, leaves no input that the guard and
@@ -29,6 +33,14 @@ const MAX_NODES: usize = 200_000;
 /// Attribute bytes any document may have beyond twice its own length.
 const BASE_ATTR_BYTES: usize = 64 * 1024;
 
+/// Attributes `<html>` and `<body>` may gain from being repeated. Ammonia lists
+/// all of them again for every repetition.
+const MAX_ADDED_ATTRS: usize = 500;
+/// Steps along the open elements any document may cost, and how many more for
+/// each byte. Ordinary markup needs under ten a byte.
+const BASE_STEPS: usize = 1_000_000;
+const STEPS_PER_BYTE: usize = 40;
+
 /// Thrown through the parser to stop it: a sink cannot refuse a node.
 struct OverBudget;
 
@@ -40,6 +52,8 @@ struct Node {
 struct CountingSink {
     nodes_left: Cell<usize>,
     attr_bytes_left: Cell<usize>,
+    added_attrs_left: Cell<usize>,
+    steps_left: Cell<usize>,
 }
 
 impl CountingSink {
@@ -47,6 +61,8 @@ impl CountingSink {
         CountingSink {
             nodes_left: Cell::new((BASE_NODES + source_len / 2).min(MAX_NODES)),
             attr_bytes_left: Cell::new(BASE_ATTR_BYTES + source_len.saturating_mul(2)),
+            added_attrs_left: Cell::new(MAX_ADDED_ATTRS),
+            steps_left: Cell::new(BASE_STEPS + source_len.saturating_mul(STEPS_PER_BYTE)),
         }
     }
 
@@ -84,6 +100,7 @@ impl TreeSink for CountingSink {
     }
 
     fn elem_name<'a>(&'a self, target: &'a Rc<Node>) -> ExpandedName<'a> {
+        Self::spend(&self.steps_left, 1);
         target.name.expanded()
     }
 
@@ -126,12 +143,15 @@ impl TreeSink for CountingSink {
     }
 
     fn same_node(&self, x: &Rc<Node>, y: &Rc<Node>) -> bool {
+        Self::spend(&self.steps_left, 1);
         Rc::ptr_eq(x, y)
     }
 
     fn set_quirks_mode(&self, _mode: QuirksMode) {}
     fn append_before_sibling(&self, _sibling: &Rc<Node>, _new_node: NodeOrText<Rc<Node>>) {}
-    fn add_attrs_if_missing(&self, _target: &Rc<Node>, _attrs: Vec<Attribute>) {}
+    fn add_attrs_if_missing(&self, _target: &Rc<Node>, attrs: Vec<Attribute>) {
+        Self::spend(&self.added_attrs_left, attrs.len());
+    }
     fn remove_from_parent(&self, _target: &Rc<Node>) {}
     fn reparent_children(&self, _node: &Rc<Node>, _new_parent: &Rc<Node>) {}
 
@@ -200,6 +220,40 @@ mod tests {
         assert!(!fragment(&format!("<script><!--</script>{bomb}")));
         assert!(!fragment(&format!("<svg><style>{bomb}")));
         assert!(!fragment(&format!("<!--></b>-->{bomb}")));
+    }
+
+    #[test]
+    fn refuses_deep_nesting_that_every_new_tag_walks() {
+        assert!(!fragment(&"<blockquote>\n".repeat(64_000)));
+        assert!(!fragment(&"<ul><li>".repeat(8_000)));
+        assert!(!document(&"<ul><li>".repeat(32_000)));
+        // Closing tags that match nothing walk the open elements too.
+        assert!(!fragment(&format!(
+            "{}{}",
+            "<span>".repeat(8_000),
+            "</x>".repeat(8_000)
+        )));
+    }
+
+    #[test]
+    fn refuses_a_root_element_repeated_with_new_attributes() {
+        let html: String = (0..5_000).map(|i| format!("<html {i}>")).collect();
+        assert!(!fragment(&html));
+        assert!(!document(&html));
+    }
+
+    #[test]
+    fn allows_nesting_deeper_than_anyone_writes() {
+        let quotes = format!(
+            "{}x{}",
+            "<blockquote>".repeat(200),
+            "</blockquote>".repeat(200)
+        );
+        assert!(fragment(&quotes.repeat(10)));
+        assert!(fragment(&"<ul><li>".repeat(300)));
+        assert!(document(
+            "<html lang=en><body class=a><html dir=ltr><body id=b>x"
+        ));
     }
 
     #[test]

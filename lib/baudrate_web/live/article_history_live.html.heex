@@ -129,6 +129,37 @@
         </div>
       </div>
 
+      <%!--
+        The content warning is part of the record: removing one re-exposes
+        what it hid, which is the edit most worth being able to see.
+      --%>
+      <div
+        :if={previous && (previous.summary || selected.summary)}
+        id="article-history-warning-diff"
+        class="article-history-warning-diff"
+      >
+        <h3 class="text-sm font-semibold mb-1">{gettext("Content warning")}</h3>
+        <div class="bg-base-200 rounded-lg p-3 font-mono text-sm overflow-x-auto break-words">
+          <%= for {tag, text} <- compute_diff(previous.summary, selected.summary) do %>
+            <span :if={tag == :eq}>{text}</span>
+            <ins
+              :if={tag == :ins}
+              class="article-history-diff-ins bg-success/30 text-success-content"
+            ><span class="article-history-diff-ins-label sr-only">{gettext("Added:")} </span>{text}</ins>
+            <del
+              :if={tag == :del}
+              class="article-history-diff-del bg-error/30 text-error-content"
+            ><span class="article-history-diff-del-label sr-only">{gettext("Removed:")} </span>{text}</del>
+          <% end %>
+          <span
+            :if={is_nil(selected.summary) && previous.summary}
+            class="article-history-warning-removed text-base-content/70"
+          >
+            {gettext("(the warning was removed)")}
+          </span>
+        </div>
+      </div>
+
       <%!-- Body diff --%>
       <div id="article-history-body-diff" class="article-history-body-diff">
         <h3 class="text-sm font-semibold mb-1">{gettext("Body")}</h3>

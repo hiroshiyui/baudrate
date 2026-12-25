@@ -4,7 +4,7 @@ defmodule BaudrateWeb.ArticleHistoryLive do
 
   Shows all revisions with timestamps and editor names. Selecting a revision
   displays a diff against the previous version, computed with
-  `String.myers_difference/2`.
+  `Baudrate.Content.RevisionDiff`.
 
   Accessible to both guests and authenticated users via `:optional_auth`.
   Board visibility is enforced the same way as `ArticleLive`.
@@ -44,18 +44,19 @@ defmodule BaudrateWeb.ArticleHistoryLive do
   @impl true
   def handle_event("select_revision", %{"index" => index_str}, socket) do
     case Integer.parse(index_str) do
-      {index, ""} -> {:noreply, assign(socket, :selected_index, index)}
-      _ -> {:noreply, socket}
+      {index, ""} when index in 0..(length(socket.assigns.revisions) - 1)//1 ->
+        {:noreply, assign(socket, :selected_index, index)}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
   @doc """
-  Computes a diff between two strings using `String.myers_difference/2`
-  and returns a list of `{tag, text}` tuples where tag is `:eq`, `:ins`, or `:del`.
+  Computes a diff between two strings, as `{tag, text}` tuples where `tag` is
+  `:eq`, `:ins` or `:del`. Bounded: see `Baudrate.Content.RevisionDiff`.
   """
-  def compute_diff(old_text, new_text) do
-    String.myers_difference(old_text || "", new_text || "")
-  end
+  defdelegate compute_diff(old_text, new_text), to: Content.RevisionDiff, as: :compute
 
   @doc """
   Returns the previous revision (older) relative to the given index.

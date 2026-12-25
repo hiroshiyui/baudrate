@@ -5,7 +5,7 @@ defmodule BaudrateWeb.CommentHistoryLive do
   The comment-side twin of `BaudrateWeb.ArticleHistoryLive`, and it answers the
   same question the same way: every revision with its editor and timestamp, and
   a diff against the version before it, computed on the fly with
-  `String.myers_difference/2`.
+  `Baudrate.Content.RevisionDiff`.
 
   ## Who may read it
 
@@ -108,18 +108,19 @@ defmodule BaudrateWeb.CommentHistoryLive do
   @impl true
   def handle_event("select_version", %{"index" => index_str}, socket) do
     case Integer.parse(index_str) do
-      {index, ""} when index >= 0 -> {:noreply, assign(socket, :selected_index, index)}
-      _ -> {:noreply, socket}
+      {index, ""} when index in 0..(length(socket.assigns.versions) - 1)//1 ->
+        {:noreply, assign(socket, :selected_index, index)}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
   @doc """
   Computes a diff between two strings, as `{tag, text}` tuples where `tag` is
-  `:eq`, `:ins` or `:del`.
+  `:eq`, `:ins` or `:del`. Bounded: see `Baudrate.Content.RevisionDiff`.
   """
-  def compute_diff(old_text, new_text) do
-    String.myers_difference(old_text || "", new_text || "")
-  end
+  defdelegate compute_diff(old_text, new_text), to: Content.RevisionDiff, as: :compute
 
   @doc """
   The version immediately older than the one at `index`.

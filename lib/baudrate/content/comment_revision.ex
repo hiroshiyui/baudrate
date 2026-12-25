@@ -5,7 +5,7 @@ defmodule Baudrate.Content.CommentRevision do
   Each row is the comment as it stood **before** an edit — body, content
   warning and all — so the history reads as a sequence of what was replaced.
   Diffs between revisions are computed on the fly with
-  `String.myers_difference/2`, exactly as `Baudrate.Content.ArticleRevision`
+  `Baudrate.Content.RevisionDiff`, exactly as `Baudrate.Content.ArticleRevision`
   does; nothing is stored pre-diffed.
 
   Two things this shares with the article table and one it does not.

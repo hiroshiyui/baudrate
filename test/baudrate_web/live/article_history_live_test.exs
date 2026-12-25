@@ -254,4 +254,23 @@ defmodule BaudrateWeb.ArticleHistoryLiveTest do
     })
     |> Repo.update!()
   end
+
+  test "a version that is not in the list changes nothing", ctx do
+    {:ok, _} = Content.update_article(ctx.article, %{title: "Two", body: "Two"}, ctx.user)
+    {:ok, lv, _html} = live(ctx.conn, "/articles/#{ctx.article.slug}/history")
+
+    for index <- ["99", "-1", "x"], do: render_hook(lv, "select_revision", %{"index" => index})
+    assert render(lv) =~ "Edit History"
+  end
+
+  test "a changed content warning is part of the difference", ctx do
+    {:ok, _} =
+      Content.update_article(ctx.article, %{body: "Original body", summary: "Spiders"}, ctx.user)
+
+    {:ok, _} = ctx.article |> Repo.reload!() |> Content.update_article(%{body: "Three"}, ctx.user)
+
+    {:ok, lv, _html} = live(ctx.conn, "/articles/#{ctx.article.slug}/history")
+    lv |> element("button[phx-value-index='0']") |> render_click()
+    assert has_element?(lv, "[id^=article-history-warning]", "Spiders")
+  end
 end

@@ -42,6 +42,8 @@ defmodule Baudrate.Content.ImageAlt do
   # Long enough for a sentence or three about a picture; short enough that it
   # cannot become the post.
   @max_length 1_500
+  # Room for a description this long wrapped in markup.
+  @max_remote_source 4 * @max_length
 
   @doc "The fields a changeset casts to accept a description."
   @spec fields() :: [atom()]
@@ -71,6 +73,8 @@ defmodule Baudrate.Content.ImageAlt do
   @spec from_remote(term()) :: String.t() | nil
   def from_remote(name) when is_binary(name) do
     name
+    # Cut before parsing, which costs far more than the text is worth.
+    |> Baudrate.Text.truncate(@max_remote_source)
     |> Baudrate.Sanitizer.Native.strip_tags()
     |> normalize()
   end

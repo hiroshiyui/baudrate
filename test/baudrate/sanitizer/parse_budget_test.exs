@@ -45,4 +45,17 @@ defmodule Baudrate.Sanitizer.ParseBudgetTest do
     assert length(Regex.scan(~r/Html::parse_/, parser)) == 2
     refute sanitizer <> parser =~ "#[rustler::nif]\n"
   end
+
+  test "nor do attributes merged into <html>, or a search through open tags" do
+    attrs = Enum.map_join(1..2_000, &"<html a#{&1}=1>")
+    assert Native.sanitize_federation(attrs) == ""
+
+    deep = String.duplicate("<div>", 4_000) <> String.duplicate("</p>", 4_000)
+    assert Native.strip_tags(deep) == ""
+  end
+
+  test "an image description and a report's text are cut before they are parsed" do
+    long = String.duplicate("a", 200_000) <> "late"
+    refute Baudrate.Content.ImageAlt.from_remote(long) =~ "late"
+  end
 end

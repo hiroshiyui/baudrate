@@ -4,7 +4,7 @@ defmodule Baudrate.Content.ArticleRevision do
 
   Each revision stores a full snapshot of the article's title, body and
   content warning at the time of an edit. Diffs between revisions are computed
-  on-the-fly using `String.myers_difference/2`.
+  on-the-fly using `Baudrate.Content.RevisionDiff`.
 
   `summary` and `sensitive` (ADR 0052) were added after the table existed,
   because removing a content warning re-exposes what it hid and left no trace
