@@ -48,4 +48,4 @@ only in the last one.
 
 `test/baudrate_web/text_mode_theme_test.exs` for the palettes, and
 `test/baudrate_web/features/layout_test.exs` for the pages in both themes. The
-keyboard rules get their own gate with the stage that adds the keys.
+keyboard rules are held by `test/baudrate_web/features/keyboard_test.exs`.

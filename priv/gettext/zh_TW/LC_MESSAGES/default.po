@@ -12460,3 +12460,38 @@ msgstr "狀態列"
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr "作者"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Go back to the board or the home page"
+msgstr "回到看板或首頁"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keyboard shortcuts"
+msgstr "鍵盤快速鍵"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keys"
+msgstr "快速鍵"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Move through a list. j and k also move through comments."
+msgstr "在清單中移動。j 與 k 也可在留言之間移動。"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Open the chosen row"
+msgstr "開啟選取的項目"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Show this help"
+msgstr "顯示這份說明"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Use keyboard shortcuts in this browser"
+msgstr "在這個瀏覽器使用鍵盤快速鍵"

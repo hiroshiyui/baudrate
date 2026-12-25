@@ -12503,3 +12503,38 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Go back to the board or the home page"
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keys"
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Move through a list. j and k also move through comments."
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Open the chosen row"
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Show this help"
+msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Use keyboard shortcuts in this browser"
+msgstr ""

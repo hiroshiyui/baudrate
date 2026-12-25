@@ -330,6 +330,17 @@
   background-color: var(--color-base-200);
 }
 
+/* The chosen row: its title in reverse video, as the bar of a BBS list. */
+:is([data-theme="textmode"], [data-theme="textmodedark"])
+  :is(.row-list-item:focus-visible :is(.row-list-title, .conversation-participant-name), .row-list-item a:focus-visible) {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .row-list-item a:focus-visible :not(.badge, .badge *) {
+  color: inherit;
+}
+
 /* Buttons: flat with a line around them; reverse video under the pointer.
    Filled variants keep daisyUI's own colours. */
 :is([data-theme="textmode"], [data-theme="textmodedark"]) .btn:not(.btn-ghost, .btn-link) {

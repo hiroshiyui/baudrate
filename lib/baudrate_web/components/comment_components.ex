@@ -78,7 +78,7 @@ defmodule BaudrateWeb.CommentComponents do
       >
         {gettext("This comment was deleted.")}
       </p>
-      <div :if={!@deleted?} class="py-2">
+      <div :if={!@deleted?} class="comment-content py-2" tabindex="-1">
         <div class="comment-meta flex flex-wrap items-center gap-2 text-sm text-base-content/70 mb-1">
           <.author_link
             :if={@comment.user}

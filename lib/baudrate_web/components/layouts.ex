@@ -145,6 +145,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/search"
                 id="nav-search"
+                data-key-search
                 class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/search"), do: "page"}
               >
@@ -241,7 +242,12 @@ defmodule BaudrateWeb.Layouts do
           id="guest-auth-links"
           class="nav-guest-links hidden lg:flex items-center gap-2"
         >
-          <.link navigate="/search" id="nav-guest-search" class="nav-guest-link btn btn-ghost btn-sm">
+          <.link
+            navigate="/search"
+            id="nav-guest-search"
+            data-key-search
+            class="nav-guest-link btn btn-ghost btn-sm"
+          >
             {gettext("Search")}
           </.link>
           <.link navigate="/login" id="nav-guest-login" class="nav-guest-link btn btn-ghost btn-sm">
@@ -373,6 +379,17 @@ defmodule BaudrateWeb.Layouts do
               {gettext("Atom")}
             </.link>
           </li>
+          <li class="site-footer-keys-item">
+            <button
+              type="button"
+              id="site-footer-keys"
+              class="site-footer-keys link link-hover"
+              aria-haspopup="dialog"
+              data-keyboard-help
+            >
+              {gettext("Keyboard shortcuts")}
+            </button>
+          </li>
         </ul>
       </nav>
 
@@ -473,6 +490,67 @@ defmodule BaudrateWeb.Layouts do
     """
   end
 
+  @doc """
+  The help for the keyboard controls (`assets/js/keyboard.js`, ADR 0105) and the
+  switch that turns them off. It sits in the root layout, outside the LiveView,
+  so that no patch closes it.
+  """
+  def keyboard_help(assigns) do
+    ~H"""
+    <dialog id="keyboard-help" class="keyboard-help modal" aria-labelledby="keyboard-help-title">
+      <div class="modal-box max-w-md">
+        <h2 id="keyboard-help-title" class="keyboard-help-title dialog-title text-lg font-bold mb-4">
+          {gettext("Keyboard shortcuts")}
+        </h2>
+        <dl class="keyboard-help-list grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2 text-sm">
+          <.keyboard_help_row
+            keys={["↑", "↓", "j", "k"]}
+            text={gettext("Move through a list. j and k also move through comments.")}
+          />
+          <.keyboard_help_row
+            keys={["→", "Enter"]}
+            text={gettext("Open the chosen row")}
+          />
+          <.keyboard_help_row keys={["←"]} text={gettext("Go back to the board or the home page")} />
+          <.keyboard_help_row keys={["/"]} text={gettext("Search")} />
+          <.keyboard_help_row keys={["?"]} text={gettext("Show this help")} />
+        </dl>
+        <label
+          for="keyboard-help-enabled"
+          class="keyboard-help-switch label mt-4 gap-3 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            id="keyboard-help-enabled"
+            class="keyboard-help-enabled checkbox checkbox-sm"
+            checked
+          />
+          {gettext("Use keyboard shortcuts in this browser")}
+        </label>
+        <form method="dialog" class="keyboard-help-close-form modal-action">
+          <button id="keyboard-help-close" class="keyboard-help-close btn btn-sm btn-primary">
+            {gettext("Close")}
+          </button>
+        </form>
+      </div>
+    </dialog>
+    """
+  end
+
+  attr :keys, :list, required: true
+  attr :text, :string, required: true
+
+  defp keyboard_help_row(assigns) do
+    ~H"""
+    <div class="keyboard-help-row contents">
+      <dt class="keyboard-help-keys flex gap-1">
+        <kbd :for={key <- @keys} class="keyboard-help-key kbd kbd-sm">{key}</kbd>
+      </dt>
+      <dd class="keyboard-help-text">{@text}</dd>
+    </div>
+    """
+  end
+
   attr :current_user, :map, default: nil
   attr :page_title, :string, default: nil
   attr :unread_dm_count, :integer, default: 0
@@ -525,6 +603,15 @@ defmodule BaudrateWeb.Layouts do
         <% end %>
       </span>
       <span id="status-line-time-zone" class="status-line-time-zone shrink-0">UTC{@offset}</span>
+      <button
+        type="button"
+        id="status-line-keys"
+        class="status-line-keys link link-hover shrink-0"
+        aria-haspopup="dialog"
+        data-keyboard-help
+      >
+        <kbd aria-hidden="true">?</kbd> {gettext("Keys")}
+      </button>
     </aside>
     """
   end

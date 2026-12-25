@@ -4,6 +4,7 @@
       :for={board <- Content.visible_boards(@article, @current_user)}
       id={"article-back-link-#{board.slug}"}
       navigate={~p"/boards/#{board.slug}"}
+      data-key-back
       class="article-back-link text-sm text-base-content/70 hover:text-base-content"
     >
       &larr; {gettext("Back to board")} ({board.name})

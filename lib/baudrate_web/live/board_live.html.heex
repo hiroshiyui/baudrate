@@ -4,7 +4,7 @@
   aria-label={gettext("Breadcrumb")}
 >
   <ul>
-    <li><.link navigate="/">{gettext("Home")}</.link></li>
+    <li><.link navigate="/" data-key-back>{gettext("Home")}</.link></li>
     <%= for ancestor <- @ancestors do %>
       <%= if ancestor.id == @board.id do %>
         <li>
@@ -13,7 +13,9 @@
           </span>
         </li>
       <% else %>
-        <li><.link navigate={~p"/boards/#{ancestor.slug}"}>{ancestor.name}</.link></li>
+        <li>
+          <.link navigate={~p"/boards/#{ancestor.slug}"} data-key-back>{ancestor.name}</.link>
+        </li>
       <% end %>
     <% end %>
   </ul>

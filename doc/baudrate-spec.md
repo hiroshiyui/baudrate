@@ -418,6 +418,7 @@ The rendered page: accessibility, localisation, and the CSP.
 | CSP frame-src admits exactly one origin, www.youtube-nocookie.com | [0045](adr/0045-the-video-player-loads-on-a-click.md) | `BaudrateWeb.Router` | [`no_hotlink_test.exs`](../test/baudrate_web/no_hotlink_test.exs) |
 | Text colours in both text mode themes reach 4.5:1 on every base surface | [0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | — | [`text_mode_theme_test.exs`](../test/baudrate_web/text_mode_theme_test.exs) |
 | Every page fits the screen in the text mode themes, with every menu item reachable | [0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | — | [`layout_test.exs`](../test/baudrate_web/features/layout_test.exs) |
+| Keys only move focus and follow links, stay out of text fields and IME input, and can be turned off | [0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | `assets/js/keyboard.js` | [`keyboard_test.exs`](../test/baudrate_web/features/keyboard_test.exs) |
 
 ## Process
 
@@ -465,4 +466,4 @@ place where drift would be silent.
 
 ---
 
-311 gated rows across 105 records, 169 distinct gates, 21 ungated. Counted 2026-12-25.
+312 gated rows across 105 records, 170 distinct gates, 21 ungated. Counted 2026-12-25.

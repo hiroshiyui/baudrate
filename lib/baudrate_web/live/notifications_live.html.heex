@@ -68,6 +68,7 @@
       :for={%{notification: notif} = group <- @groups}
       :key={notif.id}
       id={"notification-#{notif.id}"}
+      tabindex="-1"
       class={[
         "notification row-list-item",
         group.count > 1 && "notification-group",

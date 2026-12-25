@@ -12460,3 +12460,38 @@ msgstr "ステータスライン"
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr "投稿者"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Go back to the board or the home page"
+msgstr "掲示板またはホームに戻る"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keyboard shortcuts"
+msgstr "キーボードショートカット"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Keys"
+msgstr "キー操作"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Move through a list. j and k also move through comments."
+msgstr "一覧の中を移動します。j と k はコメントの間も移動します。"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Open the chosen row"
+msgstr "選択中の項目を開く"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Show this help"
+msgstr "このヘルプを表示"
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Use keyboard shortcuts in this browser"
+msgstr "このブラウザーでキーボードショートカットを使う"

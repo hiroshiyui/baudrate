@@ -40,6 +40,7 @@ import {WebAuthnRegister, WebAuthnAuthenticate} from "./hooks/webauthn"
 import WebShareHook from "./web_share_hook"
 import YouTubeEmbedHook from "./youtube_embed_hook"
 import "./emoji_autocomplete"
+import "./keyboard"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 

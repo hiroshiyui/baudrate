@@ -2914,6 +2914,13 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 - Every list item should have a unique `id` (e.g., `id={"article-#{slug}"}`) and a semantic CSS class (e.g., `class="article"`)
 - This extends to **all** meaningful elements, not just list containers/items — see the TOP PRIORITY requirement above. Field labels, values, section wrappers, forms, and every interactive control carry page-prefixed kebab-case `id`/`class` (e.g. `id="profile-bio-save"`, `class="profile-field-label"`)
 
+**Keyboard Controls** (`assets/js/keyboard.js`, ADR 0105):
+
+- Arrows move between `row-list-item` rows, and only there, so an article still scrolls with them; `j`/`k` also step through `comment-content` blocks. A row taller than the window scrolls before the arrows leave it
+- `→` follows the focused row's link (`ROW_LINK` names the classes; a row without one takes focus itself), `←` follows the last `data-key-back` link in `main` or else the site name, `/` goes to the search field or follows `data-key-search`, `?` opens the help
+- Keys are ignored in text fields, in widgets with keys of their own, while a dialog is open and during IME input; `←` and `/` also wait while a textarea holds text. They never send a LiveView event
+- `<.keyboard_help>` is a native `<dialog>` in the root layout, outside the LiveView, so no patch closes it. Any `data-keyboard-help` button opens it. Its switch is stored per browser (`phx:keys`)
+
 **Mobile Bottom Navigation:**
 
 - From `lg` up the header (`#site-header`) is a one-line menu bar and a fixed status line (`#status-line`) runs along the bottom: page title, unread counts, account and role, UTC offset (ADR 0105). `html` has `scroll-padding-block` so nothing scrolled to or focused ends up under either bar. The staff and member links are one component each (`admin_menu_items`, `member_menu_items`), used by the mobile and desktop menus
