@@ -114,6 +114,27 @@ defmodule Baudrate.Notification.WebPushTest do
     end
   end
 
+  describe "every subscription of a member" do
+    test "a broken one does not cost the others the notice", %{user: user, actor: actor} do
+      broken = create_subscription(user, "https://push.example.com/broken")
+
+      Repo.update_all(from(s in PushSubscription, where: s.id == ^broken.id),
+        set: [p256dh: :binary.copy(<<4>>, 65)]
+      )
+
+      create_subscription(user, "https://push.example.com/fine")
+      test = self()
+
+      Req.Test.stub(Baudrate.Federation.HTTPClient, fn conn ->
+        send(test, {:pushed, conn.request_path})
+        Plug.Conn.send_resp(conn, 201, "")
+      end)
+
+      assert :ok = WebPush.deliver_notification(create_notification(user, actor))
+      assert_received {:pushed, "/fine"}
+    end
+  end
+
   describe "send_push/2" do
     test "returns :ok on successful delivery (201)", %{user: user} do
       sub = create_subscription(user)
@@ -370,7 +391,8 @@ defmodule Baudrate.Notification.WebPushTest do
         endpoint: endpoint,
         p256dh: subscriber_pub,
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id(user)
       })
       |> Repo.insert()
 
@@ -453,5 +475,10 @@ defmodule Baudrate.Notification.WebPushTest do
   defp test_hkdf_expand(prk, info, length, counter, prev, acc) do
     t = :crypto.mac(:hmac, :sha256, prk, prev <> info <> <<counter>>)
     test_hkdf_expand(prk, info, length, counter + 1, t, acc <> t)
+  end
+
+  defp session_id(user) do
+    {:ok, token, _} = Baudrate.Auth.create_user_session(user.id)
+    Baudrate.Auth.session_id_by_token(token)
   end
 end

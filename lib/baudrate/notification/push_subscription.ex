@@ -6,8 +6,10 @@ defmodule Baudrate.Notification.PushSubscription do
   notifications. The `p256dh` and `auth` fields are the client's ECDH public
   key and authentication secret, used for RFC 8291 content encryption.
 
-  Subscriptions are scoped to a user and uniquely identified by their
-  `endpoint` URL (provided by the push service).
+  Subscriptions are uniquely identified by their `endpoint` URL (provided by the
+  push service) and belong to the **session** that made them: revoking or
+  signing out of the session deletes the row (ADR 0099). A session has at most
+  one, so a member has at most as many as they may have sessions.
   """
 
   use Ecto.Schema
@@ -20,6 +22,7 @@ defmodule Baudrate.Notification.PushSubscription do
     field :user_agent, :string
 
     belongs_to :user, Baudrate.Setup.User
+    belongs_to :user_session, Baudrate.Auth.UserSession
 
     timestamps(type: :utc_datetime)
   end
@@ -29,12 +32,16 @@ defmodule Baudrate.Notification.PushSubscription do
   """
   def changeset(subscription, attrs) do
     subscription
-    |> cast(attrs, [:endpoint, :p256dh, :auth, :user_agent, :user_id])
-    |> validate_required([:endpoint, :p256dh, :auth, :user_id])
+    |> cast(attrs, [:endpoint, :p256dh, :auth, :user_agent, :user_id, :user_session_id])
+    |> validate_required([:endpoint, :p256dh, :auth, :user_id, :user_session_id])
     |> validate_length(:endpoint, max: 2048)
+    |> validate_format(:endpoint, ~r/\A[^\x00-\x20]+\z/, message: "must be a valid HTTPS URL")
+    |> validate_length(:user_agent, max: 255)
     |> validate_endpoint_url()
     |> unique_constraint(:endpoint)
+    |> unique_constraint(:user_session_id)
     |> foreign_key_constraint(:user_id)
+    |> foreign_key_constraint(:user_session_id)
   end
 
   defp validate_endpoint_url(changeset) do

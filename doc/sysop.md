@@ -1385,7 +1385,8 @@ change itself, so a restart can never save a post and lose its activities
 ([ADR 0034](adr/0034-federation-work-is-committed-before-it-is-acknowledged.md)).
 The `DeliveryWorker` is woken by a PostgreSQL notification when that transaction
 commits, and starts sending within moments. It keeps up to 10 deliveries in
-flight (`delivery_max_concurrency`). A delivery still running 15 seconds after
+flight (`delivery_max_concurrency`), and at most 4 to one domain
+(`delivery_max_per_domain`), so a slow server holds up only itself. A delivery still running 15 seconds after
 the 60-second HTTP deadline is stopped and counts as a failed attempt.
 `Accept` and `Reject` answers to remote follow requests go through the same
 queue.
@@ -1450,7 +1451,8 @@ A redelivery of an activity already stored is answered the same way and
 dropped.
 
 `InboundWorker` processes stored activities, at most 4 at a time
-(`inbound_max_concurrency`, kept below `POOL_SIZE`) and one at a time per
+(`inbound_max_concurrency`, kept below `POOL_SIZE`), at most 2 from one domain
+(`inbound_max_per_domain`) and one at a time per
 remote account, in the order they arrived. The domain and suspension checks
 run again at that point, so a block takes effect for activities that are
 already queued.

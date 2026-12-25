@@ -787,7 +787,11 @@ suffix to avoid collisions. Articles can be cross-posted to multiple boards.
 Any authenticated user can forward a public or unlisted article to a board
 via the "Forward to Board" autocomplete on the article detail page, provided
 the article's `forwardable` flag is `true` (the default). Authors and admins
-can forward regardless of visibility or the forwardable flag. Authors control
+can forward regardless of visibility or the forwardable flag. Nobody can
+forward an article into a board open to a lower role than the widest board it
+is in, because its comments would be published with it; the picker does not
+offer such a board
+([ADR 0098](adr/0098-forwarding-never-widens-who-can-read-an-article.md)). Authors control
 forwarding via the "Allow forwarding" checkbox on the create/edit forms.
 Authors and admins can also remove an article from specific boards via the
 edit form. **Removing the last board is allowed only when that board is
@@ -3306,7 +3310,13 @@ POST `/api/push-subscriptions`) and `unsubscribe_push` (unsubscribe → DELETE
 endpoint). Reports back `push_subscribed`, `push_unsubscribed`,
 `push_permission_denied`, or `push_subscribe_error`.
 
-Source: `assets/js/push_manager_hook.js`
+A subscription belongs to the session that made it and ends with it
+([ADR 0099](adr/0099-a-push-subscription-belongs-to-its-session.md)).
+`push_subscription.js` hands it over again after a sign-in, for the account that
+turned push on in that browser only. It also removes the member's local drafts
+when they sign out.
+
+Source: `assets/js/push_manager_hook.js`, `assets/js/push_subscription.js`
 
 ### Web Push Architecture
 

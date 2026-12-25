@@ -131,12 +131,15 @@ defmodule Baudrate.Notification.WebPush do
           {:error, :gone}
 
         {:error, {:http_error, status, _body}} ->
-          Logger.warning("Web push delivery failed: HTTP #{status} for #{subscription.endpoint}")
+          Logger.warning(
+            "Web push delivery failed: HTTP #{status} for subscription #{subscription.id}"
+          )
+
           {:error, {:http_error, status}}
 
         {:error, reason} ->
           Logger.warning(
-            "Web push delivery error: #{inspect(reason)} for #{subscription.endpoint}"
+            "Web push delivery error: #{inspect(reason)} for subscription #{subscription.id}"
           )
 
           {:error, {:request_failed, reason}}
@@ -154,6 +157,10 @@ defmodule Baudrate.Notification.WebPush do
     notification =
       Repo.preload(notification, [:user, :actor_user, :actor_remote_actor, :article, :comment])
 
+    # What the in-app list withholds, a lock screen must not show.
+    notification =
+      Baudrate.Notification.withhold_unviewable_target(notification, notification.user_id)
+
     subscriptions =
       from(s in PushSubscription, where: s.user_id == ^notification.user_id)
       |> Repo.all()
@@ -164,13 +171,7 @@ defmodule Baudrate.Notification.WebPush do
       payload = build_payload(notification)
       payload_json = Jason.encode!(payload)
 
-      Enum.each(subscriptions, fn sub ->
-        case send_push(sub, payload_json) do
-          :ok -> :ok
-          {:error, :gone} -> Logger.debug("Removed stale push subscription #{sub.endpoint}")
-          {:error, reason} -> Logger.warning("Push delivery failed: #{inspect(reason)}")
-        end
-      end)
+      send_to_all(subscriptions, payload_json)
 
       :ok
     end
@@ -198,13 +199,7 @@ defmodule Baudrate.Notification.WebPush do
     if subscriptions != [] do
       payload_json = recipient |> build_dm_payload(sender, conversation_id) |> Jason.encode!()
 
-      Enum.each(subscriptions, fn sub ->
-        case send_push(sub, payload_json) do
-          :ok -> :ok
-          {:error, :gone} -> Logger.debug("Removed stale push subscription #{sub.endpoint}")
-          {:error, reason} -> Logger.warning("Push delivery failed: #{inspect(reason)}")
-        end
-      end)
+      send_to_all(subscriptions, payload_json)
     end
 
     :ok
@@ -239,6 +234,22 @@ defmodule Baudrate.Notification.WebPush do
   defp dm_sender_icon(_sender), do: nil
 
   # --- Private helpers ---
+
+  # One bad subscription must not cost the member's other devices the notice.
+  defp send_to_all(subscriptions, payload_json) do
+    Enum.each(subscriptions, fn sub ->
+      try do
+        case send_push(sub, payload_json) do
+          :ok -> :ok
+          {:error, :gone} -> Logger.debug("Removed stale push subscription #{sub.id}")
+          {:error, reason} -> Logger.warning("Push delivery failed: #{inspect(reason)}")
+        end
+      rescue
+        error ->
+          Logger.warning("Push delivery raised for #{sub.id}: #{inspect(error.__struct__)}")
+      end
+    end)
+  end
 
   defp load_vapid_keys do
     public_key_b64 = Setup.get_setting("vapid_public_key")

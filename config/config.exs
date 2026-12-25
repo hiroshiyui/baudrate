@@ -100,6 +100,8 @@ config :baudrate, Baudrate.Federation,
   delivery_max_attempts: 6,
   delivery_poll_interval: 60_000,
   delivery_max_concurrency: 10,
+  # Of those, at most this many to one domain.
+  delivery_max_per_domain: 4,
   delivery_backoff_schedule: [60, 300, 1800, 7200, 43200, 86400],
   # Per-domain circuit breaker (`Federation.DeliveryCircuits`): consecutive
   # unreachable results that open a domain's circuit, and how long each
@@ -111,6 +113,8 @@ config :baudrate, Baudrate.Federation,
   # Inbound queue (`Federation.InboundWorker`). Keep the concurrency below the
   # database pool size, so web requests always find a connection.
   inbound_max_concurrency: 4,
+  # Of those, at most this many from one domain.
+  inbound_max_per_domain: 2,
   inbound_max_attempts: 3,
   inbound_poll_interval: 30_000,
   inbound_task_timeout: 300_000,

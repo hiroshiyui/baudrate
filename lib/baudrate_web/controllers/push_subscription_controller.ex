@@ -9,6 +9,7 @@ defmodule BaudrateWeb.PushSubscriptionController do
   use BaudrateWeb, :controller
 
   alias Baudrate.Auth
+  alias Baudrate.Notification
   alias Baudrate.Notification.PushSubscription
   alias Baudrate.Repo
 
@@ -17,7 +18,7 @@ defmodule BaudrateWeb.PushSubscriptionController do
   plug :require_session_auth
 
   @doc """
-  Creates or updates a push subscription for the current user.
+  Creates or updates the push subscription of the current session (ADR 0099).
 
   Expects JSON body with:
   - `endpoint` — push service URL
@@ -31,47 +32,28 @@ defmodule BaudrateWeb.PushSubscriptionController do
     with {:ok, p256dh} <- decode_base64url(params["p256dh"], "p256dh"),
          :ok <- validate_binary_size(p256dh, 65, "p256dh"),
          {:ok, auth} <- decode_base64url(params["auth"], "auth"),
-         :ok <- validate_binary_size(auth, 16, "auth") do
+         :ok <- validate_binary_size(auth, 16, "auth"),
+         :ok <- validate_curve_point(p256dh) do
       attrs = %{
         endpoint: params["endpoint"],
         p256dh: p256dh,
         auth: auth,
-        user_agent: params["user_agent"],
-        user_id: user.id
+        user_agent: user_agent(params["user_agent"])
       }
 
-      # Upsert: if endpoint exists, update keys; otherwise insert
-      endpoint = params["endpoint"]
+      case Notification.save_push_subscription(user, conn.assigns.user_session_id, attrs) do
+        {:ok, _sub} ->
+          json(conn, %{status: "ok"})
 
-      case is_binary(endpoint) &&
-             Repo.one(from(s in PushSubscription, where: s.endpoint == ^endpoint)) do
-        nil ->
-          case %PushSubscription{} |> PushSubscription.changeset(attrs) |> Repo.insert() do
-            {:ok, _sub} ->
-              json(conn, %{status: "ok"})
+        {:error, :conflict} ->
+          conn
+          |> put_status(:conflict)
+          |> json(%{error: "endpoint_conflict"})
 
-            {:error, changeset} ->
-              conn
-              |> put_status(:unprocessable_entity)
-              |> json(%{errors: changeset_errors(changeset)})
-          end
-
-        existing ->
-          if existing.user_id == user.id do
-            case existing |> PushSubscription.changeset(attrs) |> Repo.update() do
-              {:ok, _sub} ->
-                json(conn, %{status: "ok"})
-
-              {:error, changeset} ->
-                conn
-                |> put_status(:unprocessable_entity)
-                |> json(%{errors: changeset_errors(changeset)})
-            end
-          else
-            conn
-            |> put_status(:conflict)
-            |> json(%{error: "endpoint_conflict"})
-          end
+        {:error, changeset} ->
+          conn
+          |> put_status(:unprocessable_entity)
+          |> json(%{errors: changeset_errors(changeset)})
       end
     else
       {:error, field} ->
@@ -83,6 +65,11 @@ defmodule BaudrateWeb.PushSubscriptionController do
         conn
         |> put_status(:unprocessable_entity)
         |> json(%{errors: %{field => ["invalid size"]}})
+
+      {:error, field, :invalid_key} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{errors: %{field => ["is not a valid key"]}})
     end
   end
 
@@ -94,7 +81,7 @@ defmodule BaudrateWeb.PushSubscriptionController do
   """
   def delete(conn, params) do
     user = conn.assigns.current_user
-    endpoint = params["endpoint"]
+    endpoint = if is_binary(params["endpoint"]), do: params["endpoint"], else: ""
 
     case Repo.one(
            from(s in PushSubscription,
@@ -120,7 +107,9 @@ defmodule BaudrateWeb.PushSubscriptionController do
     if session_token do
       case Auth.get_user_by_session_token(session_token) do
         {:ok, user} ->
-          assign(conn, :current_user, user)
+          conn
+          |> assign(:current_user, user)
+          |> assign(:user_session_id, Auth.session_id_by_token(session_token))
 
         _ ->
           conn
@@ -147,6 +136,18 @@ defmodule BaudrateWeb.PushSubscriptionController do
 
   defp validate_binary_size(binary, expected, _field) when byte_size(binary) == expected, do: :ok
   defp validate_binary_size(_binary, _expected, field), do: {:error, field, :invalid_size}
+
+  # 65 bytes that are no point on P-256 raise when a push is encrypted for them.
+  defp validate_curve_point(p256dh) do
+    {_public, private} = :crypto.generate_key(:ecdh, :prime256v1)
+    _secret = :crypto.compute_key(:ecdh, p256dh, private, :prime256v1)
+    :ok
+  rescue
+    _ -> {:error, "p256dh", :invalid_key}
+  end
+
+  defp user_agent(value) when is_binary(value), do: Baudrate.Text.truncate(value, 255)
+  defp user_agent(_), do: nil
 
   defp changeset_errors(changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->

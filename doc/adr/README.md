@@ -114,9 +114,11 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0092](0092-libvips-loads-four-formats.md) | libvips loads four formats | Accepted |
 | [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) | A security key is a second factor on its own | Accepted |
 | [0094](0094-sign-in-tokens-are-bound-to-the-credentials.md) | Sign-in tokens are bound to the credentials they were minted with | Accepted |
-| [0095](0095-an-article-already-here-is-not-linked-into-a-wider-board.md) | An article already here is not linked into a wider board | Accepted |
+| [0095](0095-an-article-already-here-is-not-linked-into-a-wider-board.md) | An article already here is not linked into a wider board | Accepted; extended to forwarding the article itself by [0098](0098-forwarding-never-widens-who-can-read-an-article.md) |
 | [0096](0096-the-server-runs-only-pinned-toolchains.md) | The server runs only pinned toolchains | Accepted |
 | [0097](0097-nobody-moderates-their-own-content.md) | Nobody moderates their own content | Accepted |
+| [0098](0098-forwarding-never-widens-who-can-read-an-article.md) | Forwarding never widens who can read an article | Accepted |
+| [0099](0099-a-push-subscription-belongs-to-its-session.md) | A push subscription belongs to the session that made it | Accepted |
 
 ## Writing a new ADR
 

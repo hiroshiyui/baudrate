@@ -31,6 +31,7 @@ import CopyToClipboardHook from "./copy_to_clipboard_hook"
 import DeviceTimeZoneHook from "./device_time_zone_hook"
 import HashtagAutocompleteHook from "./hashtag_autocomplete_hook"
 import PushManagerHook from "./push_manager_hook"
+import {clearDraftsOnSignOut, syncPushSubscription} from "./push_subscription"
 import DraftSaveHook from "./draft_save_hook"
 import ChallengeHook from "./challenge_hook"
 import FocusTrapHook from "./focus_trap_hook"
@@ -413,6 +414,9 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/service_worker.js", {scope: "/"}).catch(() => {})
   })
 }
+
+window.addEventListener("load", syncPushSubscription)
+clearDraftsOnSignOut()
 
 // connect if there are any LiveViews on the page
 liveSocket.connect()

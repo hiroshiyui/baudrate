@@ -1,6 +1,8 @@
 // LiveView hook for Web Push subscription management.
 // Handles service worker registration, push permission, and subscription lifecycle.
 
+import {forgetPushOwner, ownsPush, saveSubscription} from "./push_subscription"
+
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4)
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/")
@@ -10,15 +12,6 @@ function urlBase64ToUint8Array(base64String) {
     outputArray[i] = rawData.charCodeAt(i)
   }
   return outputArray
-}
-
-function arrayBufferToBase64Url(buffer) {
-  const bytes = new Uint8Array(buffer)
-  let binary = ""
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
 const PushManagerHook = {
@@ -51,7 +44,8 @@ const PushManagerHook = {
       .then((subscription) => {
         this.pushEvent("push_support", {
           supported: true,
-          subscribed: !!subscription,
+          // Another account may have turned it on in this browser.
+          subscribed: !!subscription && ownsPush(),
         })
       })
       .catch(() => {
@@ -78,25 +72,7 @@ const PushManagerHook = {
 
     this.registration.pushManager
       .subscribe({ userVisibleOnly: true, applicationServerKey })
-      .then((subscription) => {
-        const key = subscription.getKey("p256dh")
-        const auth = subscription.getKey("auth")
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
-
-        return fetch("/api/push-subscriptions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-csrf-token": csrfToken,
-          },
-          body: JSON.stringify({
-            endpoint: subscription.endpoint,
-            p256dh: arrayBufferToBase64Url(key),
-            auth: arrayBufferToBase64Url(auth),
-            user_agent: navigator.userAgent,
-          }),
-        })
-      })
+      .then((subscription) => saveSubscription(subscription))
       .then((response) => {
         this.setLoading(false)
         if (response.ok) {
@@ -140,6 +116,7 @@ const PushManagerHook = {
         })
       })
       .then(() => {
+        forgetPushOwner()
         this.setLoading(false)
         this.pushEvent("push_unsubscribed", {})
       })

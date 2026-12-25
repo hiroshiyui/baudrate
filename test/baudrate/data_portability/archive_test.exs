@@ -231,9 +231,13 @@ defmodule Baudrate.DataPortability.ArchiveTest do
         label: "Visible Key Label"
       })
 
+    {:ok, push_session, _} = Baudrate.Auth.create_user_session(user.id)
+    push_session_id = Baudrate.Auth.session_id_by_token(push_session)
+
     Repo.insert!(
       PushSubscription.changeset(%PushSubscription{}, %{
         user_id: user.id,
+        user_session_id: push_session_id,
         endpoint: "https://push.example/#{m.push_endpoint}",
         p256dh: m.push_p256dh,
         auth: m.push_auth

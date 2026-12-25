@@ -13,7 +13,7 @@ defmodule Baudrate.Notification do
   import Ecto.Query
 
   alias Baudrate.Auth
-  alias Baudrate.Notification.{Notification, PubSub, WebPush}
+  alias Baudrate.Notification.{Notification, PubSub, PushSubscription, WebPush}
   alias Baudrate.Repo
   alias Baudrate.Setup.User
 
@@ -200,17 +200,56 @@ defmodule Baudrate.Notification do
   # leave the title on the reader's notifications. The notice stays; its
   # target is withheld. A deleted article is the page's to word ("a removed
   # post", or the title for its author), and an author always sees their own.
-  defp withhold_unviewable_target(
-         %Notification{article: %{deleted_at: nil} = article} = n,
-         user_id
-       )
-       when article.user_id != user_id do
+  #
+  # Public for `WebPush`, which names the same things on a lock screen.
+  @doc false
+  def withhold_unviewable_target(
+        %Notification{article: %{deleted_at: nil} = article} = n,
+        user_id
+      )
+      when article.user_id != user_id do
     if Baudrate.Content.Interactions.article_visible_to_user?(article.id, user_id),
       do: n,
       else: %{n | article: nil, comment: nil}
   end
 
-  defp withhold_unviewable_target(n, _user_id), do: n
+  def withhold_unviewable_target(n, _user_id), do: n
+
+  @doc """
+  Stores the browser push subscription of session `session_id`, replacing the one
+  it had (ADR 0099). `attrs` holds `:endpoint`, `:p256dh`, `:auth` and
+  `:user_agent`.
+
+  Returns `{:error, :conflict}` when the endpoint belongs to another account.
+  """
+  @spec save_push_subscription(User.t(), integer(), map()) ::
+          {:ok, PushSubscription.t()} | {:error, :conflict | Ecto.Changeset.t()}
+  def save_push_subscription(%User{id: user_id}, session_id, attrs) do
+    attrs = Map.merge(attrs, %{user_id: user_id, user_session_id: session_id})
+
+    # Checked first, so that nothing malformed reaches a query.
+    case PushSubscription.changeset(%PushSubscription{}, attrs) do
+      %{valid?: false} = changeset -> {:error, %{changeset | action: :insert}}
+      _ -> Repo.transaction(fn -> replace_push_subscription(user_id, session_id, attrs) end)
+    end
+  end
+
+  defp replace_push_subscription(user_id, session_id, %{endpoint: endpoint} = attrs) do
+    Repo.delete_all(
+      from(s in PushSubscription,
+        where: s.user_session_id == ^session_id and s.endpoint != ^endpoint
+      )
+    )
+
+    existing = Repo.get_by(PushSubscription, endpoint: endpoint) || %PushSubscription{}
+
+    if existing.user_id not in [nil, user_id], do: Repo.rollback(:conflict)
+
+    case existing |> PushSubscription.changeset(attrs) |> Repo.insert_or_update() do
+      {:ok, subscription} -> subscription
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
 
   @doc """
   Marks read the group `notification` is listed in (see

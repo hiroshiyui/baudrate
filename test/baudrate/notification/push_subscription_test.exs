@@ -6,62 +6,68 @@ defmodule Baudrate.Notification.PushSubscriptionTest do
   setup do
     Baudrate.Setup.seed_roles_and_permissions()
     user = create_user("push_sub")
-    %{user: user}
+    {:ok, token, _} = Baudrate.Auth.create_user_session(user.id)
+    %{user: user, session_id: Baudrate.Auth.session_id_by_token(token)}
   end
 
   describe "changeset/2" do
-    test "valid changeset with all required fields", %{user: user} do
+    test "valid changeset with all required fields", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/send/abc123",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert changeset.valid?
     end
 
-    test "valid changeset with optional user_agent", %{user: user} do
+    test "valid changeset with optional user_agent", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/send/abc123",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
         user_agent: "Mozilla/5.0",
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert changeset.valid?
     end
 
-    test "requires endpoint", %{user: user} do
+    test "requires endpoint", %{user: user, session_id: session_id} do
       attrs = %{
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert %{endpoint: ["can't be blank"]} = errors_on(changeset)
     end
 
-    test "requires p256dh", %{user: user} do
+    test "requires p256dh", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/send/abc123",
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert %{p256dh: ["can't be blank"]} = errors_on(changeset)
     end
 
-    test "requires auth", %{user: user} do
+    test "requires auth", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/send/abc123",
         p256dh: :crypto.strong_rand_bytes(65),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
@@ -79,12 +85,13 @@ defmodule Baudrate.Notification.PushSubscriptionTest do
       assert %{user_id: ["can't be blank"]} = errors_on(changeset)
     end
 
-    test "validates endpoint max length", %{user: user} do
+    test "validates endpoint max length", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/" <> String.duplicate("a", 2049),
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
@@ -92,48 +99,52 @@ defmodule Baudrate.Notification.PushSubscriptionTest do
       assert Enum.any?(errors[:endpoint] || [], &(&1 =~ "at most"))
     end
 
-    test "rejects non-HTTPS endpoint (http://)", %{user: user} do
+    test "rejects non-HTTPS endpoint (http://)", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "http://push.example.com/send/abc123",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert %{endpoint: ["must be a valid HTTPS URL"]} = errors_on(changeset)
     end
 
-    test "rejects non-URL endpoint", %{user: user} do
+    test "rejects non-URL endpoint", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "not-a-url",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert %{endpoint: ["must be a valid HTTPS URL"]} = errors_on(changeset)
     end
 
-    test "rejects file:// scheme endpoint", %{user: user} do
+    test "rejects file:// scheme endpoint", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "file:///etc/passwd",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       changeset = PushSubscription.changeset(%PushSubscription{}, attrs)
       assert %{endpoint: ["must be a valid HTTPS URL"]} = errors_on(changeset)
     end
 
-    test "enforces unique endpoint constraint", %{user: user} do
+    test "enforces unique endpoint constraint", %{user: user, session_id: session_id} do
       attrs = %{
         endpoint: "https://push.example.com/send/unique123",
         p256dh: :crypto.strong_rand_bytes(65),
         auth: :crypto.strong_rand_bytes(16),
-        user_id: user.id
+        user_id: user.id,
+        user_session_id: session_id
       }
 
       {:ok, _sub} =

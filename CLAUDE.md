@@ -191,6 +191,9 @@ that kind goes in it.
   half-login is read only through `HalfLogin.user/1` (10 min, bound to credentials, ADR 0084).
   The `user_auth`/`totp_reset` tokens are single-use (`Auth.SignInNonces`, ADR 0090) and
   carry `HalfLogin.stamp/1` of the verified credentials (ADR 0094).
+- A push subscription belongs to the session that made it, one each, and dies with it by
+  foreign key (ADR 0099); a push names only what the recipient may open
+  (`Notification.withhold_unviewable_target/2`).
 - WebAuthn: store the full `Wax.Challenge`; `pop/3` requires the purpose; `wax_` origin
   must equal `window.location.origin` exactly.
 - Session deletion only through `Auth.Sessions`; keep "this" session by row id, never token.
@@ -232,7 +235,8 @@ that kind goes in it.
 - Forwarding checks the source board's view gate and refuses soft-deleted sources, in
   the context (clients supply the id). Another member's local comment forwards only from
   a thread that federates, and only while its author may act (ADR 0085). A post that is
-  already an article is never linked into a wider board (ADR 0095). A local comment
+  already an article is never linked into a wider board (ADR 0095), nor is an article
+  forwarded into one, by anyone (ADR 0098). A local comment
   materializes once (`articles.forwarded_from_comment_id`); every forward handler is
   rate-limited (`ArticleHelpers.check_forward_rate_limit/1`).
 - A locked or soft-deleted article refuses inbound replies; a soft-deleted article or
@@ -277,6 +281,8 @@ that kind goes in it.
 - `Repo.sanitize_like/1` for ILIKE input. Avatar sizes are integers `[120, 48, 36, 24]`.
 
 ### Operations and infrastructure
+- A root Ansible task never acts on a path the service user or another local user can swap
+  (`ansible_privilege_test.exs`).
 - **One node** (ADR 0033): no clustering, no shared rate-limit store; security state
   lives in the database, never ETS.
 - Health report only on the loopback listener (ADR 0035); alerts after two failing polls,

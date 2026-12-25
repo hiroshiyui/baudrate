@@ -2846,7 +2846,8 @@ defmodule Baudrate.Federation.InboxHandler do
 
         if poll.article && poll.article.remote_actor_id == remote_actor.id do
           {_mode, options} = extract_poll_options(object)
-          voters_count = remote_count(object["votersCount"])
+          # As it came: a bad value fails the changeset, and the numbers stand.
+          voters_count = object["votersCount"] || 0
 
           option_counts =
             Enum.map(options, fn opt ->
