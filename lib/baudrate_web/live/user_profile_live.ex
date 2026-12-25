@@ -298,7 +298,8 @@ defmodule BaudrateWeb.UserProfileLive do
     {:noreply,
      socket
      |> assign(:activity_limit, new_limit)
-     |> load_activity(user_id, new_limit)}
+     |> load_activity(user_id, new_limit)
+     |> focus_first_new(:recent_activity, new_limit - @per_page)}
   end
 
   # The button is gone, but anyone may still send the event.
@@ -312,7 +313,8 @@ defmodule BaudrateWeb.UserProfileLive do
     {:noreply,
      socket
      |> assign(:boosted_limit, new_limit)
-     |> load_boosted(user_id, new_limit)}
+     |> load_boosted(user_id, new_limit)
+     |> focus_first_new(:boosted_activity, new_limit - @per_page)}
   end
 
   # The button is gone, but anyone may still send the event.
@@ -379,6 +381,20 @@ defmodule BaudrateWeb.UserProfileLive do
         end
     end
   end
+
+  # The button moves below the new items, and is gone after the last of them, so
+  # focus goes to the first one the click brought in.
+  defp focus_first_new(socket, list, shown) do
+    case Enum.at(socket.assigns[list], shown) do
+      nil -> socket
+      entry -> push_event(socket, "focus", %{id: entry_dom_id(list, entry)})
+    end
+  end
+
+  defp entry_dom_id(:recent_activity, {:article, article}), do: "article-#{article.slug}"
+  defp entry_dom_id(:recent_activity, {:comment, comment}), do: "comment-#{comment.id}"
+  defp entry_dom_id(:boosted_activity, {:article, _at, a}), do: "boosted-article-#{a.id}"
+  defp entry_dom_id(:boosted_activity, {:comment, _at, c}), do: "boosted-comment-#{c.id}"
 
   defp load_activity(socket, user_id, limit) do
     viewer = socket.assigns[:current_user]

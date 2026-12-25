@@ -252,6 +252,10 @@ defmodule BaudrateWeb.UserProfileLiveTest do
       # Click load more to get the remaining items
       html = lv |> element(~s(button[phx-click="load_more_activity"])) |> render_click()
       refute html =~ ~s(phx-click="load_more_activity")
+
+      # The button is gone: focus moves to the first item it brought in.
+      assert_push_event(lv, "focus", %{id: id})
+      assert has_element?(lv, "#" <> id)
     end
 
     test "hides load more button when 10 or fewer items", %{conn: conn} do
@@ -420,6 +424,10 @@ defmodule BaudrateWeb.UserProfileLiveTest do
 
       html = lv |> element(~s(button[phx-click="load_more_boosted"])) |> render_click()
       refute html =~ ~s(phx-click="load_more_boosted")
+
+      # The button is gone: focus moves to the first item it brought in.
+      assert_push_event(lv, "focus", %{id: id})
+      assert has_element?(lv, "#" <> id)
     end
   end
 
