@@ -24,20 +24,22 @@ defmodule BaudrateWeb.FeatureCase do
 
   use ExUnit.CaseTemplate
 
-  # `use Wallaby.DSL`, except that `visit/2` is this module's own (below).
+  # `use Wallaby.DSL`, except that `visit/2` and `click/2` are this module's own
+  # (below).
   alias Wallaby.Query
   import Kernel, except: [tap: 2]
-  import Wallaby.Browser, except: [visit: 2]
+  import Wallaby.Browser, except: [visit: 2, click: 2]
 
   using do
     quote do
-      # `use Wallaby.DSL`, except that `visit/2` is `FeatureCase.visit/2`,
-      # which waits for the page's LiveView to connect.
+      # `use Wallaby.DSL`, except that `visit/2` waits for the page's LiveView
+      # to connect and `click/2` scrolls a control out from under the status
+      # line.
       alias Wallaby.Browser
       alias Wallaby.Element
       alias Wallaby.Query
       import Kernel, except: [tap: 2]
-      import Wallaby.Browser, except: [visit: 2]
+      import Wallaby.Browser, except: [visit: 2, click: 2]
 
       import Wallaby.Feature
       import BaudrateWeb.ConnCase, only: [setup_user: 1, log_in_user: 2]
@@ -45,6 +47,7 @@ defmodule BaudrateWeb.FeatureCase do
       import BaudrateWeb.FeatureCase,
         only: [
           visit: 2,
+          click: 2,
           wait_for_liveview: 1,
           log_in_via_browser: 2,
           submit_login_form: 3,
@@ -129,6 +132,29 @@ defmodule BaudrateWeb.FeatureCase do
     |> Wallaby.Browser.visit(path)
     |> wait_for_liveview()
   end
+
+  @doc """
+  Clicks as Wallaby does, but scrolls first when the status line covers the
+  control.
+
+  WebDriver scrolls only to what is outside the window. A control under the
+  fixed status line counts as inside it, so the click is refused where a person
+  would scroll a little. Anything else that covers a control still fails.
+  """
+  def click(%Wallaby.Session{} = session, %Query{} = query) do
+    Wallaby.Browser.click(session, query)
+  rescue
+    error in RuntimeError ->
+      if error.message =~ ~r/because another element <[^>]*status-line[^>]*> obscures it/ do
+        session
+        |> execute_script("window.scrollBy({top: 150, behavior: 'instant'})")
+        |> Wallaby.Browser.click(query)
+      else
+        reraise error, __STACKTRACE__
+      end
+  end
+
+  def click(parent, query_or_button), do: Wallaby.Browser.click(parent, query_or_button)
 
   @doc """
   Waits for the page's LiveView to connect. A page without one (a controller

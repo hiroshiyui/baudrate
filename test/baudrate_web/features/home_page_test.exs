@@ -16,7 +16,7 @@ defmodule BaudrateWeb.Features.HomePageTest do
 
     session
     |> visit("/")
-    |> assert_has(Query.text("Boards"))
+    |> assert_has(Query.css("#main-content h2", text: "Boards"))
     |> assert_has(Query.text(board.name))
   end
 
