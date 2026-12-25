@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
-## [Unreleased]
+## [2.7.0] — 2026-12-25
 
 The rest of the security audit that found the flaw fixed in v2.6.1. Deploy
 promptly. There are **two migrations** (push subscriptions belong to a session;
