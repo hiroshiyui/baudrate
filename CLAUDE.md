@@ -229,7 +229,8 @@ that kind goes in it.
   for admins only: queue, count, notice and decision ask `Moderation.Recusal` (ADR 0097,
   `recusal_test.exs`).
 - Cross-posted articles need rights on every board; never remove an article from its
-  last board unless that board federates (`may_leave_board?/2`). Moving needs both
+  last board unless that board federates (`may_leave_board?/2`); leaving the last *federated*
+  board withdraws it with `Delete`. Moving needs both
   boards (ADR 0075).
 - Reports of timeline items, DMs and remote actors go through `Moderation.report_*`,
   which check the reporter can see the target. Site rules are retired, never deleted

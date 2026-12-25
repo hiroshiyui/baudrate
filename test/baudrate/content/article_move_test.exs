@@ -184,6 +184,64 @@ defmodule Baudrate.Content.ArticleMoveTest do
     end
   end
 
+  describe "leaving a board" do
+    setup ctx do
+      %{quiet: board(%{ap_enabled: false}), follower: followed_by_remote(ctx.a)}
+    end
+
+    test "the last federated one withdraws the article from other servers", ctx do
+      art = article(ctx.author, [ctx.a, ctx.quiet])
+      Repo.delete_all(DeliveryJob)
+
+      assert {:ok, left} = Content.remove_article_from_board(art, ctx.a, ctx.author)
+
+      assert board_ids(left) == [ctx.quiet.id]
+      assert queued?("Delete", ctx.follower.inbox)
+    end
+
+    test "nothing is withdrawn while it still federates", ctx do
+      in_two = article(ctx.author, [ctx.a, ctx.b])
+      # In no board, it goes on federating to its author's followers.
+      in_one = article(ctx.author, [ctx.a])
+      in_quiet = article(ctx.author, [ctx.a, ctx.quiet])
+      Repo.delete_all(DeliveryJob)
+
+      assert {:ok, _} = Content.remove_article_from_board(in_two, ctx.a, ctx.author)
+      assert {:ok, _} = Content.remove_article_from_board(in_one, ctx.a, ctx.author)
+      assert {:ok, _} = Content.remove_article_from_board(in_quiet, ctx.quiet, ctx.author)
+
+      refute queued?("Delete", ctx.follower.inbox)
+    end
+
+    test "a remote article is never withdrawn by us", ctx do
+      {:ok, %{article: art}} =
+        Content.create_remote_article(
+          %{
+            title: "Theirs",
+            body: "Body",
+            slug: "remote-#{uid()}",
+            ap_id: "https://remote.example/articles/#{uid()}",
+            remote_actor_id: remote_actor().id
+          },
+          [ctx.a.id, ctx.quiet.id]
+        )
+
+      Repo.delete_all(DeliveryJob)
+      assert {:ok, _} = Content.remove_article_from_board(art, ctx.a, ctx.admin)
+      refute queued?("Delete", ctx.follower.inbox)
+    end
+
+    test "emptying a board into one the article is already in withdraws it too", ctx do
+      art = article(ctx.author, [ctx.a, ctx.quiet])
+      Repo.delete_all(DeliveryJob)
+
+      assert {:ok, 1} = Content.move_board_articles(ctx.a, ctx.quiet, ctx.admin)
+
+      assert board_ids(art) == [ctx.quiet.id]
+      assert queued?("Delete", ctx.follower.inbox)
+    end
+  end
+
   describe "move_board_articles/3" do
     test "empties a board so it can be deleted", ctx do
       one = article(ctx.author, [ctx.a])

@@ -1055,6 +1055,10 @@ defmodule Baudrate.Content.Articles do
   two removals racing each other cannot both see a second board, and it
   reads the board's current row rather than the struct handed in.
 
+  A local article left in no federated board, though still in another, is
+  withdrawn from other servers with `Delete`, as a move withdraws it (ADR
+  0075), in the same transaction.
+
   Returns `{:ok, updated_article}` with refreshed boards on success,
   `{:error, :unauthorized}` if the user cannot remove,
   `{:error, :not_in_board}` if the article is not in the target board, and
@@ -1074,9 +1078,11 @@ defmodule Baudrate.Content.Articles do
         {:error, :not_in_board}
 
       true ->
-        with {:ok, :removed} <- delete_board_link(article, board) do
-          article = Repo.preload(article, :boards, force: true)
-
+        with {:ok, {_before, article}} <-
+               Baudrate.Federation.federate(
+                 fn -> delete_board_link(article, board) end,
+                 &withdraw_if_unfederated/1
+               ) do
           ContentPubSub.broadcast_to_board(board.id, :article_deleted, %{
             article_id: article.id
           })
@@ -1086,24 +1092,48 @@ defmodule Baudrate.Content.Articles do
     end
   end
 
+  # Returns `{:ok, {article as it was, article as it is}}`, inside the caller's
+  # transaction.
   defp delete_board_link(article, board) do
-    Repo.transaction(fn ->
-      Repo.one!(from(a in Article, where: a.id == ^article.id, select: a.id, lock: "FOR UPDATE"))
+    Repo.one!(from(a in Article, where: a.id == ^article.id, select: a.id, lock: "FOR UPDATE"))
 
-      links = from(ba in BoardArticle, where: ba.article_id == ^article.id)
+    before = Repo.preload(article, [:boards, :user], force: true)
 
-      cond do
-        not Repo.exists?(where(links, [ba], ba.board_id == ^board.id)) ->
-          Repo.rollback(:not_in_board)
+    cond do
+      not Enum.any?(before.boards, &(&1.id == board.id)) ->
+        {:error, :not_in_board}
 
-        Repo.aggregate(links, :count) <= 1 and not Board.federated?(Repo.get!(Board, board.id)) ->
-          Repo.rollback(:last_board)
+      not Permissions.may_leave_board?(before, Enum.find(before.boards, &(&1.id == board.id))) ->
+        {:error, :last_board}
 
-        true ->
-          Repo.delete_all(where(links, [ba], ba.board_id == ^board.id))
-          :removed
-      end
-    end)
+      true ->
+        {:ok, {before, unlink(before, board)}}
+    end
+  end
+
+  defp unlink(article, board) do
+    Repo.delete_all(
+      from(ba in BoardArticle, where: ba.article_id == ^article.id and ba.board_id == ^board.id)
+    )
+
+    Repo.preload(article, [:boards, :user], force: true)
+  end
+
+  # A local article that has left the last federated board it was in is taken
+  # back from the servers it was sent to (ADR 0075); staying in a board that
+  # does not federate is not a reason for them to keep it.
+  defp withdraw_if_unfederated({before, now}) do
+    if stops_federating?(before, now),
+      do: Baudrate.Federation.Publisher.publish_article_deleted(before),
+      else: :ok
+  end
+
+  defp stops_federating?(before, now) do
+    alias Baudrate.Federation.Delivery
+
+    not is_nil(before.user_id) and is_nil(before.deleted_at) and
+      Delivery.article_boards_federated?(before) and
+      not Delivery.article_boards_federated?(now)
   end
 
   @doc """
@@ -1176,11 +1206,7 @@ defmodule Baudrate.Content.Articles do
         {:error, :already_in_board}
 
       true ->
-        Repo.delete_all(
-          from(ba in BoardArticle,
-            where: ba.article_id == ^article.id and ba.board_id == ^from.id
-          )
-        )
+        unlink(before, from)
 
         with {:ok, _} <- add_article_to_board(article, to.id) do
           {:ok, {before, Repo.preload(before, [:boards, :user], force: true)}}
@@ -1189,13 +1215,9 @@ defmodule Baudrate.Content.Articles do
   end
 
   defp publish_move(before, moved, to) do
-    alias Baudrate.Federation.{Delivery, Publisher}
+    alias Baudrate.Federation.Publisher
 
-    stops_federating? =
-      not is_nil(before.user_id) and Delivery.article_boards_federated?(before) and
-        not Delivery.article_boards_federated?(moved)
-
-    if stops_federating? do
+    if stops_federating?(before, moved) do
       Publisher.publish_article_deleted(before)
     else
       Publisher.publish_article_forwarded(moved, to)
@@ -1264,12 +1286,16 @@ defmodule Baudrate.Content.Articles do
   end
 
   defp leave_board(article, from) do
-    Repo.delete_all(
-      from(ba in BoardArticle, where: ba.article_id == ^article.id and ba.board_id == ^from.id)
-    )
-
-    ContentPubSub.broadcast_to_board(from.id, :article_deleted, %{article_id: article.id})
-    :ok
+    with {:ok, _} <-
+           Baudrate.Federation.federate(
+             fn -> delete_board_link(article, from) end,
+             &withdraw_if_unfederated/1
+           ) do
+      ContentPubSub.broadcast_to_board(from.id, :article_deleted, %{article_id: article.id})
+      :ok
+    else
+      {:error, _} -> :error
+    end
   end
 
   # --- Remote Articles ---
