@@ -29,4 +29,15 @@ defmodule BaudrateWeb.Plugs.SetThemeTest do
     assert conn.assigns[:theme_light] == "cupcake"
     assert conn.assigns[:theme_dark] == "dracula"
   end
+
+  # No route matches, so the plug that assigns the theme never runs.
+  test "a page for an unknown address uses the site's themes", %{conn: conn} do
+    Setup.set_setting("theme_light", "cupcake")
+    Setup.set_setting("theme_dark", "dracula")
+
+    html = conn |> get("/no-such-page") |> html_response(404)
+
+    assert html =~ ~s(data-theme-light="cupcake")
+    assert html =~ ~s(data-theme-dark="dracula")
+  end
 end

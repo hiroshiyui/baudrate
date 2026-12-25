@@ -250,6 +250,11 @@
   background-color: var(--color-base-100);
 }
 
+/* The numbered markers of the setup wizard, which daisyUI always draws round. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .steps .step::after {
+  border-radius: 0;
+}
+
 :is([data-theme="textmode"], [data-theme="textmodedark"]) .navbar {
   border-bottom: 1px solid var(--textmode-frame);
 }

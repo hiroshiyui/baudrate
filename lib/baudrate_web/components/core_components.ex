@@ -496,7 +496,6 @@ defmodule BaudrateWeb.CoreComponents do
   attr :id, :string, required: true
   attr :rows, :list, required: true
   attr :row_id, :any, default: nil, doc: "the function for generating the row id"
-  attr :row_click, :any, default: nil, doc: "the function for handling phx-click on each row"
 
   attr :row_item, :any,
     default: &Function.identity/1,
@@ -530,11 +529,7 @@ defmodule BaudrateWeb.CoreComponents do
         phx-update={is_struct(@rows, Phoenix.LiveView.LiveStream) && "stream"}
       >
         <tr :for={row <- @rows} class="core-table-row" id={@row_id && @row_id.(row)}>
-          <td
-            :for={col <- @col}
-            phx-click={@row_click && @row_click.(row)}
-            class={@row_click && "hover:cursor-pointer"}
-          >
+          <td :for={col <- @col}>
             {render_slot(col, @row_item.(row))}
           </td>
           <td :if={@action != []} class="w-0 font-semibold">
@@ -919,9 +914,9 @@ defmodule BaudrateWeb.CoreComponents do
       phx-key="Escape"
     >
       <div class="report-modal-box modal-box">
-        <h3 id="report-modal-title" class="report-modal-title dialog-title font-bold text-lg">
+        <h2 id="report-modal-title" class="report-modal-title dialog-title font-bold text-lg">
           {@title}
-        </h3>
+        </h2>
         <p :if={@target_label} class="report-modal-target text-sm text-base-content/70 mt-1 truncate">
           {@target_label}
         </p>

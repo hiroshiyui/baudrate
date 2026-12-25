@@ -28,6 +28,8 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 - **Lists work from the keyboard**, as on a BBS: arrows or `j`/`k` move, `→` or
   Enter opens, `←` goes back, `/` searches and `?` shows the help, which also
   turns the keys off. `j` and `k` step through comments too.
+- **The browser's own bar takes the colour of the menu bar** on a phone, and
+  follows the theme, instead of always being turquoise.
 - **An article opens with a header block** that names its author, board and date,
   and replies hang from thinner, tighter lines.
 
@@ -38,6 +40,9 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
   (WCAG AA) in the default themes, Light and Dark. The content warning field has
   a visible frame. The current page is underlined in the desktop menu.
 - Warning text was dark brown on dark grey in every dark theme.
+- The "Page not found" page of an address that never existed ignored the theme the
+  admin chose and used the default one.
+- Dialog titles skipped a heading level, which screen reader users navigate by.
 - The end of a long unbroken title was cut off in lists, and a long field label
   could make a page scroll sideways on a phone.
 

@@ -1,8 +1,11 @@
 <!DOCTYPE html>
+<%!-- An address that matches no route is answered before the plug that assigns
+     the theme runs, so its 404 page asks for the site's choice here. --%>
+<% site_theme = Baudrate.Setup.get_theme_settings() %>
 <html
   lang={String.replace(assigns[:locale] || "en", "_", "-")}
-  data-theme-light={assigns[:theme_light] || Baudrate.Setup.default_light_theme()}
-  data-theme-dark={assigns[:theme_dark] || Baudrate.Setup.default_dark_theme()}
+  data-theme-light={assigns[:theme_light] || site_theme.light}
+  data-theme-dark={assigns[:theme_dark] || site_theme.dark}
 >
   <head>
     <meta charset="utf-8" />

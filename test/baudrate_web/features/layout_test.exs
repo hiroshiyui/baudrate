@@ -511,6 +511,47 @@ defmodule BaudrateWeb.Features.LayoutTest do
     check_layout(session, paths, themes)
   end
 
+  # What a visitor meets before signing in, and the pages shown when something
+  # is wrong. No route matches the last one, so no plug has assigned the theme.
+  @tag theme_pair: :aqua
+  feature "guest, setup and error pages fit the screen, Aqua themes", %{session: session} do
+    check_signed_out_pages(session, @aqua)
+  end
+
+  @tag theme_pair: :aqua
+  feature "open dialogs are readable, Aqua themes", %{session: session, user: member} do
+    check_dialogs(session, member, @aqua)
+  end
+
+  @tag theme_pair: :textmode
+  feature "guest, setup and error pages fit the screen, text mode themes", %{session: session} do
+    check_signed_out_pages(session, @textmode)
+  end
+
+  @tag theme_pair: :textmode
+  feature "open dialogs are readable, text mode themes", %{session: session, user: member} do
+    check_dialogs(session, member, @textmode)
+  end
+
+  # The browser's own bar follows the menu bar when the theme changes.
+  feature "theme-color is the menu bar's colour", %{session: session} do
+    for {pref, theme} <- @textmode, do: Baudrate.Setup.set_setting("theme_#{pref}", theme)
+    colour = "return document.querySelector('meta[name=theme-color]').content"
+    bar = "return getComputedStyle(document.getElementById('site-header')).backgroundColor"
+
+    session = session |> visit("/") |> execute_script(set_theme("dark")) |> visit("/")
+    assert js_value(session, colour) == "rgb(207, 207, 207)"
+
+    for {pref, theme} <- @aqua, do: Baudrate.Setup.set_setting("theme_#{pref}", theme)
+    session = visit(session, "/")
+    dark = js_value(session, colour)
+    assert dark == js_value(session, bar)
+
+    execute_script(session, "document.querySelector('[data-phx-theme=light]').click()")
+    assert js_value(session, colour) == js_value(session, bar)
+    refute js_value(session, colour) == dark
+  end
+
   # The crawl above allows a table to scroll inside its own container. These
   # must not at a desktop width: their actions were out of sight past the edge.
   # Nor may a cell clip its text, which hid delivery errors and the reasons in
@@ -687,6 +728,93 @@ defmodule BaudrateWeb.Features.LayoutTest do
              theme
 
     js_value(session, @overflow) ++ js_value(session, @contrast) ++ menu_problems(session)
+  end
+
+  defp check_open_page(session),
+    do: js_value(session, @overflow) ++ js_value(session, @contrast)
+
+  defp check_signed_out_pages(session, themes) do
+    paths = ["/login", "/register", "/password-reset", "/offline", "/no-such-page"]
+    assert check_layout(session, paths, themes) == []
+
+    Repo.delete!(Repo.get_by!(Baudrate.Setup.Setting, key: "setup_completed"))
+    assert check_layout(session, ["/setup"], themes) == []
+
+    session = visit(session, "/setup")
+    session = click(session, Query.button("Next"))
+    session = assert_has(session, Query.css("#site_site_name"))
+    assert check_open_page(session) == []
+
+    session =
+      session
+      |> fill_in(Query.css("#site_site_name"), with: "A Board")
+      |> click(Query.button("Next"))
+      |> assert_has(Query.css("#admin_username"))
+
+    assert check_open_page(session) == []
+  end
+
+  defp check_dialogs(session, member, themes) do
+    {session, admin, secret} = log_in_admin_via_browser(session)
+    board = create_board(%{name: "Dialogs"})
+    article = create_article(member, board, %{title: "Reported", body: "Text"})
+
+    {:ok, _} =
+      Baudrate.Moderation.create_report(%{
+        category: "spam",
+        reason: "Spam",
+        reporter_id: member.id,
+        article_id: article.id
+      })
+
+    {:ok, invite} = Baudrate.Auth.generate_invite_code(admin)
+    session = visit_admin(session, "/admin/settings", {admin, secret})
+
+    dialogs = [
+      {"/articles/#{article.slug}", ["#article-menu-report"], "#report-modal"},
+      {"/articles/#{article.slug}", ["[data-keyboard-help]"], "#keyboard-help"},
+      {"/admin/users", ["#admin-users-ban-#{member.id}"], "#ban-modal"},
+      {"/admin/users", ["#admin-users-select-#{member.id}", "#admin-users-bulk-ban"],
+       "#bulk-ban-modal"},
+      {"/admin/moderation", ["#admin-moderation-select-all", "#admin-moderation-bulk-resolve"],
+       "#bulk-resolve-modal"},
+      {"/admin/invites", ["#admin-invites-qr-#{invite.id}"], "#qr-modal"}
+    ]
+
+    for {pref, theme} <- themes, do: Baudrate.Setup.set_setting("theme_#{pref}", theme)
+
+    problems =
+      for {pref, theme} <- themes,
+          session = session |> visit("/") |> execute_script(set_theme(pref)),
+          {path, controls, dialog} <- dialogs,
+          problem <- check_dialog(session, path, controls, dialog) do
+        "#{theme} #{path} #{dialog} — #{problem}"
+      end
+
+    assert problems == []
+  end
+
+  # Clicks by script: some of the controls sit in a closed menu.
+  defp check_dialog(session, path, controls, dialog) do
+    session = visit(session, path)
+
+    for control <- controls do
+      wait_for_value(session, "return document.querySelector('#{control}') && true", 50)
+      execute_script(session, "document.querySelector('#{control}').click()")
+    end
+
+    # Half faded in, its text would measure too faint.
+    wait_for_value(
+      session,
+      """
+      const d = document.querySelector('#{dialog}');
+      return d && getComputedStyle(d).visibility === 'visible' &&
+        d.getAnimations({subtree: true}).length === 0 && d.querySelector('h2') ? true : null;
+      """,
+      50
+    )
+
+    check_open_page(session)
   end
 
   defp menu_problems(session) do
