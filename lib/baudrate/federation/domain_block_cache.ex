@@ -87,8 +87,9 @@ defmodule Baudrate.Federation.DomainBlockCache do
   in tests), then the result is written to ETS via a GenServer call.
   """
   def refresh do
-    data = read_from_db()
-    GenServer.call(__MODULE__, {:update, data})
+    Baudrate.CacheRefresh.serialize(__MODULE__, fn ->
+      GenServer.call(__MODULE__, {:update, read_from_db()})
+    end)
   end
 
   # --- GenServer callbacks ---

@@ -134,9 +134,10 @@ defmodule Baudrate.Content.BoardCache do
   """
   @spec refresh() :: :ok
   def refresh do
-    boards = read_all_from_db()
-    entries = build_lookup_structures(boards)
-    GenServer.call(__MODULE__, {:update, entries})
+    Baudrate.CacheRefresh.serialize(__MODULE__, fn ->
+      entries = build_lookup_structures(read_all_from_db())
+      GenServer.call(__MODULE__, {:update, entries})
+    end)
   end
 
   # --- GenServer callbacks ---

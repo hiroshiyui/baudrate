@@ -67,8 +67,9 @@ defmodule Baudrate.Setup.SettingsCache do
   """
   @spec refresh() :: :ok
   def refresh do
-    settings = read_all_from_db()
-    GenServer.call(__MODULE__, {:update, settings})
+    Baudrate.CacheRefresh.serialize(__MODULE__, fn ->
+      GenServer.call(__MODULE__, {:update, read_all_from_db()})
+    end)
   end
 
   # --- GenServer callbacks ---
