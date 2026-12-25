@@ -179,4 +179,28 @@ defmodule BaudrateWeb.Admin.UserDetailLiveTest do
 
     assert has_element?(lv, "#admin-users-detail-link-#{member.id}")
   end
+
+  test "a moderator cannot send the invite chain events the page hides", %{conn: conn} do
+    member = setup_user("user")
+
+    {:ok, lv, _html} =
+      conn |> log_in_user(setup_user("moderator")) |> live(~p"/admin/users/#{member.id}")
+
+    for event <- ~w(chain_ban_open chain_ban_toggle chain_ban_confirm chain_ban_cancel),
+        do: assert(render_hook(lv, event, %{}) =~ member.username)
+
+    assert Repo.reload!(member).status == "active"
+  end
+
+  test "sign-in attempts are this account's, not of every name that contains it", %{conn: conn} do
+    member = setup_user("user")
+    Auth.record_login_attempt(member.username, "203.0.113.1", false)
+    Auth.record_login_attempt(member.username <> "x", "203.0.113.2", false)
+
+    {:ok, _lv, html} =
+      conn |> log_in_admin(setup_user("admin")) |> live(~p"/admin/users/#{member.id}")
+
+    assert html =~ "203.0.113.1"
+    refute html =~ "203.0.113.2"
+  end
 end

@@ -525,6 +525,10 @@ defmodule Baudrate.Auth.Sanctions do
     end
   end
 
+  @doc "Whether `actor` holds the permission a ban needs, whoever the target."
+  @spec may_ban?(User.t()) :: boolean()
+  def may_ban?(%User{} = actor), do: permitted?(fresh(actor), @unrestricted_permission)
+
   @doc """
   Returns `:ok` when `actor` may unban `target`.
 

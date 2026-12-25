@@ -72,12 +72,19 @@ defmodule Baudrate.Auth.Moderation do
   history is complete, and one `ban_invite_chain` entry records the action as
   a whole, including what was refused and why.
 
-  Returns `{:ok, %{banned: [user], refused: [{user, reason}]}}`.
+  Returns `{:ok, %{banned: [user], refused: [{user, reason}]}}`, or
+  `{:error, :unauthorized}`, with nothing logged, for an actor who may ban nobody.
   """
   @spec ban_invite_chain(User.t(), [integer()], User.t(), String.t() | nil) ::
-          {:ok, %{banned: [User.t()], refused: [{User.t(), atom()}]}}
+          {:ok, %{banned: [User.t()], refused: [{User.t(), atom()}]}} | {:error, :unauthorized}
   def ban_invite_chain(%User{} = root, selected_ids, %User{} = actor, reason)
       when is_list(selected_ids) do
+    if Sanctions.may_ban?(actor),
+      do: do_ban_invite_chain(root, selected_ids, actor, reason),
+      else: {:error, :unauthorized}
+  end
+
+  defp do_ban_invite_chain(root, selected_ids, actor, reason) do
     tree = Baudrate.Auth.Users.invite_tree(root.id)
     candidates = [Repo.preload(root, :role) | Enum.map(tree.nodes, & &1.user)]
     wanted = MapSet.new(selected_ids)

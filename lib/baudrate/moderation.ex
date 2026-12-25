@@ -553,7 +553,7 @@ defmodule Baudrate.Moderation do
   # still open — one conditional UPDATE, so two moderators closing the same
   # report at once cannot both succeed.
   defp close_report(report, attrs) do
-    changeset = Report.changeset(report, attrs)
+    changeset = Report.close_changeset(report, attrs)
 
     if Recusal.may_decide?(report, attrs.resolved_by_id),
       do: write_closed(report, changeset),

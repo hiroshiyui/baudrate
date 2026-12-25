@@ -121,6 +121,18 @@ defmodule Baudrate.Moderation.Report do
     |> foreign_key_constraints()
   end
 
+  @doc """
+  Changeset for closing a report. Only the decision is judged: a report from
+  another server may have no reason, and must still be closable.
+  """
+  def close_changeset(report, attrs) do
+    report
+    |> cast(attrs, [:status, :resolved_by_id, :resolved_at, :resolution_note])
+    |> validate_required([:status, :resolved_by_id, :resolved_at])
+    |> validate_inclusion(:status, ["resolved", "dismissed"])
+    |> foreign_key_constraint(:resolved_by_id)
+  end
+
   @doc "The reason categories a member picks from (P1-D9)."
   def categories, do: @valid_categories
 

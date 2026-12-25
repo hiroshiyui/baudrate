@@ -57,6 +57,25 @@ defmodule BaudrateWeb.Admin.ModerationLogLive do
   end
 
   @doc """
+  One `details` value as text. Actions log lists and maps as well as strings,
+  and HEEx raises on a map, which took the whole page with it.
+  """
+  @spec format_detail(term()) :: String.t()
+  def format_detail(value) when is_binary(value), do: value
+  def format_detail(nil), do: ""
+
+  def format_detail(value) when is_list(value),
+    do: Enum.map_join(value, ", ", &format_detail/1)
+
+  def format_detail(value) when is_map(value) do
+    value
+    |> Enum.sort()
+    |> Enum.map_join("; ", fn {key, item} -> "#{key}: #{format_detail(item)}" end)
+  end
+
+  def format_detail(value), do: to_string(value)
+
+  @doc """
   The label an action is listed under. Every name in
   `Baudrate.Moderation.Log.valid_actions/0` needs a clause here, or the log
   shows its identifier in every language; `moderation_log_live_test.exs`

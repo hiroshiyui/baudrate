@@ -143,9 +143,8 @@ defmodule Baudrate.Auth.InviteChainBanTest do
     test "a moderator without admin.manage_users bans nobody", %{root: root, a: a} do
       moderator = setup_user("moderator")
 
-      {:ok, %{banned: [], refused: [{_, :unauthorized}]}} =
-        Auth.ban_invite_chain(root, [a.id], moderator, nil)
-
+      assert {:error, :unauthorized} = Auth.ban_invite_chain(root, [a.id], moderator, nil)
+      refute Repo.exists?(from(l in Log, where: l.action == "ban_invite_chain"))
       assert status(a) == "active"
     end
   end

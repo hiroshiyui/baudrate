@@ -98,4 +98,34 @@ defmodule BaudrateWeb.Admin.ModerationLogLiveTest do
     assert has_element?(lv, "#admin-moderation-log-table tbody")
     refute has_element?(lv, "#admin-moderation-log-table tbody[aria-live]")
   end
+
+  test "every shape of details renders, a list of maps included", %{conn: conn} do
+    admin = setup_user("admin")
+
+    for {action, details} <- [
+          {"block_domain", %{domains: ["a.example", "b.example"], count: 2}},
+          {"update_settings", %{ap_domain_allowlist: %{added: ["c.example"], removed: []}}},
+          {"ban_invite_chain", %{banned: [], refused: [%{username: "sam", reason: "rank"}]}},
+          {"ban_user", %{reason: nil, until: 3, ok: true}}
+        ] do
+      {:ok, _} = Moderation.log_action(admin.id, action, details: details)
+    end
+
+    {:ok, _lv, html} = conn |> log_in_admin(admin) |> live("/admin/moderation-log")
+    assert html =~ "a.example, b.example"
+    assert html =~ "added: c.example"
+    assert html =~ "reason: rank; username: sam"
+  end
+
+  test "the next page keeps the filter", %{conn: conn} do
+    admin = setup_user("admin")
+
+    for n <- 1..60,
+        do: {:ok, _} = Moderation.log_action(admin.id, "ban_user", details: %{n: n})
+
+    {:ok, lv, _html} =
+      conn |> log_in_admin(admin) |> live("/admin/moderation-log?action=ban_user")
+
+    assert has_element?(lv, ~s(a[href*="action=ban_user"][href*="page=2"]))
+  end
 end

@@ -253,10 +253,21 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
   defp login_attempts(_user, false), do: []
 
   defp login_attempts(user, true) do
-    Auth.paginate_login_attempts(username: user.username, per_page: 10).attempts
+    Auth.paginate_login_attempts(exact_username: user.username, per_page: 10).attempts
   end
 
+  # The page is open to moderators, and hiding a button stops nobody from
+  # sending its event. The invite chain ban is an admin's.
   @impl true
+  def handle_event("chain_ban_" <> _, _params, %{assigns: %{admin?: false}} = socket) do
+    {:noreply, put_flash(socket, :error, sanction_error(:unauthorized))}
+  end
+
+  def handle_event("chain_ban_" <> action, _params, %{assigns: %{chain_ban: nil}} = socket)
+      when action != "open" do
+    {:noreply, socket}
+  end
+
   def handle_event("verify_contact", %{"id" => id, "status" => status}, socket)
       when status in ["verified", "pending"] do
     with {:ok, contact_id} <- parse_id(id),
@@ -456,22 +467,26 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
   def handle_event("chain_ban_submit", params, socket) do
     socket = update_chain_ban(socket, params)
     %{chain_ban: cb, user: user, current_user: actor} = socket.assigns
-    reason = if String.trim(cb.reason) == "", do: nil, else: String.trim(cb.reason)
+    reason = cb.reason |> String.trim() |> Baudrate.Text.truncate(500) |> presence()
 
-    if MapSet.size(cb.selected) == 0 do
-      {:noreply, put_flash(socket, :error, gettext("Select at least one account to ban."))}
-    else
-      # The context intersects this selection with a tree it computes itself,
-      # so an id edited into the page cannot reach an account outside it.
-      {:ok, %{banned: banned, refused: refused}} =
-        Auth.ban_invite_chain(user, MapSet.to_list(cb.selected), actor, reason)
-
+    # The context intersects this selection with a tree it computes itself,
+    # so an id edited into the page cannot reach an account outside it.
+    with {:selected, true} <- {:selected, MapSet.size(cb.selected) > 0},
+         :ok <- RateLimits.check_sanction(actor.id),
+         {:ok, %{banned: banned, refused: refused}} <-
+           Auth.ban_invite_chain(user, MapSet.to_list(cb.selected), actor, reason) do
       {:noreply,
        socket
        |> assign(:chain_ban, nil)
        |> put_flash(chain_ban_flash_kind(refused), chain_ban_flash(banned, refused))
        |> load(Auth.get_user(user.id))
        |> focus_heading()}
+    else
+      {:selected, false} ->
+        {:noreply, put_flash(socket, :error, gettext("Select at least one account to ban."))}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, sanction_error(reason))}
     end
   end
 
@@ -515,7 +530,10 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
 
   defp expiry_from(days) do
     case Integer.parse(days) do
+      # A century is beyond any sanction, and within what a date can hold.
       {n, ""} when n > 0 ->
+        n = min(n, 36_500)
+
         DateTime.utc_now()
         |> DateTime.add(n * 24 * 60 * 60, :second)
         |> DateTime.truncate(:second)

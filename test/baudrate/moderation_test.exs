@@ -461,4 +461,26 @@ defmodule Baudrate.ModerationTest do
       assert Moderation.open_report_count() == 1
     end
   end
+
+  test "a report another server sent without a reason can be closed", ctx do
+    report =
+      %Report{}
+      |> Report.remote_flag_changeset(%{
+        reporter_remote_actor_id: ctx.remote_actor.id,
+        reported_user_id: ctx.user.id
+      })
+      |> Ecto.Changeset.apply_changes()
+      |> Map.put(:reason, nil)
+
+    # Whatever the column accepts must be closable.
+    changeset =
+      Report.close_changeset(report, %{
+        status: "resolved",
+        resolved_by_id: ctx.user.id,
+        resolved_at: DateTime.utc_now(:second)
+      })
+
+    assert changeset.valid?
+    refute Report.close_changeset(report, %{status: "open"}).valid?
+  end
 end

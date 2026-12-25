@@ -546,7 +546,11 @@ defmodule Baudrate.Auth.Sessions do
   end
 
   defp login_attempts_filter_query(opts) do
-    query = from(a in LoginAttempt)
+    query =
+      case Keyword.get(opts, :exact_username) do
+        nil -> from(a in LoginAttempt)
+        name -> from(a in LoginAttempt, where: a.username == ^String.downcase(name))
+      end
 
     case Keyword.get(opts, :username) do
       nil ->

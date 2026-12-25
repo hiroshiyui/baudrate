@@ -89,7 +89,7 @@
           </td>
           <td class="admin-moderation-log-details text-sm wrap-anywhere">
             <span :for={{key, val} <- log.details || %{}} class="mr-2">
-              <span class="font-semibold">{key}:</span> {val}
+              <span class="font-semibold">{key}:</span> {format_detail(val)}
             </span>
           </td>
         </tr>
@@ -101,10 +101,7 @@
     :if={@logs != []}
     page={@page}
     total_pages={@total_pages}
-    path={
-      if @action_filter,
-        do: ~p"/admin/moderation-log?action=#{@action_filter}",
-        else: ~p"/admin/moderation-log"
-    }
+    path={~p"/admin/moderation-log"}
+    params={if @action_filter in [nil, ""], do: %{}, else: %{"action" => @action_filter}}
   />
 </div>
