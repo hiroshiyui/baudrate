@@ -126,7 +126,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 | 項目 | 期限 |
 |------|------|
 | 登入嘗試紀錄（含 IP 位址） | 7 天 |
-| 過期的登入工作階段（含 IP 與瀏覽器資訊） | 工作階段到期時；自最後使用起 14 天 |
+| 過期的登入工作階段（含 IP 與瀏覽器資訊），以及登入期間所做的推播通知註冊 | 登出或工作階段結束時：自最後使用起 14 天，且自登入起最多 90 天 |
 | 通知 | 90 天 |
 | 檢舉案中留存的內容副本，以及被檢舉的私訊 | 檢舉結案後 90 天 |
 | 待送出的聯邦投遞佇列（內含待投遞的訊息內容） | 已送達 7 天；放棄投遞 30 天 |
@@ -145,7 +145,6 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 - 您編輯過的文章的舊版本，保存期限與該文章相同；
 - 書籤、按讚、轉發、追蹤、封鎖與靜音；
 - 誰邀請了誰的紀錄；
-- 您的推播通知註冊資料，直到推播服務拒絕為止。
 
 **設計上永久保存的：**
 
@@ -357,7 +356,7 @@ Cleared automatically:
 | What | After |
 |------|-------|
 | Sign-in attempts, with their IP addresses | 7 days |
-| Expired sessions, with their IP and browser | at session expiry; 14 days from last use, and never more than 90 days after sign-in |
+| Expired sessions, with their IP and browser, and the push notification registration made while signed in | when you sign out or the session ends: 14 days from last use, and never more than 90 days after sign-in |
 | Notifications | 90 days |
 | Content copied into a report as evidence, and any reported direct message | 90 days after the report is closed |
 | Queued federation deliveries, which contain the message being delivered | 7 days delivered, 30 days abandoned |
@@ -378,7 +377,6 @@ Cleared automatically:
 - bookmarks, watched boards and threads, likes, boosts, follows, blocks and
   mutes;
 - the record of who invited whom;
-- your push notification registrations, until the push service rejects them.
 
 **Kept permanently, by design:**
 
