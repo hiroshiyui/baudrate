@@ -137,5 +137,52 @@ defmodule Baudrate.Content.LinkPreview.FetcherTest do
       assert error =~ "timeout"
       assert String.length(error) <= 255
     end
+
+    test "does not contact a domain blocked since the first fetch" do
+      {:ok, preview} = Fetcher.fetch_or_get("https://example.com/later-blocked")
+      {:ok, _} = Baudrate.Federation.DomainBlocks.block_domain("example.com")
+
+      Req.Test.stub(Baudrate.Federation.HTTPClient, fn _conn -> flunk("must not fetch") end)
+
+      assert {:ok, %LinkPreview{status: "failed", error: ":domain_blocked"}} =
+               Fetcher.refetch(preview)
+    end
+
+    test "a page that is not UTF-8 is read as far as it can be" do
+      Req.Test.stub(Baudrate.Federation.HTTPClient, fn conn ->
+        Req.Test.html(conn, "<title>caf" <> <<0xE9>> <> " A</title>")
+      end)
+
+      assert {:ok, %LinkPreview{status: "fetched", title: title}} =
+               Fetcher.fetch_or_get("https://example.com/latin1")
+
+      assert title =~ "caf"
+      assert String.valid?(title)
+    end
+
+    test "one page that raises does not keep the others from refreshing" do
+      old = DateTime.utc_now() |> DateTime.add(-8, :day) |> DateTime.truncate(:second)
+
+      ids =
+        for name <- ["a", "b"] do
+          {:ok, preview} = Fetcher.fetch_or_get("https://example.com/#{name}")
+          preview.id
+        end
+
+      Repo.update_all(LinkPreview, set: [fetched_at: old])
+
+      Req.Test.stub(Baudrate.Federation.HTTPClient, fn conn ->
+        if conn.request_path == "/a", do: raise("boom"), else: Req.Test.html(conn, @og_html)
+      end)
+
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert Baudrate.Content.refresh_stale_link_previews() == 2
+      end)
+
+      [a, b] = Enum.map(ids, &Repo.get!(LinkPreview, &1))
+      assert %{status: "failed", error: "RuntimeError"} = a
+      assert b.status == "fetched"
+      for row <- [a, b], do: assert(DateTime.after?(row.fetched_at, old))
+    end
   end
 end

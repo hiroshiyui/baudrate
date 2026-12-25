@@ -67,30 +67,31 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
   """
   @spec refetch(LinkPreview.t()) :: {:ok, LinkPreview.t()} | {:error, atom()}
   def refetch(%LinkPreview{} = preview) do
-    case fetch_metadata(preview.url) do
-      {:ok, metadata} ->
-        old_image_path = preview.image_path
-        url_hash = preview.url_hash
+    # A domain blocked since the first fetch is not contacted again.
+    with :ok <- check_domain_block(extract_domain(preview.url)),
+         {:ok, metadata} <- fetch_metadata(preview.url) do
+      old_image_path = preview.image_path
+      url_hash = preview.url_hash
 
-        {:ok, image_path} = maybe_proxy_image(metadata[:image_url], url_hash)
+      {:ok, image_path} = maybe_proxy_image(metadata[:image_url], url_hash)
 
-        # Delete old image if it changed
-        if old_image_path && old_image_path != image_path do
-          ImageProxy.delete_image(old_image_path)
-        end
+      # Delete old image if it changed
+      if old_image_path && old_image_path != image_path do
+        ImageProxy.delete_image(old_image_path)
+      end
 
-        preview
-        |> LinkPreview.fetched_changeset(%{
-          title: metadata[:title],
-          description: metadata[:description],
-          image_url: metadata[:image_url],
-          site_name: metadata[:site_name],
-          image_path: image_path,
-          status: "fetched",
-          error: nil
-        })
-        |> Repo.update()
-
+      preview
+      |> LinkPreview.fetched_changeset(%{
+        title: metadata[:title],
+        description: metadata[:description],
+        image_url: metadata[:image_url],
+        site_name: metadata[:site_name],
+        image_path: image_path,
+        status: "fetched",
+        error: nil
+      })
+      |> Repo.update()
+    else
       {:error, reason} ->
         # Delete cached image on failure
         ImageProxy.delete_image(preview.image_path)
@@ -175,8 +176,9 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
   end
 
   defp parse_og_metadata(html, _url) do
+    # The NIF takes only valid UTF-8, and a page in Big5 or Shift_JIS is not.
     %{title: title, description: description, image_url: image_url, site_name: site_name} =
-      HtmlParser.parse_og_metadata(html)
+      html |> String.replace_invalid() |> HtmlParser.parse_og_metadata()
 
     %{title: title, description: description, image_url: image_url, site_name: site_name}
     |> sanitize_metadata()

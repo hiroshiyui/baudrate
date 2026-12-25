@@ -38,6 +38,8 @@ defmodule Baudrate.Content do
       that carries a content warning shares (ADR 0052)
   """
 
+  require Logger
+
   alias Baudrate.Content.{
     Articles,
     Boards,
@@ -443,10 +445,25 @@ defmodule Baudrate.Content do
       |> Repo.all()
 
     Enum.each(previews, fn preview ->
-      Baudrate.Content.LinkPreview.Fetcher.refetch(preview)
+      refetch_link_preview(preview)
     end)
 
     length(previews)
+  end
+
+  # A page that raises is recorded as failed. Left as it was, it would stay the
+  # oldest row: one stopped the batch every hour, and ten would fill it.
+  defp refetch_link_preview(preview) do
+    Baudrate.Content.LinkPreview.Fetcher.refetch(preview)
+  rescue
+    e ->
+      Logger.warning(
+        "link_preview.refetch_error: id=#{preview.id} error=#{inspect(e.__struct__)}"
+      )
+
+      preview
+      |> LinkPreview.fetched_changeset(%{status: "failed", error: inspect(e.__struct__)})
+      |> Repo.update()
   end
 
   @doc """

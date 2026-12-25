@@ -90,7 +90,9 @@ defmodule Baudrate.Content.LinkPreview do
   end
 
   defp put_fetched_at(changeset) do
-    if get_change(changeset, :status) in ["fetched", "failed"] do
+    # The field, not the change: a refreshed preview goes from "fetched" to
+    # "fetched", and kept its old date, so it was fetched again every hour.
+    if get_field(changeset, :status) in ["fetched", "failed"] do
       put_change(changeset, :fetched_at, DateTime.utc_now() |> DateTime.truncate(:second))
     else
       changeset
