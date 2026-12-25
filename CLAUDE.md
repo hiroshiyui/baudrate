@@ -46,6 +46,8 @@ that kind goes in it.
   `/hot`, `/recent`, `/top`, `/unanswered`; home lists boards in `Board.position` order,
   no post counts. Search, tags, feeds, the personal timeline and in-board chronology are
   exempt. Gate: `no_content_ranking_test.exs`.
+- Edits, deletions, moves and forwards start from the locked row (`lock_live_article/1`,
+  `lock_live_comment/1`), never the page's struct (`stale_struct_test.exs`).
 - **Soft delete** (`deleted_at`) is deferred: `Retention` hard-deletes after 90 days,
   sparing anything a report references (ADR 0040).
 
@@ -105,6 +107,7 @@ that kind goes in it.
   `Baudrate.Text.truncate/2` / `codepoint_length/1`, never `String.slice`/`String.length`.
   Remote `url` is https-only; peer `published_at` clamped to now. Remote names/usernames
   go through `Federation.Sanitizer`.
+- What we say about a timeline item's post names `TimelineItem.object_uri/1`: a boost's `ap_id` is the `Announce`'s.
 - Inbound actor keys: RSA ≥ 2048 (`HTTPSignature.validate_public_key_pem/1`) at ingest and
   at verify. `sign/5`/`sign_get/3` never return a `host` header.
 
@@ -204,7 +207,7 @@ that kind goes in it.
   only revocations send `disconnect` (ADR 0080).
 - The permission catalogue is fixed at compile time; four permissions enforce anything
   (ADR 0042, `permissions_are_enforced_test.exs`).
-- Bots cannot log in; managed only by `Baudrate.Bots`.
+- Bots cannot log in; managed only by `Baudrate.Bots`. A deleted bot leaves a tombstone, its posts stay (ADR 0104).
 - User-facing changesets are allow-lists (ADR 0049): never cast `ap_id`, `url`,
   `published_at`, `legacy_ap_id` from params.
 - Registration: proof of work (ADR 0063; worker at the bare `/challenge_worker.js`,

@@ -1,6 +1,7 @@
 # 0072 — A deleted account leaves a tombstone, and its words stay unless the member takes them
 
-- **Status:** Accepted
+- **Status:** Accepted; extended to bots by
+  [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md)
 - **Date:** 2026-09-24
 - **Deciders:** Baudrate maintainers
 - **Related:** answers P6-D2 (`doc/TODOs.md`). Reuses the step-up

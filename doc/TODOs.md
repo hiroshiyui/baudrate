@@ -24,6 +24,12 @@ each is recorded. `CHANGELOG.md` has what shipped; the ADRs have why.
   when that reaches zero. (The separated keys were rotated end to end on
   production in 2026-09.)
 
+- **Several tabs restored together can sign a member out.** Session tokens
+  rotate daily; when tabs send the same old cookie at once, only the first
+  finds its row (`Auth.Sessions`, `RefreshSession`). A fix would accept the
+  previous token for about a minute after a rotation, which also gives a
+  stolen token that minute, so it needs a decision.
+
 ## Accepted knowingly
 
 Recorded so a later reader can tell a decision from an oversight.

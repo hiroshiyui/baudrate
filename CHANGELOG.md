@@ -15,7 +15,7 @@ member's OpenPGP key when an admin has verified one. This release also fixes
 restoring a backup, which a full rehearsal showed did not work on a server set
 up by Ansible.
 
-One migration, which adds two tables and a column. Nothing to run by hand.
+Two migrations, which the deploy runs. Nothing to run by hand.
 
 ### Added
 
@@ -41,6 +41,10 @@ One migration, which adds two tables and a column. Nothing to run by hand.
   a board that does not federate, is now withdrawn from other servers with
   `Delete`. They used to keep it. Emptying a board does the same. Articles that
   left a board before this release are not withdrawn retroactively.
+- A vote is refused across a block, on a deleted article and where the member may
+  not read. Votes from other servers are counted under a lock, so a single-choice
+  poll takes one from each account.
+- A push notification no longer shows who acted in a moderation notice.
 - Two processes that need an account's, a board's or the site's first signing key
   at the same moment no longer each make one, which left other servers with a key
   we had replaced.
@@ -62,6 +66,28 @@ One migration, which adds two tables and a column. Nothing to run by hand.
   copied the uploaded files back.
 - Restoring a `.sql` backup reported success even when every statement failed. It
   is now one transaction: at the first error nothing changes and it fails.
+- **Deleting a bot deleted every article it had posted**, with everyone's comments
+  on them, and told no other server. Its account is now closed as a member's is,
+  and its posts stay
+  ([ADR 0104](doc/adr/0104-a-deleted-bot-leaves-a-tombstone-too.md)).
+- Liking, boosting, replying to or forwarding a boosted post named the boost
+  instead of the post, so its author's server ignored it. Deleting the post, or
+  undoing the boost, now also takes it out of the timeline.
+- Editing the same article or comment in two tabs no longer loses the version
+  saved in between, and deleting twice no longer replaces the first deletion's
+  record.
+- A deletion sent by an account another server has already removed is honoured.
+- An account move that was cut short is resumed.
+- Members whose only second factor is a security key can manage account aliases
+  and undo a redirect.
+- Accessibility: the image button on the timeline can be reached by keyboard,
+  focus no longer gets lost after replying, editing, deleting or voting, form
+  errors are linked to their fields, and buttons that repeat in a list name what
+  they act on.
+- Hashtag suggestions, the share button and the Markdown preview no longer break
+  when the page updates. A reply box opened under another comment starts empty,
+  and a published post no longer returns as a draft.
+- Form errors that were always in English are translated.
 - One member's rate limit no longer marks a link's preview as failed for everyone
   for a day.
 - When an account moves here from another server, followers who are silenced keep

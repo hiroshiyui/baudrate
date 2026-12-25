@@ -91,7 +91,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0069](0069-a-voter-is-told-the-poll-closed-and-that-is-the-only-reader.md) | A voter is told the poll closed, and that is the only other reader | Accepted |
 | [0070](0070-a-member-hears-about-what-they-chose.md) | A member hears about what they chose, and their followers are theirs | Accepted |
 | [0071](0071-a-direct-message-stays-between-the-two-people-in-it.md) | A direct message stays between the two people in it | Accepted |
-| [0072](0072-a-deleted-account-leaves-a-tombstone.md) | A deleted account leaves a tombstone, and its words stay unless the member takes them | Accepted |
+| [0072](0072-a-deleted-account-leaves-a-tombstone.md) | A deleted account leaves a tombstone, and its words stay unless the member takes them | Accepted; extended to bots by [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md) |
 | [0073](0073-privacy-settings-shape-what-a-member-sees-and-who-finds-them.md) | A member's privacy settings shape what they see and who finds them, never what others may read | Accepted |
 | [0074](0074-the-dashboard-reads-the-health-checks-behind-the-admin-session.md) | The dashboard reads the health checks behind the admin session | Accepted |
 | [0075](0075-moving-an-article-arrives-and-withdraws-only-what-changed.md) | Moving an article arrives where it goes, and withdraws only what stopped being public | Accepted |
@@ -123,6 +123,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0101](0101-archives-hold-files-other-sites-can-read.md) | Archives hold files other sites can read | Accepted |
 | [0102](0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | An import only adds, is paced, and keeps no file | Accepted |
 | [0103](0103-exports-are-encrypted-to-the-members-verified-key.md) | Exports are encrypted to the member's verified key | Accepted |
+| [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md) | A deleted bot leaves a tombstone too | Accepted |
 
 ## Writing a new ADR
 

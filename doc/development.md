@@ -2287,7 +2287,8 @@ regular user profile fields).
 
 - `list_bots/0` / `get_bot!/1` — listing and lookup
 - `create_bot/1` — creates bot user + bot record in a transaction, ensures RSA keypair
-- `update_bot/2` / `delete_bot/1` — update/delete bot and its user account
+- `update_bot/2` — update a bot
+- `delete_bot/1` — delete a bot; its account becomes a tombstone and its posts stay ([ADR 0104](adr/0104-a-deleted-bot-leaves-a-tombstone-too.md))
 - `list_due_bots/0` — bots with `next_fetch_at` nil or in the past
 - `already_posted?/2` — GUID dedup check
 - `record_syndication_item/3` — records a posted entry in the `bot_syndication_items` dedup ledger. This row is **not** a timeline item: deleting one republishes that entry, which is why retention never touches the table ([ADR 0040](adr/0040-retention-deletes-what-nobody-touched.md)) and why the name no longer says "feed" ([ADR 0041](adr/0041-rss-and-atom-are-syndication.md))
@@ -2635,7 +2636,8 @@ fetches, media cache warming, link previews).
 - `Federation.list_timeline_items/2` — paginated union query: remote timeline items + local articles from followed users + comments on articles the user authored or participated in
 - Inbox handler fallback: Create(Note) without reply target, Create(Article/Page) without board → timeline item
 - Announce → timeline item: when a followed actor boosts content, the boosted object is fetched and stored as a timeline item with `activity_type: "Announce"` and `boosted_by_actor_id` pointing to the booster. Original author is resolved via `attributedTo`. Board routing: if the booster is followed by a board, boosted Article/Page content is also routed to that board (loop-safe: `create_remote_article` does not trigger outbound federation).
-- Delete propagation: soft-deletes timeline items on content or actor deletion
+- `ap_id` is the activity's id for a boost; `object_ap_id` is the post's. A like, reply, boost or forward of the item names `TimelineItem.object_uri/1`
+- Delete propagation: soft-deletes timeline items, boosts of the post included, on content or actor deletion; `Undo(Announce)` removes the boost
 - `Federation.migrate_timeline_items/2` — Move activity support (repoint timeline items to the new actor)
 - `/timeline` LiveView (`TimelineLive`) — paginated personal timeline with real-time PubSub updates. The page, its tables and `Federation.Timeline` were called "feed" until [ADR 0039](adr/0039-the-personal-stream-is-a-timeline.md): "feed" also names the RSS/Atom the bots read and this instance publishes, so the stream every other implementation calls a timeline is called one here too. `GET /feed` answers 301 to `/timeline` (`PageController.feed_redirect/2`, carrying `?page` across from an allow-list, because `~p` raises on some query shapes a URL can decode to), since members bookmark it. The RSS vocabulary then became **syndication** too ([ADR 0041](adr/0041-rss-and-atom-are-syndication.md)): `bot_syndication_items`, `Bots.SyndicationFeedParser`, `SyndicationFeedController`. Only the public URLs `/feeds/*` (every subscriber has one saved, and an RSS URL saying "feed" is unambiguous) and the WAI-ARIA `role="feed"` keep the word
 

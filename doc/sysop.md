@@ -1843,12 +1843,14 @@ is nothing to configure.
 
 - An import only adds. The uploaded file is not kept; the list of results is
   deleted after seven days.
-- `ImportWorker` looks up at most one entry per member every 30 seconds, and one
+- `ImportWorker` follows or looks up at most one entry per member every 30
+  seconds, members of this site included, and one
   per server and five in all every ten seconds. 2,000 follows take about 17
   hours. Imports wait while federation is off.
 - Limits: 1 MB and 2,000 entries a file, one import at a time, five in seven
   days. An import that is not done after 14 days is stopped.
-- Suspending or silencing an account stops its import.
+- Suspending or silencing an account stops its import. New terms pause it until
+  the member accepts them.
 
 ### Account Migration
 
@@ -1891,7 +1893,8 @@ nothing to run and nothing to configure.
   if they use it) and signs out every other session. Signing in again at any
   time before then cancels it, and the member is told so on the next page.
 - **Staff and board moderators cannot ask.** Remove the role first, as for an
-  account move. Bot accounts are deleted from `/admin/bots`.
+  account move. Bots are deleted from `/admin/bots`; their posts stay under
+  "deleted account".
 - **The hourly `SessionCleaner` step carries it out.** The user row is never
   deleted: it becomes a tombstone with status `deleted`, its username stays
   reserved, and posts kept under it read "deleted account". `/admin/users`
