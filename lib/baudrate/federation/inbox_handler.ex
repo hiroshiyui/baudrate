@@ -1299,7 +1299,7 @@ defmodule Baudrate.Federation.InboxHandler do
   # else happens (`ActorResolver` passes `refuse_blocked: true`), and what
   # binds the fetched document's `id` to the host it came from (ADR 0046).
   defp resolve_carried_actor(actor_uri) when is_binary(actor_uri) do
-    case ActorResolver.resolve(actor_uri) do
+    case ActorResolver.resolve_bounded(actor_uri) do
       {:ok, actor} -> {:ok, actor}
       {:error, reason} -> {:error, {:carried_actor_unresolved, reason}}
     end

@@ -422,6 +422,42 @@ defmodule Baudrate.Federation.ActorResolverTest do
 
       assert {:error, :rate_limited} =
                ActorResolver.resolve_by_key_id("https://target.example/users/anyone#main-key")
+
+      # A URI a peer names, in a relayed activity or a Move's target.
+      assert {:error, :rate_limited} =
+               ActorResolver.resolve_bounded("https://target.example/users/anyone")
+
+      assert {:error, :rate_limited} =
+               ActorResolver.refresh_bounded("https://target.example/users/anyone")
+
+      # ...and both callers ask the bounded functions.
+      origin =
+        Repo.insert!(%RemoteActor{
+          ap_id: "https://origin.example/users/mover",
+          username: "mover",
+          domain: "origin.example",
+          public_key_pem: "x",
+          inbox: "https://origin.example/inbox",
+          actor_type: "Group",
+          fetched_at: DateTime.utc_now(:second)
+        })
+
+      target = "https://target.example/users/anyone"
+      assert :ok = Baudrate.AccountMigration.handle_inbound_move(origin, target)
+
+      relayed = %{
+        "id" => "https://origin.example/announce/1",
+        "type" => "Announce",
+        "actor" => origin.ap_id,
+        "object" => %{
+          "id" => "https://target.example/activities/1",
+          "type" => "Like",
+          "actor" => target,
+          "object" => "https://target.example/notes/1"
+        }
+      }
+
+      assert :ok = Baudrate.Federation.InboxHandler.handle(relayed, origin, :shared)
     end
 
     test "a stale actor is a fetch like any other: once, then not again" do

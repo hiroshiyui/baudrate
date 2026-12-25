@@ -126,10 +126,10 @@ defmodule Mix.Tasks.BackfillRemoteUrls do
             {:ok, object} ->
               url = extract_url(object)
 
-              if url do
+              if Baudrate.Federation.Validator.valid_https_url?(url) do
                 {:ok, url}
               else
-                {:skip, "no url in AP object"}
+                {:skip, "no https url in AP object"}
               end
 
             {:error, _} ->

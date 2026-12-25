@@ -1096,8 +1096,16 @@ defmodule Baudrate.Federation.DeliveryTest do
         "object" => actor_uri
       }
 
-      assert {:ok, 1} = Delivery.enqueue_accept(follow_activity, actor_uri, remote)
-      assert {:ok, 1} = Delivery.enqueue_reject(follow_activity, actor_uri, remote)
+      # What else the peer wrote does not go out under our signature.
+      received =
+        Map.merge(follow_activity, %{
+          "object" => %{"id" => actor_uri, "content" => "spam"},
+          "content" => "spam",
+          "to" => ["https://www.w3.org/ns/activitystreams#Public"]
+        })
+
+      assert {:ok, 1} = Delivery.enqueue_accept(received, actor_uri, remote)
+      assert {:ok, 1} = Delivery.enqueue_reject(received, actor_uri, remote)
 
       jobs = Repo.all(from(j in DeliveryJob, order_by: j.id))
       assert Enum.map(jobs, & &1.inbox_url) == [remote.inbox, remote.inbox]

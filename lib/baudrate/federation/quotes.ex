@@ -103,7 +103,7 @@ defmodule Baudrate.Federation.Quotes do
 
     # Nothing is stored, so there is no change to commit it with; one enqueue
     # is one statement, as for `Reject(Follow)`.
-    Delivery.enqueue_reject(embedded(request), author_uri, remote_actor)
+    Delivery.enqueue_reject(request, author_uri, remote_actor)
     :ok
   end
 
@@ -131,13 +131,10 @@ defmodule Baudrate.Federation.Quotes do
       "type" => "Accept",
       "actor" => author_uri,
       "to" => [request["actor"]],
-      "object" => embedded(request),
+      "object" => Delivery.answered(request),
       "result" => stamp_uri(stamp)
     }
   end
-
-  # The request travels inside our activity, under our context.
-  defp embedded(request), do: Map.delete(request, "@context")
 
   @doc "The stamp's URI: `/ap/quote_authorizations/:id`."
   @spec stamp_uri(QuoteAuthorization.t()) :: String.t()

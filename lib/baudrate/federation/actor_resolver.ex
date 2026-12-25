@@ -73,6 +73,16 @@ defmodule Baudrate.Federation.ActorResolver do
     # mint a `remote_actors` row per request. A stale actor is a fetch too: one
     # whose server no longer answers stays stale, so every forged POST naming
     # it sent another request.
+    resolve_bounded(actor_url)
+  end
+
+  @doc """
+  Like `resolve/2`, for an actor whose URI somebody else chose: a fetch is
+  bounded per target host, and a recent failure is answered from the negative
+  cache.
+  """
+  @spec resolve_bounded(String.t()) :: {:ok, RemoteActor.t()} | {:error, term()}
+  def resolve_bounded(actor_url) when is_binary(actor_url) do
     actor = Repo.one(from r in RemoteActor, where: r.ap_id == ^actor_url)
 
     if actor && not stale?(actor),
@@ -113,6 +123,16 @@ defmodule Baudrate.Federation.ActorResolver do
   """
   def refresh(actor_ap_id) when is_binary(actor_ap_id) do
     fetch_and_upsert(actor_ap_id)
+  end
+
+  @doc """
+  `refresh/1` for a URI a remote server chose, bounded per target host.
+  """
+  @spec refresh_bounded(String.t()) :: {:ok, RemoteActor.t()} | {:error, term()}
+  def refresh_bounded(actor_ap_id) when is_binary(actor_ap_id) do
+    if actor_fetch_host_limited?(actor_ap_id),
+      do: {:error, :rate_limited},
+      else: fetch_and_upsert(actor_ap_id)
   end
 
   defp stale?(%RemoteActor{fetched_at: fetched_at}) do

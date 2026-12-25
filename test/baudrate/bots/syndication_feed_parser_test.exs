@@ -83,6 +83,24 @@ defmodule Baudrate.Bots.FeedParserTest do
     end
   end
 
+  test "only a web address becomes an entry's link" do
+    for {link, expected} <- [
+          {"javascript:alert(1)", nil},
+          {"data:text/html,x", nil},
+          {"https://example.com/a", "https://example.com/a"}
+        ] do
+      feed =
+        String.replace(
+          @rss_feed,
+          "<link>https://example.com/posts/2</link>",
+          "<link>#{link}</link>"
+        )
+
+      {:ok, entries} = SyndicationFeedParser.parse(feed)
+      assert %{link: ^expected} = Enum.find(entries, &(&1.guid == "post-2-unique-id"))
+    end
+  end
+
   describe "parse/1 with Atom feed" do
     test "parses Atom entries" do
       assert {:ok, entries} = SyndicationFeedParser.parse(@atom_feed)

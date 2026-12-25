@@ -789,7 +789,8 @@ defmodule Baudrate.AccountMigration do
 
   defp move_to_remote(origin, target_uri) do
     # Force-refresh so the alias check reflects the destination's current state.
-    case ActorResolver.refresh(target_uri) do
+    # Bounded: many origins could otherwise aim our requests at one host.
+    case ActorResolver.refresh_bounded(target_uri) do
       {:ok, target} ->
         cond do
           origin.ap_id not in (target.also_known_as || []) ->

@@ -64,7 +64,7 @@ defmodule Baudrate.Federation.Delivery do
       "id" => "#{local_actor_uri}#accept-#{Ecto.UUID.generate()}",
       "type" => "Accept",
       "actor" => local_actor_uri,
-      "object" => follow_activity
+      "object" => answered(follow_activity)
     }
   end
 
@@ -85,9 +85,28 @@ defmodule Baudrate.Federation.Delivery do
       "id" => "#{local_actor_uri}#reject-#{Ecto.UUID.generate()}",
       "type" => "Reject",
       "actor" => local_actor_uri,
-      "object" => follow_activity
+      "object" => answered(follow_activity)
     }
   end
+
+  @doc """
+  The part of a remote activity we repeat when we answer it: what identifies
+  it, with embedded objects reduced to their ids.
+
+  The answer is signed with a local member's key, so anything else the peer
+  wrote in its activity would go out under that signature.
+  """
+  @spec answered(map()) :: map()
+  def answered(activity) when is_map(activity) do
+    for key <- ~w(id type actor object instrument),
+        value = reference(activity[key]),
+        into: %{},
+        do: {key, value}
+  end
+
+  defp reference(uri) when is_binary(uri), do: uri
+  defp reference(%{"id" => id}) when is_binary(id), do: id
+  defp reference(_), do: nil
 
   # --- Queued Delivery ---
 

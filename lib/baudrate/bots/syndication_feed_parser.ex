@@ -66,12 +66,27 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
         guid: bound_guid(guid),
         title: normalize_title(entry.title),
         body: normalize_body(entry.content, entry.summary),
-        link: link,
+        link: web_link(link),
         tags: normalize_tags(entry.tags),
         published_at: clamp_published_at(entry.published_rfc3339)
       }
     end
   end
+
+  # The link becomes the article's source link, and a feed may say anything
+  # there, `javascript:` included.
+  defp web_link(link) when is_binary(link) do
+    case URI.new(String.trim(link)) do
+      {:ok, %URI{scheme: scheme, host: host}}
+      when scheme in ["http", "https"] and is_binary(host) and host != "" ->
+        String.trim(link)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp web_link(_link), do: nil
 
   # A JSON feed may carry U+0000, which PostgreSQL text cannot hold: the ledger
   # lookup or the insert raises, and the bot dies before its fetch is recorded.

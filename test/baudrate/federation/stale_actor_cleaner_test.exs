@@ -420,4 +420,13 @@ defmodule Baudrate.Federation.StaleActorCleanerTest do
       assert StaleActorCleaner.has_references?(correspondent.id)
     end
   end
+
+  test "a suspended actor is kept: its row is the suspension" do
+    actor = create_remote_actor(%{fetched_at: stale_fetched_at()})
+    now = DateTime.utc_now(:second)
+    Repo.update_all(from(r in RemoteActor, where: r.id == ^actor.id), set: [suspended_at: now])
+
+    assert {0, 0, 0} = StaleActorCleaner.run_cleanup()
+    assert Repo.get(RemoteActor, actor.id)
+  end
 end

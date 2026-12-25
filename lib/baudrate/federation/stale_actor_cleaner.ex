@@ -148,6 +148,9 @@ defmodule Baudrate.Federation.StaleActorCleaner do
     batch =
       from(r in RemoteActor,
         where: r.fetched_at < ^cutoff and r.id not in ^skip_list,
+        # The row is the suspension: deleted, the actor would come back
+        # unsuspended with its next activity.
+        where: is_nil(r.suspended_at),
         order_by: [asc: r.fetched_at],
         limit: @batch_size
       )
