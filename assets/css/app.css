@@ -425,6 +425,33 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* The header of a post: one labelled line each for author, board and date. */
+.post-header {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-base-content) 30%, transparent);
+  border-radius: var(--radius-box);
+  background-color: var(--color-base-200);
+}
+
+.post-header-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.post-header-label {
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+.post-header-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Prevent the fixed-position dock from expanding beyond the viewport
    when page content overflows horizontally on mobile */
 .dock {

@@ -60,9 +60,12 @@ defmodule BaudrateWeb.CommentComponents do
           "comment-item comment",
           # Deeper replies (from other servers; the Reply button stops at five)
           # keep the fifth level's indent, or a long chain leaves no room for text.
-          @depth <= 5 && "border-l-2 pl-4",
-          if(@new?, do: "comment-new border-primary", else: "border-base-300"),
-          @depth in 1..5 && "ml-4"
+          @depth <= 5 && "pl-3",
+          if(@new?,
+            do: "comment-new border-l-2 border-primary",
+            else: "border-l border-base-content/30"
+          ),
+          @depth in 1..5 && "ml-2"
         ]
       }
     >

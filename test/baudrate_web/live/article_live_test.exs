@@ -1943,4 +1943,30 @@ defmodule BaudrateWeb.ArticleLiveTest do
     refute has_element?(lv, "#comments-more-replies")
     assert_push_event(lv, "focus", %{id: "comment-" <> _})
   end
+
+  test "the header names the author, the board and the date", %{conn: conn} do
+    author = setup_user("user")
+    slug = "header-#{System.unique_integer([:positive])}"
+
+    boards =
+      for n <- 1..2 do
+        Baudrate.Repo.insert!(%Baudrate.Content.Board{name: "Board #{n}", slug: "#{slug}-#{n}"})
+      end
+
+    for {count, label} <- [{1, "Board"}, {2, "Boards"}] do
+      {:ok, %{article: article}} =
+        Baudrate.Content.create_article(
+          %{title: "T", body: "B", slug: "#{slug}-in-#{count}", user_id: author.id},
+          boards |> Enum.take(count) |> Enum.map(& &1.id)
+        )
+
+      {:ok, lv, _html} = live(conn, "/articles/#{article.slug}")
+
+      assert has_element?(lv, "dl#article-meta dt.article-author-label", "Author")
+      assert has_element?(lv, "dl#article-meta dd .article-author", author.username)
+      assert lv |> element("dt.article-boards-label") |> render() =~ ~r/>\s*#{label}\s*</
+      assert has_element?(lv, "dl#article-meta dd #article-board-#{slug}-1", "Board 1")
+      assert has_element?(lv, "dl#article-meta dd time[datetime]")
+    end
+  end
 end

@@ -319,6 +319,7 @@ msgid "Unable to connect to database. Check your configuration."
 msgstr ""
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/home_live.ex
 #: lib/baudrate_web/live/home_live.html.heex
@@ -595,6 +596,7 @@ msgstr ""
 #: lib/baudrate_web/live/admin/federation_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.ex
 #: lib/baudrate_web/live/article_edit_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
 #, elixir-autogen, elixir-format
@@ -664,11 +666,6 @@ msgstr ""
 #: lib/baudrate_web/live/article_new_live.ex
 #, elixir-autogen, elixir-format
 msgid "Please select at least one board."
-msgstr ""
-
-#: lib/baudrate_web/live/article_live.html.heex
-#, elixir-autogen, elixir-format
-msgid "Posted in"
 msgstr ""
 
 #: lib/baudrate_web/live/admin/pending_users_live.html.heex
@@ -1699,6 +1696,7 @@ msgstr ""
 #: lib/baudrate_web/live/admin/login_attempts_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.html.heex
 #: lib/baudrate_web/live/article_history_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Date"
@@ -1894,7 +1892,6 @@ msgstr ""
 msgid "Uses"
 msgstr ""
 
-#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/board_live.html.heex
 #: lib/baudrate_web/live/bookmarks_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
@@ -12500,4 +12497,9 @@ msgstr ""
 #: lib/baudrate_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Status line"
+msgstr ""
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Author"
 msgstr ""

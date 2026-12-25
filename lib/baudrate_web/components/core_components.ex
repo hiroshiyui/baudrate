@@ -919,7 +919,9 @@ defmodule BaudrateWeb.CoreComponents do
       phx-key="Escape"
     >
       <div class="report-modal-box modal-box">
-        <h3 id="report-modal-title" class="report-modal-title font-bold text-lg">{@title}</h3>
+        <h3 id="report-modal-title" class="report-modal-title dialog-title font-bold text-lg">
+          {@title}
+        </h3>
         <p :if={@target_label} class="report-modal-target text-sm text-base-content/70 mt-1 truncate">
           {@target_label}
         </p>

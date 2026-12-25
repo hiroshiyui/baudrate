@@ -156,8 +156,10 @@
 
             <%!-- Poll Section --%>
             <div id="timeline-poll-section">
-              <fieldset :if={@poll_enabled} class="space-y-3">
-                <legend class="sr-only">{gettext("Poll")}</legend>
+              <fieldset :if={@poll_enabled} class="timeline-poll field-group space-y-3">
+                <legend class="timeline-poll-legend field-group-title sr-only">
+                  {gettext("Poll")}
+                </legend>
 
                 <div role="group" aria-label={gettext("Poll options")} class="space-y-2">
                   <div

@@ -319,6 +319,7 @@ msgid "Unable to connect to database. Check your configuration."
 msgstr "データベースに接続できません。設定を確認してください。"
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/home_live.ex
 #: lib/baudrate_web/live/home_live.html.heex
@@ -595,6 +596,7 @@ msgstr "掲示板に戻る"
 #: lib/baudrate_web/live/admin/federation_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.ex
 #: lib/baudrate_web/live/article_edit_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
 #, elixir-autogen, elixir-format
@@ -665,11 +667,6 @@ msgstr "固定"
 #, elixir-autogen, elixir-format
 msgid "Please select at least one board."
 msgstr "掲示板を少なくとも1つ選択してください。"
-
-#: lib/baudrate_web/live/article_live.html.heex
-#, elixir-autogen, elixir-format
-msgid "Posted in"
-msgstr "投稿先"
 
 #: lib/baudrate_web/live/admin/pending_users_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
@@ -1698,6 +1695,7 @@ msgstr "作成者"
 #: lib/baudrate_web/live/admin/login_attempts_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.html.heex
 #: lib/baudrate_web/live/article_history_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Date"
@@ -1893,7 +1891,6 @@ msgstr "使用済み"
 msgid "Uses"
 msgstr "使用回数"
 
-#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/board_live.html.heex
 #: lib/baudrate_web/live/bookmarks_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
@@ -12458,3 +12455,8 @@ msgstr "指定されたアドレスから読み取れるフィードが返され
 #, elixir-autogen, elixir-format
 msgid "Status line"
 msgstr "ステータスライン"
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Author"
+msgstr "投稿者"

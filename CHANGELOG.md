@@ -24,6 +24,8 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 - **Lists are one frame with ruled rows** instead of a card for each item: boards,
   articles, search, tags, the timeline, messages and notifications. Excerpts and
   thumbnails stay. Boards on the home page are now one column on a desktop.
+- **An article opens with a header block** that names its author, board and date,
+  and replies hang from thinner, tighter lines.
 
 ### Fixed
 

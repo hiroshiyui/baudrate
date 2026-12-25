@@ -329,7 +329,7 @@
   phx-key="Escape"
 >
   <div class="modal-box">
-    <h3 id="ban-modal-title" class="admin-users-ban-modal-title font-bold text-lg">
+    <h3 id="ban-modal-title" class="admin-users-ban-modal-title dialog-title font-bold text-lg">
       {gettext("Ban User: %{username}", username: @ban_target_username)}
     </h3>
     <div class="py-4">
@@ -380,7 +380,10 @@
   phx-key="Escape"
 >
   <div class="modal-box">
-    <h3 id="bulk-ban-modal-title" class="admin-users-bulk-ban-modal-title font-bold text-lg">
+    <h3
+      id="bulk-ban-modal-title"
+      class="admin-users-bulk-ban-modal-title dialog-title font-bold text-lg"
+    >
       {ngettext("Ban %{count} User", "Ban %{count} Users", MapSet.size(@selected_ids),
         count: MapSet.size(@selected_ids)
       )}

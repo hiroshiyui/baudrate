@@ -37,9 +37,11 @@
     <fieldset
       :if={@tab in ["articles", "comments"]}
       id="search-filters"
-      class="search-filters mt-3 grid gap-3 sm:grid-cols-2"
+      class="search-filters field-group mt-3 grid gap-3 sm:grid-cols-2"
     >
-      <legend class="search-filters-legend sr-only">{gettext("Refine this search")}</legend>
+      <legend class="search-filters-legend field-group-title sr-only">
+        {gettext("Refine this search")}
+      </legend>
       <div class="search-filter min-w-0">
         <label for="search-sort" class="search-filter-label label label-text py-1">
           {gettext("Sort by")}

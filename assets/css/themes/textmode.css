@@ -241,7 +241,7 @@
 }
 
 /* Windows: a single line for cards, a double line for what opens on top. */
-:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.card, .stats, .row-list) {
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.card, .stats, .row-list, .post-header) {
   border: 1px solid var(--textmode-frame);
 }
 
@@ -279,6 +279,55 @@
 :is([data-theme="textmode"], [data-theme="textmodedark"]) .tab.tab-active {
   background-color: var(--color-primary);
   color: var(--color-primary-content);
+}
+
+/* Reading: about 80 letters, or 40 CJK characters, to a line (a letter is half
+   an em here), with room between the lines. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.article-body, .comment-body) {
+  max-width: 40em;
+  line-height: 1.8;
+}
+
+/* Replies hang from a thin line; a new one keeps its thicker coloured line. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .comment-item:not(.comment-new) {
+  border-color: var(--textmode-frame);
+}
+
+/* A dialog's title is a bar across the top of its window. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .modal-box .dialog-title {
+  align-self: stretch;
+  margin: -1.5rem -1.5rem 1rem;
+  padding: 0.25rem 1.5rem;
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+  font-size: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A group of fields has a frame with its name in the top line. Elsewhere the
+   name is for screen readers only. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .field-group {
+  border: 1px solid var(--textmode-frame);
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .field-group-title {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0 0.5rem;
+  clip-path: none;
+  overflow: visible;
+  color: var(--textmode-heading);
+  font-size: 0.875rem;
+}
+
+/* The editor's buttons sit in one bar. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .md-toolbar {
+  border: 1px solid var(--textmode-frame);
+  background-color: var(--color-base-200);
 }
 
 /* Buttons: flat with a line around them; reverse video under the pointer.

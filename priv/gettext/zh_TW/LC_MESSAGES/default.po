@@ -319,6 +319,7 @@ msgid "Unable to connect to database. Check your configuration."
 msgstr "無法連線至資料庫，請檢查您的設定。"
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/home_live.ex
 #: lib/baudrate_web/live/home_live.html.heex
@@ -595,6 +596,7 @@ msgstr "返回看板"
 #: lib/baudrate_web/live/admin/federation_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.ex
 #: lib/baudrate_web/live/article_edit_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
 #, elixir-autogen, elixir-format
@@ -665,11 +667,6 @@ msgstr "置頂"
 #, elixir-autogen, elixir-format
 msgid "Please select at least one board."
 msgstr "請至少選擇一個看板。"
-
-#: lib/baudrate_web/live/article_live.html.heex
-#, elixir-autogen, elixir-format
-msgid "Posted in"
-msgstr "發表於"
 
 #: lib/baudrate_web/live/admin/pending_users_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
@@ -1698,6 +1695,7 @@ msgstr "建立者"
 #: lib/baudrate_web/live/admin/login_attempts_live.html.heex
 #: lib/baudrate_web/live/admin/moderation_log_live.html.heex
 #: lib/baudrate_web/live/article_history_live.html.heex
+#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Date"
@@ -1893,7 +1891,6 @@ msgstr "已使用"
 msgid "Uses"
 msgstr "使用次數"
 
-#: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/board_live.html.heex
 #: lib/baudrate_web/live/bookmarks_live.html.heex
 #: lib/baudrate_web/live/search_live.html.heex
@@ -12458,3 +12455,8 @@ msgstr "該網址沒有回傳可讀取的訂閱來源"
 #, elixir-autogen, elixir-format
 msgid "Status line"
 msgstr "狀態列"
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Author"
+msgstr "作者"

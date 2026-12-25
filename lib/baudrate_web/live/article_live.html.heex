@@ -23,83 +23,93 @@
       </span>
     </div>
 
-    <div class="article-meta flex flex-wrap items-center gap-2 text-sm text-base-content/70">
-      <span :if={@article.user} class="inline-flex items-center gap-1">
-        {gettext("by")}
-        <.author_link
-          user={@article.user}
-          class="article-author inline-flex items-center gap-1 link link-hover font-semibold"
-        >
-          <.avatar user={@article.user} size={24} />
-          {display_name(@article.user)}
-        </.author_link>
-        <span
-          :if={@article.user.is_bot}
-          class="badge badge-sm badge-ghost ml-1"
-          role="img"
-          aria-label={gettext("Bot account")}
-        >
-          {gettext("Bot")}
-        </span>
-      </span>
-      <span :if={@article.remote_actor} class="inline-flex items-center gap-1">
-        {gettext("by")}
-        <a
-          href={remote_actor_profile_url(@article.remote_actor)}
-          target="_blank"
-          rel="nofollow noopener noreferrer"
-          class="article-remote-author inline-flex items-center gap-1 font-semibold link link-hover"
-        >
-          <span class="w-6 h-6 rounded-full bg-base-300 inline-flex items-center justify-center shrink-0">
-            <img
-              :if={@article.remote_actor.avatar_url}
-              src={Baudrate.Media.Proxy.url(@article.remote_actor.avatar_url)}
-              alt={display_name(@article.remote_actor)}
-              class="w-6 h-6 rounded-full"
-            />
-            <.icon
-              :if={!@article.remote_actor.avatar_url}
-              name="hero-user-circle"
-              class="size-5 opacity-50"
-            />
+    <dl id="article-meta" class="article-meta post-header text-sm">
+      <div :if={@article.user || @article.remote_actor} class="post-header-row">
+        <dt class="article-author-label post-header-label">{gettext("Author")}</dt>
+        <dd class="post-header-value">
+          <span :if={@article.user} class="inline-flex flex-wrap items-center gap-1">
+            <.author_link
+              user={@article.user}
+              class="article-author inline-flex items-center gap-1 link link-hover font-semibold"
+            >
+              <.avatar user={@article.user} size={24} />
+              {display_name(@article.user)}
+            </.author_link>
+            <span
+              :if={@article.user.is_bot}
+              class="badge badge-sm badge-ghost ml-1"
+              role="img"
+              aria-label={gettext("Bot account")}
+            >
+              {gettext("Bot")}
+            </span>
           </span>
-          {display_name(@article.remote_actor)}<span class="text-base-content/70">@{@article.remote_actor.domain}</span>
-        </a>
-      </span>
-      <span :if={@article.user || @article.remote_actor}>&middot;</span>
-      <a
-        :if={@article.ap_id}
-        href={@article.url || @article.ap_id}
-        target="_blank"
-        rel="nofollow noopener noreferrer"
-        class="article-original-link link link-hover"
-        title={gettext("View original")}
+          <span :if={@article.remote_actor} class="inline-flex items-center gap-1">
+            <a
+              href={remote_actor_profile_url(@article.remote_actor)}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              class="article-remote-author inline-flex items-center gap-1 font-semibold link link-hover"
+            >
+              <span class="w-6 h-6 rounded-full bg-base-300 inline-flex items-center justify-center shrink-0">
+                <img
+                  :if={@article.remote_actor.avatar_url}
+                  src={Baudrate.Media.Proxy.url(@article.remote_actor.avatar_url)}
+                  alt={display_name(@article.remote_actor)}
+                  class="w-6 h-6 rounded-full"
+                />
+                <.icon
+                  :if={!@article.remote_actor.avatar_url}
+                  name="hero-user-circle"
+                  class="size-5 opacity-50"
+                />
+              </span>
+              {display_name(@article.remote_actor)}<span class="text-base-content/70">@{@article.remote_actor.domain}</span>
+            </a>
+          </span>
+        </dd>
+      </div>
+      <div
+        :if={Content.visible_boards(@article, @current_user) != []}
+        class="article-boards post-header-row"
       >
-        <time datetime={datetime_attr(article_datetime(@article))}>
-          {format_datetime(article_datetime(@article))}
-        </time>
-      </a>
-      <time :if={!@article.ap_id} datetime={datetime_attr(article_datetime(@article))}>
-        {format_datetime(article_datetime(@article))}
-      </time>
-    </div>
-
-    <div
-      :if={Content.visible_boards(@article, @current_user) != []}
-      class="article-boards flex items-center gap-2 text-sm"
-    >
-      <span class="text-base-content/70">{gettext("Posted in")}</span>
-      <.link
-        :for={board <- Content.visible_boards(@article, @current_user)}
-        id={"article-board-#{board.slug}"}
-        navigate={~p"/boards/#{board.slug}"}
-        class="article-board-link badge badge-outline"
-      >
-        {board.name}
-      </.link>
-    </div>
-
-    <div class="divider"></div>
+        <dt class="article-boards-label post-header-label">
+          {if match?([_], Content.visible_boards(@article, @current_user)),
+            do: gettext("Board"),
+            else: gettext("Boards")}
+        </dt>
+        <dd class="post-header-value flex flex-wrap items-center gap-2">
+          <.link
+            :for={board <- Content.visible_boards(@article, @current_user)}
+            id={"article-board-#{board.slug}"}
+            navigate={~p"/boards/#{board.slug}"}
+            class="article-board-link badge badge-outline"
+          >
+            {board.name}
+          </.link>
+        </dd>
+      </div>
+      <div class="post-header-row">
+        <dt class="article-date-label post-header-label">{gettext("Date")}</dt>
+        <dd class="post-header-value">
+          <a
+            :if={@article.ap_id}
+            href={@article.url || @article.ap_id}
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            class="article-original-link link link-hover"
+            title={gettext("View original")}
+          >
+            <time datetime={datetime_attr(article_datetime(@article))}>
+              {format_datetime(article_datetime(@article))}
+            </time>
+          </a>
+          <time :if={!@article.ap_id} datetime={datetime_attr(article_datetime(@article))}>
+            {format_datetime(article_datetime(@article))}
+          </time>
+        </dd>
+      </div>
+    </dl>
 
     <.muted_collapse
       id={"article-#{@article.id}-muted"}
