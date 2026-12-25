@@ -37,6 +37,7 @@ was read.
 ```
 native/                    # Rust NIFs (Rustler)
 ├── baudrate_sanitizer/    #   Ammonia: sanitize_federation, sanitize_markdown, strip_tags
+├── baudrate_html_guard/   #   shared by the sanitizer and the HTML parser: refuses HTML whose tree outgrows its source
 ├── baudrate_html_parser/  #   scraper/html5ever: Open Graph, URL extraction, image counts
 └── baudrate_feed_parser/  #   feed-rs: RSS / Atom / JSON Feed
 lib/
@@ -3782,7 +3783,7 @@ Dependency updates are watched from two places, which together cover every pin:
 
 | Tool | Covers |
 |------|--------|
-| Dependabot (`.github/dependabot.yml`) | Hex packages in `mix.exs`/`mix.lock` (including the `heroicons` git dependency and the esbuild/Tailwind *installer* packages), the three Rust NIF crates under `native/`, and GitHub Actions. Security updates get one PR each; minor/patch version updates are grouped weekly. |
+| Dependabot (`.github/dependabot.yml`) | Hex packages in `mix.exs`/`mix.lock` (including the `heroicons` git dependency and the esbuild/Tailwind *installer* packages), the Rust crates under `native/`, and GitHub Actions. Security updates get one PR each; minor/patch version updates are grouped weekly. |
 | Dependency drift workflow (`.github/workflows/dependency-drift.yml`) | Pins Dependabot cannot read: the esbuild/Tailwind binary `version:` in `config/config.exs`, vendored assets in `assets/vendor/` (daisyUI version; `daisyui-theme.js` byte-compared against the matching daisyUI release; topbar; Cropper.js), Erlang/Elixir in `.tool-versions`, the CI image's tool pins, retired Hex packages via `mix hex.audit`, and RustSec advisories against `native/*/Cargo.lock` via `cargo audit`. Runs weekly (and on manual dispatch) and keeps one rolling "Dependency drift report" issue, closed automatically once everything is current. |
 
 The drift check is a plain script (`.github/scripts/dependency-drift.sh`, needs `curl` and `jq`) that also runs locally; in CI, `mix hex.audit` and `cargo audit` (offline, against the RustSec database built into `baudrate-ci` and recorded in `/opt/rustsec/ADVISORIES_COMMIT`) run inside the CI image while the script runs on the runner; it exits non-zero when anything is outdated. Upgrading is still a manual step — the `check-updates` skill walks through risk-grouping the results.
