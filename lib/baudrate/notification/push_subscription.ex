@@ -13,6 +13,9 @@ defmodule Baudrate.Notification.PushSubscription do
   """
 
   use Ecto.Schema
+
+  @type t :: %__MODULE__{}
+
   import Ecto.Changeset
 
   schema "push_subscriptions" do
