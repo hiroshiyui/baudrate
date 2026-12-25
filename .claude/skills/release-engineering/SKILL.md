@@ -11,6 +11,12 @@ description: Run a release — pre-release docs/a11y/l10n audits, version decisi
      and may move the version.
    - **0b.** Run `a11y-engineering` over what the release changes; commit its fixes.
    - **0c.** Run `l10n-engineering`; commit its fixes.
+   - **0d.** List everything any audit or review since the last release did **not**
+     cover: files and line counts, not examples, and every finding still open. Show the
+     whole list to the user and get their decision (finish first, or release with the
+     gap) *before* the tag. An audit whose coverage is unknown counts as not covered.
+     (v2.6.0 shipped with about 20,000 unread lines; a critical flaw in them forced
+     v2.6.1.)
    - Re-check step 0 afterwards.
 1. **Decide major / minor / patch** (SemVer) from the unreleased commits; confirm with
    the user.

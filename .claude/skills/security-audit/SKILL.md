@@ -85,7 +85,8 @@ A08 → 4, 7 · A09 → 10 · A10 → 3. Name where each was checked.
 on private data, federation spoofing). **Major:** exploitable with preconditions
 (missing rate limit, weak validation, disclosure). **Minor:** hardening. Each finding:
 `file:line`, the attack (who, from where, what payload), the fix. Say which categories
-are clean.
+are clean, and list every file **not** read, with line counts: the release checklist
+(step 0d) needs the whole list.
 
 ## Fix
 Fix Critical and Major with negative-path regression tests, sweep the whole project for
