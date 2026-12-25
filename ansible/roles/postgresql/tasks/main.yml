@@ -1,4 +1,15 @@
 ---
+# The database below is en_US.UTF-8 whatever the server's own locale is.
+- name: Install the locales package
+  ansible.builtin.apt:
+    name: locales
+    state: present
+
+- name: Generate the database's locale
+  community.general.locale_gen:
+    name: en_US.UTF-8
+    state: present
+
 - name: Install PostgreSQL packages
   ansible.builtin.apt:
     name:
@@ -32,6 +43,8 @@
     encoding: UTF-8
     lc_collate: en_US.UTF-8
     lc_ctype: en_US.UTF-8
+    # The default template has the server's locale, and refuses another one.
+    template: template0
 
 # PostgreSQL lets every role connect to every database by default, and this
 # server's cluster is shared. The owner keeps its own rights.

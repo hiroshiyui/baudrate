@@ -14,7 +14,7 @@
       - git
       - ufw
       - fail2ban
-      - ntp
+      - ntpsec
       - unzip
       - htop
       - logrotate
@@ -86,7 +86,7 @@
 
 - name: Enable and start NTP
   ansible.builtin.systemd:
-    name: ntp
+    name: ntpsec
     state: started
     enabled: true
 
