@@ -892,7 +892,7 @@ gallery at the end of the article body (before the signature). Images are
 processed server-side for security, following the same patterns as the avatar
 system:
 
-1. Client selects up to 4 images (max 5 MB each, JPEG/PNG/WebP/GIF)
+1. Client selects up to 4 images (max 8 MB each, JPEG/PNG/WebP/GIF)
 2. Server validates magic bytes, auto-rotates, downscales to max 1024px
    on the longest side (aspect-preserving), re-encodes as WebP with all
    EXIF/metadata stripped
@@ -1113,7 +1113,9 @@ Authors and admins can remove an article from specific boards via
 `board_moderators` join table.
 
 Comments are threaded via `parent_id` (self-referential) and belong to an
-article. Both articles and comments can originate locally (via `user_id`) or
+article. A page of twenty root comments loads at most 300 replies, 100 under any
+one comment, and "Show more replies" adds as much again up to four times
+([ADR 0100](adr/0100-a-page-shows-a-bounded-number-of-replies.md)). Both articles and comments can originate locally (via `user_id`) or
 from remote ActivityPub actors (via `remote_actor_id`). Soft-delete is
 implemented via `deleted_at` timestamps on both articles and comments — and
 "soft" means deferred, not permanent: `Baudrate.Retention` hard-deletes the row
@@ -2474,7 +2476,7 @@ wrong.
 - `/ap/boards/:slug` — Group actor with sub-board/parent-board links
 - `/ap/site` — Organization actor (instance actor, discoverable as `acct:site@host`)
 - `/ap/articles/:slug` — Article object with replies link and `baudrate:*` extensions; local articles only — an imported article is another server's object and answers 404 (ADR 0046), as does its `/replies`
-- `/articles/:slug` — content-negotiated: AP `Accept` headers (`application/activity+json`, `application/ld+json`, `application/json`) are forwarded to the AS2 article endpoint by `BaudrateWeb.Plugs.ArticleApContentNeg`; browser requests fall through to `ArticleLive`. The article LiveView also emits `<link rel="alternate" type="application/activity+json" href="…/ap/articles/:slug">` for federated articles, so remote implementations can discover the AP `id` from the human URL when content negotiation isn't attempted
+- `/articles/:slug` — content-negotiated: AP `Accept` headers (`application/activity+json`, `application/ld+json`, `application/json`) are forwarded to the AS2 article endpoint by `BaudrateWeb.Plugs.ArticleApContentNeg`, through the plugs of the `:activity_pub` pipeline (rate limit, CORS, authorized fetch); browser requests fall through to `ArticleLive`. The article LiveView also emits `<link rel="alternate" type="application/activity+json" href="…/ap/articles/:slug">` for federated articles, so remote implementations can discover the AP `id` from the human URL when content negotiation isn't attempted
 - `/ap/users/:username/outbox` — paginated `OrderedCollection` of `Create(Article)`, counting and listing only the user's articles in **federated** boards (`min_role_to_view == "guest"` and `ap_enabled`, an `exists` on `board_articles`); a board-less article is not in the outbox at all
 - `/ap/boards/:slug/outbox` — paginated `OrderedCollection` of `Announce(Article)`; an imported article is named by its own `ap_id`, as `Publisher.build_announce_article/2` does, never by a local URI
 - `/ap/site/outbox` — empty `OrderedCollection`. The site actor signs instance-level activities and publishes no content of its own, but an actor that advertises an `outbox` it does not serve fails a peer's discovery: Mastodon fetches it when the actor is first seen. An explicit empty collection is the answer, not a 404
@@ -2754,7 +2756,7 @@ followers via `Update` activities:
 
 **Domain blocklist audit:**
 
-- `BlocklistAudit.audit/0` — fetches external list, compares to local blocklist, returns diff
+- `BlocklistAudit.audit/0` — fetches external list, compares to local blocklist (a block covers subdomains), returns diff
 - Supports multiple formats: JSON array, newline-separated, CSV (Mastodon export format)
 
 > See the [SysOp Guide](sysop.md#blocklist-audit) for configuration and usage.
@@ -3519,8 +3521,10 @@ RSS 2.0 and Atom 1.0 feeds are available at three scopes:
 - **20 items per feed** — matches AP pagination
 - **EEx templates** — RSS/Atom are fixed XML formats; no library dependency needed
 - **CDATA** wraps HTML content in both formats to avoid double-escaping
-- **Caching** — `Cache-Control: public, max-age=300` with `Last-Modified` /
-  `If-Modified-Since` → 304 support for efficient polling by feed readers
+- **Caching** — `Cache-Control: public, max-age=300` with an `ETag` over the
+  feed's content; `If-None-Match` answers 304. No `Last-Modified`: an article
+  that is deleted, moved or hidden leaves a feed without giving it a newer date
+- **Content warnings** come first in the entry, and in Atom's `<summary>`
 - **Rate limited** — 30 requests/min per IP (via `:feeds` rate limit action)
 - **Board feeds** return 404 for private or nonexistent boards
 - **User feeds** return 404 for nonexistent or banned users
@@ -3647,7 +3651,7 @@ page with no OG tags may assign `:meta_description` instead.
 
 **Caching.** Each child document answers `Last-Modified` from the newest row it
 contains and honours `If-Modified-Since` with a 304
-(`BaudrateWeb.HTTPCaching`, shared with the feeds). The index's per-child
+(`BaudrateWeb.HTTPCaching`). The index's per-child
 `<lastmod>` is an upper bound, so a crawler may refetch an unchanged child and
 get a 304, but is never told a changed one is current.
 

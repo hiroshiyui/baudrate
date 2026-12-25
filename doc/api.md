@@ -83,7 +83,7 @@ domain the visitor typed.
 | **Federation kill switch** | Setting `ap_federation_enabled` (admin panel). When disabled, all `/ap/*` endpoints return 404. Discovery endpoints remain available. |
 | **CORS** | `Access-Control-Allow-Origin: *` on all GET `/ap/*` responses. `OPTIONS` returns 204 with allowed methods `GET, HEAD, OPTIONS`. |
 | **Vary** | Content-negotiated endpoints include `Vary: Accept` for proper cache behavior. |
-| **Authorized fetch** | Optional setting `ap_authorized_fetch`. When enabled, unsigned GET requests to `/ap/*` return 401. Discovery endpoints are exempt. |
+| **Authorized fetch** | Optional setting `ap_authorized_fetch`. When enabled, unsigned GET requests to `/ap/*`, and to `/articles/:slug` with an AP `Accept`, return 401. Discovery endpoints are exempt. |
 | **Domain filtering** | `blocklist` mode (default): reject domains blocked at `/admin/federation`. `allowlist` mode: only accept domains in `ap_domain_allowlist` (empty list blocks all). |
 | **Payload size** | Inbox POST bodies capped at 256 KB (`413 Payload Too Large`). Content bodies capped at 64 KB. |
 | **JSON-LD contexts** | `https://www.w3.org/ns/activitystreams`, `https://w3id.org/security/v1`, and an inline terms object declaring the `baudrate:` and `schema:` prefixes (see below) |
@@ -142,6 +142,9 @@ perform content negotiation on the `Accept` header:
 | `application/ld+json` | JSON-LD (AP object) |
 | `application/json` | JSON-LD (AP object) |
 | `text/html` or other | 302 redirect to the matching page: `/boards/:slug` for a board, `/articles/:slug` for an article. The Person and site actors redirect to `/` |
+
+`GET /articles/:slug`, the page's own address, answers the same AP types with the
+article object, under the same rate limit, CORS and authorized fetch as `/ap/*`.
 
 Machine-only endpoints (collections, inboxes, discovery) always return JSON.
 

@@ -138,7 +138,9 @@ that kind goes in it.
 - Actor updates: `Federation.update_actor/3` publishes only when the rendered document
   changed; compare documents, never field lists.
 - Content warnings are `summary`/`sensitive` fields, never a body prefix (ADR 0052,
-  `content_warning_test.exs`); video/audio are links, never players.
+  `content_warning_test.exs`); video/audio are links, never players. A warning covers images,
+  link previews, excerpts and metadata: `post_excerpt/1`, `<.article_thumbnails>`
+  (`content_warning_surfaces_test.exs`).
 - The federated `updated` means a revision exists (`article_edited?/1`), never a
   timestamp comparison.
 - NodeInfo counts people (no bots/banned) and local content; activity from
@@ -241,6 +243,8 @@ that kind goes in it.
   rate-limited (`ArticleHelpers.check_forward_rate_limit/1`).
 - A locked or soft-deleted article refuses inbound replies; a soft-deleted article or
   comment ignores an inbound `Update`.
+- A page loads a bounded number of replies (ADR 0100, `reply_limit_test.exs`); any list strangers
+  can grow is paged or takes a `:limit`.
 - Only the author edits a comment; edits keep a revision (ADR 0060). Image descriptions
   save against the upload row, never as form fields (ADR 0061).
 - A notice shows its actor only for `Notification.actor_named_types/0`; moderation notices
@@ -365,7 +369,8 @@ that kind goes in it.
 - Never `String.to_atom/1` on user input; never user input in file paths.
 - A schema field holding a secret, a hash of one or ciphertext is `redact: true`: crash
   reports print whole sockets (`schema_redaction_test.exs`).
-- Validate at every boundary; federation HTML sanitized before storage.
+- Validate at every boundary; federation HTML sanitized before storage. Read a text parameter with
+  `Helpers.text_param/1` (`malformed_params_test.exs`).
 - Rate limit all public endpoints; uploads checked by magic bytes, avatars re-encoded;
   every libvips decode behind `Media.ImageBounds.validate/1` (40 MP / 12 000 px, ADR 0079).
   libvips loads JPEG/PNG/GIF/WebP only (`Media.ImageLoaders`, boot fails without it, ADR 0092).

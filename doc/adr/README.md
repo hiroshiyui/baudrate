@@ -119,6 +119,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0097](0097-nobody-moderates-their-own-content.md) | Nobody moderates their own content | Accepted |
 | [0098](0098-forwarding-never-widens-who-can-read-an-article.md) | Forwarding never widens who can read an article | Accepted |
 | [0099](0099-a-push-subscription-belongs-to-its-session.md) | A push subscription belongs to the session that made it | Accepted |
+| [0100](0100-a-page-shows-a-bounded-number-of-replies.md) | A page shows a bounded number of replies | Accepted |
 
 ## Writing a new ADR
 
