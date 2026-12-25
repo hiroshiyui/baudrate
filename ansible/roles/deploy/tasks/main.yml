@@ -397,6 +397,17 @@
 # Phase 7: Systemd service
 # ============================================================
 
+# Debian does not create it.
+- name: Create the directory for the environment script
+  become: true
+  become_user: root
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Install the script that loads the environment file as the service user
   become: true
   become_user: root

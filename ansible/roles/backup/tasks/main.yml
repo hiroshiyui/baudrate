@@ -42,6 +42,15 @@
     - "{{ backup_path }}/manual"
     - "{{ backup_path }}/predeploy"
 
+# Debian does not create it.
+- name: Create the directory for the environment script
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Install the script that loads the environment file as the service user
   ansible.builtin.copy:
     # The deploy role's copy: its unit uses it too, and this role runs first.

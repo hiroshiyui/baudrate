@@ -40,6 +40,20 @@ defmodule Baudrate.Ops.AnsiblePrivilegeTest do
     end
   end
 
+  # Debian has no /usr/local/libexec, and copy does not create it: the first
+  # v2.7.0 deploy stopped there.
+  test "each role that installs the environment script creates its directory first" do
+    for role <- ["backup", "deploy"] do
+      names = role |> tasks() |> Enum.map(&hd(String.split(&1, "\n")))
+      dir = Enum.find_index(names, &(&1 == "Create the directory for the environment script"))
+
+      copy =
+        Enum.find_index(names, &(&1 =~ "Install the script that loads the environment file"))
+
+      assert is_integer(dir) and dir + 1 == copy, role
+    end
+  end
+
   test "the environment script passes values through untouched, and the command's exit status" do
     script = Path.join(@roles, "deploy/files/baudrate-with-env")
     file = Path.join(System.tmp_dir!(), "with-env-#{System.unique_integer([:positive])}")
