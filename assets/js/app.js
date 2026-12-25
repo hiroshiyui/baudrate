@@ -95,18 +95,15 @@ const syncThemeToggle = (pref) => {
 }
 
 // The browser's own bar takes the colour of the menu bar, whatever theme the
-// admin chose. A canvas turns any CSS colour into one every browser accepts.
+// admin chose. The colour is passed on as the browser states it: reading it back
+// from a canvas would look like fingerprinting to a privacy-minded browser.
 // Before the page is parsed there is no bar to read, and nothing happens.
 const syncThemeColor = () => {
   const meta = document.querySelector('meta[name="theme-color"]')
   const bar = document.getElementById("site-header") || document.body
   if (!meta || !bar) return
-  const pen = document.createElement("canvas").getContext("2d")
-  if (!pen) return
-  pen.fillStyle = getComputedStyle(bar).backgroundColor
-  pen.fillRect(0, 0, 1, 1)
-  const [r, g, b, alpha] = pen.getImageData(0, 0, 1, 1).data
-  if (alpha === 255) meta.setAttribute("content", `rgb(${r}, ${g}, ${b})`)
+  const colour = getComputedStyle(bar).backgroundColor
+  if (colour && colour !== "transparent" && colour !== "rgba(0, 0, 0, 0)") meta.setAttribute("content", colour)
 }
 
 const applyTheme = (rawPref) => {
