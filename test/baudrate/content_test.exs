@@ -232,11 +232,12 @@ defmodule Baudrate.ContentTest do
       {:ok, by_author} = Content.soft_delete_article(article, deleted_by: author.id)
       assert by_author.deleted_by_id == author.id
 
-      {:ok, by_mod} = Content.soft_delete_article(article, deleted_by: mod.id)
-      assert by_mod.deleted_by_id == mod.id
+      # The first deletion's record stands.
+      assert {:error, :not_found} = Content.soft_delete_article(article, deleted_by: mod.id)
 
       # Remote deletions are authorized by the inbox (the signer owns the
       # object), carry no :deleted_by, and stay unattributed.
+      Repo.update_all(Baudrate.Content.Article, set: [deleted_at: nil, deleted_by_id: nil])
       {:ok, unattributed} = Content.soft_delete_article(article, remote: true)
       assert is_nil(unattributed.deleted_by_id)
     end
@@ -764,7 +765,7 @@ defmodule Baudrate.ContentTest do
       assert deleted.deleted_at != nil
     end
 
-    test "double soft-delete is idempotent" do
+    test "a second soft-delete is refused" do
       user = create_user("user")
       board = create_board(%{name: "Idem Del Board", slug: "idem-del-board"})
 
@@ -777,10 +778,8 @@ defmodule Baudrate.ContentTest do
       assert {:ok, first_del} = Content.soft_delete_article(article, deleted_by: article.user_id)
       assert first_del.deleted_at != nil
 
-      assert {:ok, second_del} =
+      assert {:error, :not_found} =
                Content.soft_delete_article(first_del, deleted_by: first_del.user_id)
-
-      assert second_del.deleted_at != nil
     end
 
     test "soft-deleted articles excluded from list_articles_for_board" do
@@ -891,7 +890,7 @@ defmodule Baudrate.ContentTest do
   end
 
   describe "soft_delete_comment/1 idempotency" do
-    test "double soft-delete is idempotent" do
+    test "a second soft-delete is refused" do
       user = create_user("user")
       board = create_board(%{name: "Idem Cmt Board", slug: "idem-cmt-board"})
 
@@ -915,9 +914,7 @@ defmodule Baudrate.ContentTest do
       assert first_del.deleted_at != nil
       assert first_del.body == "[deleted]"
 
-      assert {:ok, second_del} = Content.soft_delete_comment(first_del, remote: true)
-      assert second_del.deleted_at != nil
-      assert second_del.body == "[deleted]"
+      assert {:error, :not_found} = Content.soft_delete_comment(first_del, remote: true)
     end
   end
 

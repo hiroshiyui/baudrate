@@ -10,6 +10,7 @@ defmodule Baudrate.Bots do
   import Ecto.Query
   require Logger
 
+  alias Baudrate.AccountDeletion
   alias Baudrate.Repo
   alias Baudrate.Auth.ReservedHandle
   alias Baudrate.Bots.{Bot, BotSyndicationItem}
@@ -136,36 +137,45 @@ defmodule Baudrate.Bots do
     end
   end
 
-  @doc "Deletes a bot and its associated user account in a transaction."
+  @doc """
+  Deletes a bot and leaves its account a tombstone.
+
+  The account row is kept, as a member's is (ADR 0072): deleting it cascaded
+  over every article the bot had posted, and with them the comments, likes and
+  bookmarks of everyone who had read them, and told no server that had
+  received them. Its posts now stay under "deleted account" and its followers
+  are sent a `Delete(Person)`. A tombstone that did not finish here is resumed
+  by the hourly `Baudrate.AccountDeletion.sweep/0`.
+  """
   @spec delete_bot(Bot.t()) :: {:ok, Bot.t()} | {:error, term()}
   def delete_bot(bot) do
     bot = Repo.preload(bot, :user)
 
-    Repo.transaction(fn ->
-      case Repo.delete(bot) do
-        {:ok, deleted_bot} ->
-          case Repo.delete(bot.user) do
-            {:ok, deleted_user} ->
-              now = DateTime.utc_now() |> DateTime.truncate(:second)
+    result =
+      Repo.transaction(fn ->
+        case Repo.delete(bot) do
+          {:ok, deleted_bot} ->
+            now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-              %ReservedHandle{}
-              |> ReservedHandle.changeset(%{
-                handle: deleted_user.username,
-                handle_type: "user",
-                reserved_at: now
-              })
-              |> Repo.insert!(on_conflict: :nothing)
+            %ReservedHandle{}
+            |> ReservedHandle.changeset(%{
+              handle: bot.user.username,
+              handle_type: "user",
+              reserved_at: now
+            })
+            |> Repo.insert!(on_conflict: :nothing)
 
-              deleted_bot
+            {deleted_bot, AccountDeletion.start_for_bot!(bot.user)}
 
-            {:error, changeset} ->
-              Repo.rollback(changeset)
-          end
+          {:error, changeset} ->
+            Repo.rollback(changeset)
+        end
+      end)
 
-        {:error, changeset} ->
-          Repo.rollback(changeset)
-      end
-    end)
+    with {:ok, {deleted_bot, deletion}} <- result do
+      AccountDeletion.execute(deletion)
+      {:ok, deleted_bot}
+    end
   end
 
   @doc "Returns bots that are due for a fetch (active and next_fetch_at is nil or in the past)."

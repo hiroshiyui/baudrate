@@ -398,7 +398,9 @@ defmodule Baudrate.Auth.Sanctions do
         from(s in Sanction, where: s.id == ^sanction.id and is_nil(s.ended_notified_at))
         |> Repo.update_all(set: [ended_notified_at: now, updated_at: now])
 
-      if count == 1 do
+      # Not while another of the same kind still applies: the member would be
+      # told they may post again and be refused. The last one to end tells them.
+      if count == 1 and not still_restricted?(sanction, now) do
         Hooks.notify_account_security(sanction.user_id, "sanction_ended", %{
           "kind" => sanction.kind
         })
@@ -408,6 +410,15 @@ defmodule Baudrate.Auth.Sanctions do
         false
       end
     end)
+  end
+
+  defp still_restricted?(%Sanction{user_id: user_id, kind: kind}, now) do
+    Repo.exists?(
+      from(s in Sanction,
+        where: s.user_id == ^user_id and s.kind == ^kind and is_nil(s.lifted_at),
+        where: is_nil(s.expires_at) or s.expires_at > ^now
+      )
+    )
   end
 
   @doc """
@@ -436,10 +447,22 @@ defmodule Baudrate.Auth.Sanctions do
          :ok <- authorize(actor, target, "reject") do
       now = DateTime.utc_now() |> DateTime.truncate(:second)
 
+      # The page may be older than an approval: a moderator may refuse a pending
+      # account but not ban an active one, so the row is read again, locked.
       result =
-        target
-        |> User.ban_changeset(%{status: "banned", banned_at: now, ban_reason: reason})
-        |> Repo.update()
+        Repo.transaction(fn ->
+          current = Repo.one(from(u in User, where: u.id == ^target.id, lock: "FOR UPDATE"))
+
+          with :ok <- ensure_pending(current),
+               {:ok, rejected} <-
+                 current
+                 |> User.ban_changeset(%{status: "banned", banned_at: now, ban_reason: reason})
+                 |> Repo.update() do
+            rejected
+          else
+            {:error, reason} -> Repo.rollback(reason)
+          end
+        end)
 
       with {:ok, rejected} <- result do
         Baudrate.Auth.Sessions.delete_all_sessions_for_user(rejected.id)

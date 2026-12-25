@@ -116,7 +116,7 @@ defmodule Baudrate.BotsTest do
   end
 
   describe "delete_bot/1" do
-    test "deletes bot and user account" do
+    test "deletes the bot and closes its account, which keeps its posts" do
       {:ok, bot} =
         Bots.create_bot(%{
           "username" => "deletebot_#{System.unique_integer([:positive])}",
@@ -126,7 +126,7 @@ defmodule Baudrate.BotsTest do
 
       user_id = bot.user.id
       assert {:ok, _deleted} = Bots.delete_bot(bot)
-      assert is_nil(Repo.get(Baudrate.Setup.User, user_id))
+      assert %{status: "deleted"} = Repo.get(Baudrate.Setup.User, user_id)
       assert is_nil(Repo.get(Bot, bot.id))
     end
 

@@ -383,6 +383,18 @@ defmodule Baudrate.Content.Boards do
     result
   end
 
+  # `bots.board_ids` is an array, so no foreign key clears it: a bot left
+  # pointing at the board failed on every entry from then on, recording each as
+  # seen. A bot with no board left is switched off, because an article in no
+  # board is a quick post, which nobody chose for this feed.
+  defp forget_in_bots(board_id) do
+    from(b in Baudrate.Bots.Bot, where: ^board_id in b.board_ids)
+    |> Repo.update_all(pull: [board_ids: board_id])
+
+    from(b in Baudrate.Bots.Bot, where: b.board_ids == ^[] and b.active)
+    |> Repo.update_all(set: [active: false, last_error: "its board was deleted"])
+  end
+
   @doc """
   Deletes a board if it has no linked articles.
 
@@ -412,6 +424,7 @@ defmodule Baudrate.Content.Boards do
           true ->
             case Repo.delete(board) do
               {:ok, deleted_board} ->
+                forget_in_bots(deleted_board.id)
                 now = DateTime.utc_now() |> DateTime.truncate(:second)
 
                 %ReservedHandle{}

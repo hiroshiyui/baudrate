@@ -11,26 +11,30 @@ defmodule Baudrate.Content.TitleDeriver do
   Derives a title from an AP object map and body text.
 
   Article/Page objects use the `"name"` field. For Notes or objects
-  without a name, extracts the first line of the body text and truncates
+  without a name, extracts the first line with text of the body text and truncates
   it to 80 graphemes.
 
   Returns `"Untitled"` when both the name and body are empty.
   """
   @spec derive_title(map(), String.t() | nil) :: String.t()
-  def derive_title(%{"name" => name}, _body) when is_binary(name) and name != "" do
-    truncate_title(name, 255)
+  def derive_title(%{"name" => name}, body) when is_binary(name) do
+    # A name of spaces would fail the title's `validate_required` and drop the
+    # post.
+    case String.trim(name) do
+      "" -> derive_title(%{}, body)
+      name -> truncate_title(name, 255)
+    end
   end
 
-  def derive_title(_object, body) when is_binary(body) and body != "" do
+  def derive_title(_object, body) when is_binary(body) do
     body
-    |> String.split(~r/\n/, parts: 2)
-    |> hd()
-    |> String.trim()
-    |> truncate_title(80)
-    |> case do
-      "" -> "Untitled"
-      title -> title
-    end
+    |> String.split("\n")
+    |> Enum.find_value("Untitled", fn line ->
+      case String.trim(line) do
+        "" -> nil
+        line -> truncate_title(line, 80)
+      end
+    end)
   end
 
   def derive_title(_object, _body), do: "Untitled"

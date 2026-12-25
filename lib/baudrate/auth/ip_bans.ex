@@ -204,12 +204,28 @@ defmodule Baudrate.Auth.IpBans do
     end
   end
 
-  # Both ends of the range, because a range that starts in public space and
-  # ends in private space is still a range that contains the proxy.
+  # A private range the banned one holds is found by its first address, and one
+  # that holds the banned range by the banned range's own: two CIDR ranges
+  # overlap only when one contains the other. Testing the two ends alone let
+  # 100.0.0.0/8 through, with 100.64.0.0/10 in the middle of it.
+  @private_starts [
+    {10, 0, 0, 0},
+    {100, 64, 0, 0},
+    {127, 0, 0, 0},
+    {169, 254, 0, 0},
+    {172, 16, 0, 0},
+    {192, 168, 0, 0},
+    {0, 0, 0, 0, 0, 0, 0, 1},
+    {0xFC00, 0, 0, 0, 0, 0, 0, 0},
+    {0xFE80, 0, 0, 0, 0, 0, 0, 0},
+    {0xFEC0, 0, 0, 0, 0, 0, 0, 0}
+  ]
+
   defp refuse_private(parsed) do
-    if HTTPClient.private_ip?(parsed.tuple) or HTTPClient.private_ip?(IpBan.last_address(parsed)),
-      do: {:error, :private_range},
-      else: :ok
+    if HTTPClient.private_ip?(parsed.tuple) or HTTPClient.private_ip?(IpBan.last_address(parsed)) or
+         Enum.any?(@private_starts, &IpBan.contains?(parsed, &1)),
+       do: {:error, :private_range},
+       else: :ok
   end
 
   defp refuse_too_broad(%{family: family, prefix_length: prefix}) do

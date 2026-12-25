@@ -425,6 +425,7 @@ defmodule Baudrate.Content do
   defdelegate cast_vote(poll, user, option_ids), to: Polls
   defdelegate create_remote_poll_vote(attrs), to: Polls
   defdelegate remote_actor_voted?(poll_id, remote_actor_id), to: Polls
+  defdelegate cast_remote_vote(poll, option_id, remote_actor_id), to: Polls
   defdelegate update_remote_poll_counts(poll, data), to: Polls
   defdelegate recalc_poll_counts(poll_id), to: Polls
 
@@ -476,7 +477,8 @@ defmodule Baudrate.Content do
 
     cutoff = DateTime.utc_now() |> DateTime.add(-30, :day)
 
-    orphans =
+    # One statement, so a preview linked in between keeps its row and its file.
+    {_, image_paths} =
       from(lp in LinkPreview,
         where: lp.fetched_at < ^cutoff,
         where:
@@ -487,22 +489,11 @@ defmodule Baudrate.Content do
             lp.id,
             lp.id,
             lp.id
-          )
+          ),
+        select: lp.image_path
       )
-      |> Repo.all()
-
-    image_paths =
-      orphans
-      |> Enum.map(& &1.image_path)
-      |> Enum.reject(&is_nil/1)
-
-    orphan_ids = Enum.map(orphans, & &1.id)
-
-    if orphan_ids != [] do
-      from(lp in LinkPreview, where: lp.id in ^orphan_ids)
       |> Repo.delete_all()
-    end
 
-    image_paths
+    Enum.reject(image_paths, &is_nil/1)
   end
 end

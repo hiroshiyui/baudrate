@@ -383,7 +383,7 @@ defmodule Baudrate.Setup.User do
       newline_count = signature |> String.graphemes() |> Enum.count(&(&1 == "\n"))
 
       if newline_count > @max_signature_lines - 1 do
-        [signature: "must not exceed #{@max_signature_lines} lines"]
+        [signature: {"must not exceed %{max} lines", max: @max_signature_lines}]
       else
         []
       end
@@ -603,7 +603,7 @@ defmodule Baudrate.Setup.User do
     |> validate_change(:profile_fields, fn :profile_fields, fields ->
       cond do
         length(fields) > @max_profile_fields ->
-          [profile_fields: "cannot have more than #{@max_profile_fields} fields"]
+          [profile_fields: {"cannot have more than %{max} fields", max: @max_profile_fields}]
 
         not Enum.all?(fields, &valid_profile_field?/1) ->
           [profile_fields: "contains invalid fields"]

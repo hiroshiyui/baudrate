@@ -351,20 +351,15 @@ defmodule Baudrate.Content.Images do
   a later pass collects them.
   """
   def delete_orphan_article_images(cutoff) do
-    paths =
-      orphan_article_images(cutoff)
-      |> select([ai], ai.filename)
-      |> Repo.all()
-      |> image_paths()
+    {_, filenames} =
+      orphan_article_images(cutoff) |> select([ai], ai.filename) |> Repo.delete_all()
 
-    orphan_article_images(cutoff) |> Repo.delete_all()
-
-    paths
+    image_paths(filenames)
   end
 
-  # One definition for both halves: the select and the delete must not be able
-  # to disagree about what an orphan is, or the files of images that were
-  # spared would be unlinked while their rows stayed.
+  # One statement deletes the rows and names the files. Selecting first and
+  # deleting after let an image be attached to a post in between: its row was
+  # spared and its file unlinked.
   defp orphan_article_images(cutoff) do
     from(ai in ArticleImage,
       where: is_nil(ai.article_id) and ai.inserted_at < ^cutoff,
@@ -467,15 +462,10 @@ defmodule Baudrate.Content.Images do
   (ADR 0065), for the reason `delete_orphan_article_images/1` gives.
   """
   def delete_orphan_comment_images(cutoff) do
-    paths =
-      orphan_comment_images(cutoff)
-      |> select([ci], ci.filename)
-      |> Repo.all()
-      |> image_paths()
+    {_, filenames} =
+      orphan_comment_images(cutoff) |> select([ci], ci.filename) |> Repo.delete_all()
 
-    orphan_comment_images(cutoff) |> Repo.delete_all()
-
-    paths
+    image_paths(filenames)
   end
 
   defp orphan_comment_images(cutoff) do

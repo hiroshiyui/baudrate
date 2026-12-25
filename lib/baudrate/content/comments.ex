@@ -389,8 +389,8 @@ defmodule Baudrate.Content.Comments do
 
     result =
       Ecto.Multi.new()
-      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_comment(comment.id) end)
-      |> Ecto.Multi.insert(:revision, fn _changes ->
+      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_comment(comment) end)
+      |> Ecto.Multi.insert(:revision, fn %{live: comment} ->
         CommentRevision.changeset(%CommentRevision{}, %{
           body: comment.body,
           summary: comment.summary,
@@ -399,7 +399,7 @@ defmodule Baudrate.Content.Comments do
           editor_id: editor.id
         })
       end)
-      |> Ecto.Multi.update(:comment, Comment.changeset(comment, attrs))
+      |> Ecto.Multi.update(:comment, &Comment.changeset(&1.live, attrs))
       # The Update(Note) jobs commit with the edit (ADR 0034).
       |> Ecto.Multi.run(:federation, fn _repo, %{comment: updated} ->
         if updated.user_id do
@@ -413,12 +413,12 @@ defmodule Baudrate.Content.Comments do
       |> Repo.transaction()
 
     case result do
-      {:ok, %{comment: updated}} ->
+      {:ok, %{live: previous, comment: updated}} ->
         ContentPubSub.broadcast_to_article(updated.article_id, :comment_updated, %{
           comment_id: updated.id
         })
 
-        maybe_update_comment_preview(comment, updated)
+        maybe_update_comment_preview(previous, updated)
 
         {:ok, updated}
 
@@ -439,16 +439,13 @@ defmodule Baudrate.Content.Comments do
   # `ensure_editable/1` saw the caller's struct, which is as old as the page it
   # was loaded for; this sees the row, and holds it so a deletion cannot land
   # before the `Update` is queued.
-  defp lock_live_comment(id) do
-    from(c in Comment,
-      where: c.id == ^id and is_nil(c.deleted_at),
-      select: c.id,
-      lock: "FOR UPDATE"
-    )
+  defp lock_live_comment(%Comment{id: id} = comment) do
+    from(c in Comment, where: c.id == ^id and is_nil(c.deleted_at), lock: "FOR UPDATE")
     |> Repo.one()
     |> case do
       nil -> {:error, :not_found}
-      id -> {:ok, id}
+      # The row as it is now, with the caller's preloads.
+      row -> {:ok, Map.merge(comment, Map.take(row, Comment.__schema__(:fields)))}
     end
   end
 
@@ -929,7 +926,8 @@ defmodule Baudrate.Content.Comments do
   The row is removed for good 90 days later (`Baudrate.Retention`, ADR 0040),
   or with its article, unless a report points at it.
   """
-  @spec soft_delete_comment(%Comment{}) :: {:ok, %Comment{}} | {:error, Ecto.Changeset.t()}
+  @spec soft_delete_comment(%Comment{}, keyword()) ::
+          {:ok, %Comment{}} | {:error, :not_found | :unauthorized | Ecto.Changeset.t()}
   def soft_delete_comment(%Comment{} = comment, opts \\ []) do
     with :ok <- authorize_delete(comment, opts) do
       do_soft_delete_comment(comment, opts)
@@ -958,28 +956,34 @@ defmodule Baudrate.Content.Comments do
     result =
       Baudrate.Federation.federate(
         fn ->
-          comment
-          |> Comment.soft_delete_changeset(Keyword.get(opts, :deleted_by))
-          |> Repo.update()
+          # As for articles: a second deletion would replace the first one's
+          # record.
+          with {:ok, live} <- lock_live_comment(comment) do
+            with {:ok, deleted} <-
+                   live
+                   |> Comment.soft_delete_changeset(Keyword.get(opts, :deleted_by))
+                   |> Repo.update(),
+                 do: {:ok, {deleted, live.body}}
+          end
         end,
-        fn deleted ->
+        fn {deleted, body} ->
           # Only local comments (those with a user_id) publish their deletion.
           if deleted.user_id do
             deleted = Repo.preload(deleted, [:user])
             article = Repo.get!(Article, deleted.article_id) |> Repo.preload([:boards, :user])
-            Baudrate.Federation.Publisher.publish_comment_deleted(deleted, article)
+            Baudrate.Federation.Publisher.publish_comment_deleted(deleted, article, body)
           end
         end
       )
 
-    with {:ok, deleted} <- result do
+    with {:ok, {deleted, _body}} <- result do
       recalculate_article_activity(deleted.article_id)
 
       ContentPubSub.broadcast_to_article(deleted.article_id, :comment_deleted, %{
         comment_id: deleted.id
       })
 
-      result
+      {:ok, deleted}
     end
   end
 
@@ -1006,6 +1010,17 @@ defmodule Baudrate.Content.Comments do
     |> Ecto.Changeset.validate_required([:body])
     |> Baudrate.Content.ContentWarning.validate()
     |> Repo.update()
+    |> tap(fn
+      {:ok, updated} ->
+        ContentPubSub.broadcast_to_article(updated.article_id, :comment_updated, %{
+          comment_id: updated.id
+        })
+
+        maybe_update_comment_preview(comment, updated)
+
+      _ ->
+        :ok
+    end)
   end
 
   @doc """
@@ -1086,6 +1101,8 @@ defmodule Baudrate.Content.Comments do
 
   @doc """
   Recalculates the article's `last_activity_at` from the latest non-deleted comment.
+  A remote reply addressed to followers or to one person does not count: nobody
+  here is shown it, so a thread must not rise in the list because of it.
   """
   def recalculate_article_activity(article_id) do
     Repo.query!(
@@ -1093,7 +1110,8 @@ defmodule Baudrate.Content.Comments do
       UPDATE articles
       SET last_activity_at = COALESCE(
         (SELECT MAX(c.inserted_at) FROM comments c
-         WHERE c.article_id = articles.id AND c.deleted_at IS NULL),
+         WHERE c.article_id = articles.id AND c.deleted_at IS NULL
+           AND (c.remote_actor_id IS NULL OR c.visibility IN ('public', 'unlisted'))),
         articles.inserted_at
       )
       WHERE articles.id = $1

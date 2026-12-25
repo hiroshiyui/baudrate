@@ -574,7 +574,7 @@ defmodule Baudrate.Messaging do
     limit = Keyword.get(opts, :limit, 50)
     max = Keyword.get(opts, :max, 1_000)
 
-    older = list_newest(conversation, limit: limit, before_id: around_id + 1)
+    older = list_newest(conversation, limit: limit, up_to_id: around_id)
 
     newer =
       from(dm in DirectMessage,
@@ -610,6 +610,12 @@ defmodule Baudrate.Messaging do
         from(dm in query, where: dm.id < ^before_id)
       else
         query
+      end
+
+    query =
+      case Keyword.get(opts, :up_to_id) do
+        nil -> query
+        id -> from(dm in query, where: dm.id <= ^id)
       end
 
     query |> Repo.all() |> Enum.reverse()

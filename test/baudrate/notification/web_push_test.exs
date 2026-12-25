@@ -333,6 +333,9 @@ defmodule Baudrate.Notification.WebPushTest do
 
       assert payload.icon ==
                BaudrateWeb.Endpoint.url() <> "/uploads/avatars/#{avatar_id}/120.webp"
+
+      # A moderation notice names no moderator (ADR 0076), nor shows one's face.
+      refute inspect(payload_for(user, Repo.reload!(actor), "content_removed")) =~ avatar_id
     end
   end
 

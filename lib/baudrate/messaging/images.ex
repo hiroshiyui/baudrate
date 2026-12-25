@@ -189,7 +189,11 @@ defmodule Baudrate.Messaging.Images do
     viewer = Repo.preload(viewer, :role)
 
     Baudrate.Setup.has_permission?(viewer.role.name, "moderator.sanction_user") and
-      Repo.exists?(from(r in Report, where: r.message_id == ^message.id and r.status == "open"))
+      from(r in Report, where: r.message_id == ^message.id and r.status == "open")
+      |> Repo.all()
+      # A report about someone who moderates is for admins only (ADR 0097), and
+      # so is the image it is about.
+      |> Enum.any?(&Baudrate.Moderation.Recusal.may_decide?(&1, viewer))
   end
 
   @doc """

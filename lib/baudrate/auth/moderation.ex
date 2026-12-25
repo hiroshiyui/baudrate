@@ -28,7 +28,7 @@ defmodule Baudrate.Auth.Moderation do
   """
   @spec ban_user(User.t(), User.t(), String.t() | nil) ::
           {:ok, User.t(), non_neg_integer()}
-          | {:error, :self_action | :unauthorized | :role_too_high}
+          | {:error, :self_action | :unauthorized | :role_too_high | Ecto.Changeset.t()}
   def ban_user(user, actor, reason \\ nil)
 
   def ban_user(%User{} = user, %User{} = actor, reason) do
@@ -95,13 +95,20 @@ defmodule Baudrate.Auth.Moderation do
         # Re-banning would overwrite `banned_at` and `ban_reason`, replacing
         # the original ban's reason with this one. A chain often holds
         # accounts banned earlier, so they are reported, not re-banned.
-        if target.status == "banned" do
-          {:refused, target, :already_banned}
-        else
-          case ban_user(target, actor, reason) do
-            {:ok, banned, revoked} -> {:banned, banned, revoked}
-            {:error, why} -> {:refused, target, why}
-          end
+        case target.status do
+          "banned" ->
+            {:refused, target, :already_banned}
+
+          # A tombstone cannot sign in, and the ban changeset refuses it.
+          "deleted" ->
+            {:refused, target, :account_deleted}
+
+          _ ->
+            case ban_user(target, actor, reason) do
+              {:ok, banned, revoked} -> {:banned, banned, revoked}
+              {:error, %Ecto.Changeset{}} -> {:refused, target, :invalid}
+              {:error, why} -> {:refused, target, why}
+            end
         end
       end
 

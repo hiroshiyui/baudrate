@@ -166,6 +166,7 @@ defmodule Baudrate.Content.Polls do
     # bucket with likes and boosts.
     gate =
       with :ok <- Baudrate.Auth.ensure_can_interact(user),
+           :ok <- ensure_votable(poll, user),
            do: BaudrateWeb.RateLimits.check_interaction(user.id)
 
     cond do
@@ -173,6 +174,17 @@ defmodule Baudrate.Content.Polls do
       gate != :ok -> gate
       true -> do_cast_vote(poll, user, option_ids)
     end
+  end
+
+  # A vote is an interaction with the article: refused where the member may not
+  # see it, once it is deleted, and across a block (ADR 0026).
+  defp ensure_votable(poll, user) do
+    article = Repo.get(Baudrate.Content.Article, poll.article_id)
+
+    if article && Baudrate.Content.Interactions.article_visible_to_user?(article.id, user.id) &&
+         not Baudrate.Auth.blocked_with_author?(user.id, article),
+       do: :ok,
+       else: {:error, :unauthorized}
   end
 
   defp do_cast_vote(poll, user, option_ids) do
@@ -276,6 +288,47 @@ defmodule Baudrate.Content.Polls do
 
       _ ->
         {:ok, :local}
+    end
+  end
+
+  @doc """
+  Records a remote actor's vote and recounts, with the poll row locked as
+  `cast_vote/3` locks it: two votes arriving together would otherwise each miss
+  the other in the recount, or both pass the single-choice check.
+
+  Returns `:ok`, or `{:error, :poll_closed | :already_voted | changeset}`.
+  """
+  @spec cast_remote_vote(%Poll{}, integer(), integer()) ::
+          :ok | {:error, :poll_closed | :already_voted | Ecto.Changeset.t()}
+  def cast_remote_vote(%Poll{id: poll_id}, option_id, remote_actor_id) do
+    Repo.transaction(fn ->
+      poll = Repo.one(from(p in Poll, where: p.id == ^poll_id, lock: "FOR UPDATE"))
+
+      cond do
+        is_nil(poll) or Poll.closed?(poll) ->
+          Repo.rollback(:poll_closed)
+
+        # One choice means one choice. The unique index is per option, so
+        # without this a remote actor voted every option of a single-choice poll.
+        poll.mode == "single" and remote_actor_voted?(poll_id, remote_actor_id) ->
+          Repo.rollback(:already_voted)
+
+        true ->
+          attrs = %{
+            poll_id: poll_id,
+            poll_option_id: option_id,
+            remote_actor_id: remote_actor_id
+          }
+
+          case create_remote_poll_vote(attrs) do
+            {:ok, _vote} -> do_recalc_poll_counts(Repo, poll_id)
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+      end
+    end)
+    |> case do
+      {:ok, _} -> :ok
+      {:error, _} = error -> error
     end
   end
 

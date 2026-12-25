@@ -114,26 +114,24 @@ defmodule Baudrate.Bots.SyndicationFeedParser do
   defp normalize_title(nil), do: "(untitled)"
 
   defp normalize_title(raw) when is_binary(raw) do
-    trimmed = String.trim(raw)
-    text = if trimmed == "", do: "(untitled)", else: trimmed
-
     # Strip HTML tags if present (Ammonia's strip_tags re-encodes entities, so
     # decode them afterwards).  Also decode entities on plain-text titles —
     # The parser decodes XML entities for most feeds, but some feeds supply
     # HTML-encoded titles (e.g. "Rust &amp; Ruby") without any markup, so the
     # entity decode must always run.
     text =
-      if String.contains?(text, "<") do
-        text
-        |> Baudrate.Sanitizer.Native.strip_tags()
+      if String.contains?(raw, "<") do
+        Baudrate.Sanitizer.Native.strip_tags(raw)
       else
-        text
+        raw
       end
       |> Baudrate.Sanitizer.Native.decode_html_entities()
 
-    text
-    |> String.trim()
-    |> Baudrate.Text.truncate(@max_title_length)
+    # After stripping, not before: a title that is only an `<img>` is empty.
+    case String.trim(text) do
+      "" -> "(untitled)"
+      text -> Baudrate.Text.truncate(text, @max_title_length)
+    end
   end
 
   defp normalize_body(content, summary) do

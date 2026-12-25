@@ -80,7 +80,7 @@ defmodule Baudrate.Content.Search do
 
     from(b in Board,
       where: ilike(b.name, ^sanitized) or ilike(b.slug, ^sanitized),
-      order_by: [asc: b.position, asc: b.name]
+      order_by: [asc: b.position, asc: b.name, asc: b.id]
     )
     |> Repo.all()
     |> Enum.filter(&Permissions.can_post_in_board?(&1, user))
@@ -116,7 +116,11 @@ defmodule Baudrate.Content.Search do
 
     Pagination.paginate_query(base_query, pagination,
       result_key: :boards,
-      order_by: [asc: dynamic([q], q.position), asc: dynamic([q], q.name)],
+      order_by: [
+        asc: dynamic([q], q.position),
+        asc: dynamic([q], q.name),
+        asc: dynamic([q], q.id)
+      ],
       preloads: [:parent]
     )
   end

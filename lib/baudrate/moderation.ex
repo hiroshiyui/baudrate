@@ -379,6 +379,10 @@ defmodule Baudrate.Moderation do
   and one report's evidence must not be replaced by another post's text.
   """
   @spec capture_evidence(Report.t(), Baudrate.Content.Article.t() | Comment.t()) :: :ok
+  # A deleted comment's body is a placeholder: a second delete from another
+  # open queue replaced the copy the first one took with "[deleted]".
+  def capture_evidence(_report, %{deleted_at: %DateTime{}}), do: :ok
+
   def capture_evidence(%Report{} = report, %{body: body} = content) when is_binary(body) do
     if report_about?(report, content), do: keep_evidence(report, body), else: :ok
   end

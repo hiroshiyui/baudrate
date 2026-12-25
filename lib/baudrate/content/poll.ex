@@ -101,7 +101,9 @@ defmodule Baudrate.Content.Poll do
   defp validate_remote_option_count(changeset) do
     case get_change(changeset, :options) do
       options when is_list(options) and length(options) > @max_remote_options ->
-        add_error(changeset, :options, "must have at most #{@max_remote_options} options")
+        add_error(changeset, :options, "must have at most %{max} options",
+          max: @max_remote_options
+        )
 
       _ ->
         changeset
@@ -118,8 +120,8 @@ defmodule Baudrate.Content.Poll do
         count = length(valid)
 
         cond do
-          count < 2 -> add_error(changeset, :options, "must have at least 2 options")
-          count > 4 -> add_error(changeset, :options, "must have at most 4 options")
+          count < 2 -> add_error(changeset, :options, "must have at least %{min} options", min: 2)
+          count > 4 -> add_error(changeset, :options, "must have at most %{max} options", max: 4)
           true -> changeset
         end
     end

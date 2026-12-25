@@ -257,6 +257,24 @@ defmodule Baudrate.AccountDeletion do
     |> Enum.count(&(execute(&1) == :completed))
   end
 
+  @doc """
+  Starts the deletion of a bot's account, for `Baudrate.Bots.delete_bot/1`:
+  already `executing`, with no waiting period, because an admin asked and
+  nobody signs in to it. The bot's posts stay.
+  """
+  @spec start_for_bot!(User.t()) :: Deletion.t()
+  def start_for_bot!(%User{is_bot: true} = user) do
+    now = now()
+
+    Repo.insert!(%Deletion{
+      user_id: user.id,
+      status: "executing",
+      requested_at: now,
+      execute_after: now,
+      claimed_at: now
+    })
+  end
+
   # pending → executing, conditionally, so a deletion starts exactly once and
   # a sign-in that cancels it at the same moment wins or loses cleanly.
   defp claim(id) do

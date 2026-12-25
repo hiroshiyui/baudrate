@@ -565,9 +565,9 @@ defmodule Baudrate.Content.Articles do
 
     result =
       Ecto.Multi.new()
-      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_article(article.id) end)
-      |> maybe_snapshot_revision(article, editor)
-      |> Ecto.Multi.update(:article, Article.update_changeset(article, attrs))
+      |> Ecto.Multi.run(:live, fn _repo, _changes -> lock_live_article(article) end)
+      |> maybe_snapshot_revision(editor)
+      |> Ecto.Multi.update(:article, &Article.update_changeset(&1.live, attrs))
       |> Ecto.Multi.run(:federation, fn _repo, %{article: updated} ->
         if updated.user_id do
           Baudrate.Federation.Publisher.publish_article_updated(updated)
@@ -577,7 +577,7 @@ defmodule Baudrate.Content.Articles do
       end)
       |> Repo.transaction()
 
-    with {:ok, %{article: updated_article}} <- result do
+    with {:ok, %{live: previous, article: updated_article}} <- result do
       Tags.sync_article_tags(updated_article)
       updated_article = Repo.preload(updated_article, :boards)
 
@@ -591,7 +591,7 @@ defmodule Baudrate.Content.Articles do
         article_id: updated_article.id
       })
 
-      maybe_update_article_preview(article, updated_article)
+      maybe_update_article_preview(previous, updated_article)
 
       {:ok, updated_article}
     else
@@ -604,24 +604,27 @@ defmodule Baudrate.Content.Articles do
   # The caller's struct may be as old as the page it was loaded for. Editing an
   # article deleted since would send an `Update` after its `Delete` and give
   # the withdrawn text back to every peer that honoured it. The row is locked
-  # so a deletion cannot land in between.
-  defp lock_live_article(id) do
-    from(a in Article,
-      where: a.id == ^id and is_nil(a.deleted_at),
-      select: a.id,
-      lock: "FOR UPDATE"
-    )
+  # so a deletion cannot land in between, and it is the row that is edited:
+  # building the revision and the change from the old struct lost a version
+  # saved from another tab, and published its title and body as current.
+  defp lock_live_article(%Article{id: id} = article) do
+    from(a in Article, where: a.id == ^id and is_nil(a.deleted_at), lock: "FOR UPDATE")
     |> Repo.one()
     |> case do
-      nil -> {:error, :not_found}
-      id -> {:ok, id}
+      nil ->
+        {:error, :not_found}
+
+      row ->
+        # The caller's preloads stay, except the boards, which are re-read.
+        fields = Map.take(row, Article.__schema__(:fields))
+        {:ok, article |> Map.merge(fields) |> Repo.preload(:boards, force: true)}
     end
   end
 
-  defp maybe_snapshot_revision(multi, _article, nil), do: multi
+  defp maybe_snapshot_revision(multi, nil), do: multi
 
-  defp maybe_snapshot_revision(multi, article, editor) do
-    Ecto.Multi.insert(multi, :revision, fn _changes -> revision_changeset(article, editor) end)
+  defp maybe_snapshot_revision(multi, editor) do
+    Ecto.Multi.insert(multi, :revision, &revision_changeset(&1.live, editor))
   end
 
   defp revision_changeset(article, editor) do
@@ -646,6 +649,21 @@ defmodule Baudrate.Content.Articles do
     %BoardArticle{}
     |> BoardArticle.changeset(%{board_id: board_id, article_id: article_id})
     |> Repo.insert(on_conflict: :nothing)
+  end
+
+  # Links an article a member forwarded to `board` and publishes it there, in
+  # one transaction (ADR 0034). The row is locked first: an article deleted
+  # while the page was open must not be announced after its `Delete`.
+  defp link_and_publish(article, board) do
+    Baudrate.Federation.federate(
+      fn ->
+        with {:ok, live} <- lock_live_article(article),
+             {:ok, _} <- add_article_to_board(live, board.id) do
+          {:ok, Repo.preload(live, :boards, force: true)}
+        end
+      end,
+      &Baudrate.Federation.Publisher.publish_article_forwarded(&1, board)
+    )
   end
 
   @doc """
@@ -747,15 +765,7 @@ defmodule Baudrate.Content.Articles do
         {:error, :cannot_post}
 
       true ->
-        Baudrate.Federation.federate(
-          fn ->
-            with {:ok, _} <- add_article_to_board(article, board.id) do
-              {:ok, Repo.preload(article, :boards, force: true)}
-            end
-          end,
-          &Baudrate.Federation.Publisher.publish_article_forwarded(&1, board)
-        )
-        |> case do
+        case link_and_publish(article, board) do
           {:ok, article} ->
             announce_arrival(article, [board.id])
             Baudrate.Notification.Hooks.notify_article_forwarded(article, user.id)
@@ -801,8 +811,9 @@ defmodule Baudrate.Content.Articles do
         {:error, :cannot_post}
 
       true ->
-        # Check if an article with the same ap_id already exists
-        existing = Repo.get_by(Article, ap_id: timeline_item.ap_id)
+        # The post's own id, not the boost's: this row will stand for the post.
+        object_uri = Baudrate.Federation.TimelineItem.object_uri(timeline_item)
+        existing = Repo.get_by(Article, ap_id: object_uri)
 
         if existing do
           link_existing(existing, board, user)
@@ -814,7 +825,7 @@ defmodule Baudrate.Content.Articles do
             title: title,
             body: timeline_item.body || "",
             slug: slug,
-            ap_id: timeline_item.ap_id,
+            ap_id: object_uri,
             url: timeline_item.source_url,
             remote_actor_id: timeline_item.remote_actor_id,
             visibility: timeline_item.visibility || "public"
@@ -908,13 +919,15 @@ defmodule Baudrate.Content.Articles do
       Enum.any?(existing.boards, &(&1.id == board.id)) ->
         {:ok, existing}
 
-      widens_audience?(existing, board) or
+      # Its own `forwardable` flag counts too: the author of a forwarded post
+      # may have closed the article to it since.
+      not Permissions.can_forward_article?(user, existing) or
+        widens_audience?(existing, board) or
           not Interactions.article_visible_to_user?(existing.id, user.id) ->
         {:error, :unauthorized}
 
       true ->
-        with {:ok, _} <- add_article_to_board(existing, board.id) do
-          existing = Repo.preload(existing, :boards, force: true)
+        with {:ok, existing} <- link_and_publish(existing, board) do
           announce_arrival(existing, [board.id])
 
           {:ok, existing}
@@ -1193,24 +1206,24 @@ defmodule Baudrate.Content.Articles do
   # Returns {:ok, {article as it was, article as it is}} so the publisher can
   # address a withdrawal to the audience the article had.
   defp swap_board_link(article, from, to) do
-    Repo.one!(from(a in Article, where: a.id == ^article.id, select: a.id, lock: "FOR UPDATE"))
+    with {:ok, live} <- lock_live_article(article) do
+      before = Repo.preload(live, :user, force: true)
+      in_board? = fn board -> Enum.any?(before.boards, &(&1.id == board.id)) end
 
-    before = Repo.preload(article, [:boards, :user], force: true)
-    in_board? = fn board -> Enum.any?(before.boards, &(&1.id == board.id)) end
+      cond do
+        not in_board?.(from) ->
+          {:error, :not_in_board}
 
-    cond do
-      not in_board?.(from) ->
-        {:error, :not_in_board}
+        in_board?.(to) ->
+          {:error, :already_in_board}
 
-      in_board?.(to) ->
-        {:error, :already_in_board}
+        true ->
+          unlink(before, from)
 
-      true ->
-        unlink(before, from)
-
-        with {:ok, _} <- add_article_to_board(article, to.id) do
-          {:ok, {before, Repo.preload(before, [:boards, :user], force: true)}}
-        end
+          with {:ok, _} <- add_article_to_board(before, to.id) do
+            {:ok, {before, Repo.preload(before, [:boards, :user], force: true)}}
+          end
+      end
     end
   end
 
@@ -1408,9 +1421,13 @@ defmodule Baudrate.Content.Articles do
     result =
       Baudrate.Federation.federate(
         fn ->
-          article
-          |> Article.soft_delete_changeset(Keyword.get(opts, :deleted_by))
-          |> Repo.update()
+          # Deleting twice would replace who deleted it, restart the 90 days
+          # of retention and publish a second `Delete`.
+          with {:ok, live} <- lock_live_article(article) do
+            live
+            |> Article.soft_delete_changeset(Keyword.get(opts, :deleted_by))
+            |> Repo.update()
+          end
         end,
         fn deleted ->
           # Only local articles (those with a user_id) publish their deletion.
@@ -1441,9 +1458,17 @@ defmodule Baudrate.Content.Articles do
   Updates a remote article's content.
   """
   def update_remote_article(%Article{} = article, attrs) do
-    article
-    |> Article.update_remote_changeset(attrs)
-    |> Repo.update()
+    with {:ok, updated} <- article |> Article.update_remote_changeset(attrs) |> Repo.update() do
+      updated = Repo.preload(updated, :boards)
+
+      for board <- updated.boards do
+        ContentPubSub.broadcast_to_board(board.id, :article_updated, %{article_id: updated.id})
+      end
+
+      ContentPubSub.broadcast_to_article(updated.id, :article_updated, %{article_id: updated.id})
+      maybe_update_article_preview(article, updated)
+      {:ok, updated}
+    end
   end
 
   # --- Article Revisions ---

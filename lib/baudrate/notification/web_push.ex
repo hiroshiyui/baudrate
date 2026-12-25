@@ -28,6 +28,7 @@ defmodule Baudrate.Notification.WebPush do
 
   use Gettext, backend: BaudrateWeb.Gettext
 
+  alias Baudrate.Notification.Notification
   alias Baudrate.Notification.PushSubscription
   alias Baudrate.Notification.VAPID
 
@@ -409,9 +410,13 @@ defmodule Baudrate.Notification.WebPush do
 
   defp with_recipient_locale(_notification, fun), do: fun.()
 
+  # Only where the title names the actor: the icon of "a moderator removed your
+  # content" was that moderator's face (ADR 0076).
   defp notification_icon(notification) do
+    named? = notification.type in Notification.actor_named_types()
+
     case notification do
-      %{actor_user: %{avatar_id: avatar_id}} when not is_nil(avatar_id) ->
+      %{actor_user: %{avatar_id: avatar_id}} when named? and not is_nil(avatar_id) ->
         # Avatars are stored per size (`avatars/<id>/<size>.webp`); there is no
         # unsized file. 120 px is the largest rendition.
         BaudrateWeb.Endpoint.url() <> Baudrate.Avatar.avatar_url(avatar_id, 120)
