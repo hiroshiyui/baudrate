@@ -1,7 +1,7 @@
 # Builds the production release when a GitHub release is published, and
 # attaches it to that release with a build-provenance attestation (ADR 0036).
-# The deploy playbook installs only a tarball whose attestation says this
-# workflow built it from the release's tag.
+# The deploy playbook builds the tag on the server instead (ADR 0037); the
+# tarball is for installing by hand what CI tested.
 #
 # The build runs in the project's build image (ci/image/, Debian 13 like
 # production), without caches, and is smoke-tested against PostgreSQL before

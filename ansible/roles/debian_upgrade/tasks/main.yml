@@ -613,7 +613,7 @@
       PostgreSQL {{ postgres_version }} on 5432.
       Site on the existing release: {{ 'up' if health_check.status | default(0) == 200 else 'NOT answering — deploy now' }}.
       Old PostgreSQL {{ old_postgres_version }} cluster:
-      {{ 'dropped' if drop_old_cluster | bool else 'kept, stopped (re-run with -e drop_old_cluster=true once satisfied)' }}.
+      {{ 'dropped' if drop_old_cluster | bool else 'kept, stopped (drop it by hand once satisfied: ansible/README.md, step 4)' }}.
       cloud-init: {{ 'absent' if cloud_init_status.rc == 127
                      else ('left as it was' if cloud_init_status.rc in [0, 2]
                      else 'switched off (it no longer ran on this release)') }}.

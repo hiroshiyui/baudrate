@@ -1,6 +1,6 @@
 # TODOs
 
-**State (v2.0.0, 2026-09-25; production runs v2.0.0).** Every phase of the
+**State.** Every phase of the
 2026-09-14 product review is complete (Phase 0 in v1.18.2 through Phase 8 in
 v2.0.0). This file keeps only what is recorded nowhere else: the open items,
 the risks accepted knowingly, the limits left standing on purpose, and an
@@ -39,6 +39,11 @@ Recorded so a later reader can tell a decision from an oversight.
   runs.
 - **Publishing releases to a registry** stays open under ADR 0037; worth it
   only if the artifact must reach the server again.
+- **An `Undo` names what it undoes, slug included**, when an article has since
+  moved to a board that does not federate (ADR 0043): a withdrawal that did not
+  name it would withdraw nothing, and peers were sent the slug before.
+- **`Delete` is final on most servers.** An article withdrawn when it left its
+  last federated board (ADR 0075) may not reappear there if it comes back.
 - **Profile text is not filtered** (outside ADR 0065's scope); **a refusal is
   an oracle by bisection**, slowed only by rate limits; **nothing classifies
   content by machine**, and there are no per-board filters or trust and no

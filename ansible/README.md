@@ -230,14 +230,21 @@ The target is the inventory, so the order is:
    old Python), and starts the existing release again so the site is up
    meanwhile.
 3. Deploy a tag that carries the new pins right away (`deploy-baudrate.yml`).
-4. Once satisfied, re-run with `-e drop_old_cluster=true` to drop the old
-   PostgreSQL cluster and purge its packages.
+4. Once satisfied, drop the old PostgreSQL cluster and its packages by hand, on
+   the server. (The playbook cannot be re-run for it: the host is no longer one
+   release behind. `-e drop_old_cluster=true` on the first run drops it at once,
+   and with it the rollback.)
+
+   ```bash
+   sudo pg_lsclusters                      # the old major is "down"
+   sudo pg_dropcluster 15 main
+   sudo apt purge 'postgresql*-15'
+   ```
 
 ```bash
 ansible-playbook playbooks/upgrade-debian.yml                     # interactive confirmation
 ansible-playbook playbooks/upgrade-debian.yml -e confirm=yes
 ansible-playbook playbooks/upgrade-debian.yml -e confirm=yes -e resume=yes   # after a failure past the sources switch
-ansible-playbook playbooks/upgrade-debian.yml -e drop_old_cluster=true   # step 4
 ```
 
 A run that fails after the sources were switched (a package's configure step

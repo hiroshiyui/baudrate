@@ -13,7 +13,9 @@
 # Usage:
 #   ansible-playbook playbooks/upgrade-debian.yml
 #   ansible-playbook playbooks/upgrade-debian.yml -e confirm=yes
-#   ansible-playbook playbooks/upgrade-debian.yml -e drop_old_cluster=true   # after checking the site
+#
+# The old PostgreSQL cluster stays as the rollback; drop it by hand once the
+# site has been checked (ansible/README.md, step 4).
 #
 - name: Upgrade the Debian release
   hosts: production
