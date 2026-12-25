@@ -24,10 +24,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "baudrate_html_guard"
+version = "0.1.0"
+dependencies = [
+ "html5ever",
+]
+
+[[package]]
 name = "baudrate_sanitizer"
 version = "0.1.0"
 dependencies = [
  "ammonia",
+ "baudrate_html_guard",
  "regex",
  "rustler",
 ]

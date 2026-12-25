@@ -30,8 +30,26 @@ fn excess_br_regex() -> &'static Regex {
 
 fn federation_tags() -> HashSet<&'static str> {
     [
-        "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "em", "strong", "del", "code",
-        "pre", "blockquote", "ul", "ol", "li", "a", "span",
+        "p",
+        "br",
+        "hr",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "em",
+        "strong",
+        "del",
+        "code",
+        "pre",
+        "blockquote",
+        "ul",
+        "ol",
+        "li",
+        "a",
+        "span",
     ]
     .into_iter()
     .collect()
@@ -39,8 +57,7 @@ fn federation_tags() -> HashSet<&'static str> {
 
 fn clean_content_tags() -> HashSet<&'static str> {
     [
-        "script", "style", "iframe", "object", "embed", "form", "input", "textarea", "svg",
-        "math",
+        "script", "style", "iframe", "object", "embed", "form", "input", "textarea", "svg", "math",
     ]
     .into_iter()
     .collect()
@@ -52,12 +69,17 @@ fn clean_content_tags() -> HashSet<&'static str> {
 // since rustler 0.39 it links the `enif_*` symbols the BEAM provides, which a
 // test binary has no BEAM to supply.
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn sanitize_federation(html: &str) -> String {
     federation(html)
 }
 
 fn federation(html: &str) -> String {
+    // Too large a tree for its source (see `baudrate_html_guard`).
+    if !baudrate_html_guard::fragment(html) {
+        return String::new();
+    }
+
     let tags = federation_tags();
 
     let mut tag_attributes: HashMap<&str, HashSet<&str>> = HashMap::new();
@@ -104,6 +126,11 @@ fn federation(html: &str) -> String {
 }
 
 fn sanitize_with_markdown_rules(html: &str) -> String {
+    // Too large a tree for its source (see `baudrate_html_guard`).
+    if !baudrate_html_guard::fragment(html) {
+        return String::new();
+    }
+
     let mut tags = federation_tags();
     for tag in ["table", "thead", "tbody", "tr", "th", "td", "img"] {
         tags.insert(tag);
@@ -126,39 +153,41 @@ fn sanitize_with_markdown_rules(html: &str) -> String {
         .link_rel(Some("nofollow noopener"))
         .clean_content_tags(clean_content_tags())
         .strip_comments(true)
-        .attribute_filter(move |element, attribute, value| match (element, attribute) {
-            ("code", "class") => {
-                if re.is_match(value) {
-                    Some(Cow::Borrowed(value))
-                } else {
-                    None
+        .attribute_filter(
+            move |element, attribute, value| match (element, attribute) {
+                ("code", "class") => {
+                    if re.is_match(value) {
+                        Some(Cow::Borrowed(value))
+                    } else {
+                        None
+                    }
                 }
-            }
-            // Narrow img src to the forms the Elixir-side rewriter
-            // (Baudrate.Media.Rewriter) knows how to handle, so its regex pass
-            // is total. In particular this drops PROTOCOL-RELATIVE srcs
-            // (`//evil.example/x.png`): url_relative(PassThrough) treats those
-            // as relative, so they would slip past a scheme-matching rewrite
-            // and still hotlink a third party under a tightened CSP.
-            ("img", "src") => {
-                if value.starts_with("https://")
-                    || value.starts_with("http://")
-                    || value.starts_with("/uploads/")
-                    || value.starts_with("/media/")
-                {
-                    Some(Cow::Borrowed(value))
-                } else {
-                    None
+                // Narrow img src to the forms the Elixir-side rewriter
+                // (Baudrate.Media.Rewriter) knows how to handle, so its regex pass
+                // is total. In particular this drops PROTOCOL-RELATIVE srcs
+                // (`//evil.example/x.png`): url_relative(PassThrough) treats those
+                // as relative, so they would slip past a scheme-matching rewrite
+                // and still hotlink a third party under a tightened CSP.
+                ("img", "src") => {
+                    if value.starts_with("https://")
+                        || value.starts_with("http://")
+                        || value.starts_with("/uploads/")
+                        || value.starts_with("/media/")
+                    {
+                        Some(Cow::Borrowed(value))
+                    } else {
+                        None
+                    }
                 }
-            }
-            _ => Some(Cow::Borrowed(value)),
-        })
+                _ => Some(Cow::Borrowed(value)),
+            },
+        )
         .clean(html)
         .to_string()
 }
 
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn sanitize_markdown(html: &str) -> String {
     sanitize_with_markdown_rules(html)
 }
@@ -166,12 +195,17 @@ fn sanitize_markdown(html: &str) -> String {
 const NBSP: &str = "&nbsp;";
 
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn strip_tags(html: &str) -> String {
     strip(html)
 }
 
 fn strip(html: &str) -> String {
+    // Too large a tree for its source (see `baudrate_html_guard`).
+    if !baudrate_html_guard::fragment(html) {
+        return String::new();
+    }
+
     let text = Builder::empty()
         .strip_comments(true)
         .clean(html)
@@ -187,7 +221,7 @@ fn strip(html: &str) -> String {
 }
 
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn normalize_feed_html(html: &str) -> String {
     normalize_feed(html)
 }
@@ -237,7 +271,12 @@ mod tests {
 
     #[test]
     fn federation_refuses_non_http_link_schemes() {
-        for href in ["javascript:alert(1)", "data:text/html,x", "vbscript:x", "/relative"] {
+        for href in [
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "vbscript:x",
+            "/relative",
+        ] {
             let out = federation(&format!(r#"<a href="{href}">x</a>"#));
             assert!(!out.contains("href="), "{href} survived: {out}");
         }
@@ -301,7 +340,12 @@ mod tests {
 
         // A protocol-relative src would pass a relative-URL rule and hotlink a
         // third party past the media proxy.
-        for src in ["//evil.example/x.png", "javascript:x", "data:image/png;base64,AA", "../x.png"] {
+        for src in [
+            "//evil.example/x.png",
+            "javascript:x",
+            "data:image/png;base64,AA",
+            "../x.png",
+        ] {
             let out = sanitize_with_markdown_rules(&format!(r#"<img src="{src}">"#));
             assert!(!out.contains("src="), "{src} survived: {out}");
         }

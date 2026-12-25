@@ -3,9 +3,17 @@
 version = 4
 
 [[package]]
+name = "baudrate_html_guard"
+version = "0.1.0"
+dependencies = [
+ "html5ever",
+]
+
+[[package]]
 name = "baudrate_html_parser"
 version = "0.1.0"
 dependencies = [
+ "baudrate_html_guard",
  "rustler",
  "scraper",
  "url",

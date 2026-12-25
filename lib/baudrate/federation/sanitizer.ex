@@ -44,6 +44,10 @@ defmodule Baudrate.Federation.Sanitizer do
     Baudrate.Sanitizer.Native.sanitize_federation(html)
   end
 
+  # A name is cut before it is parsed as well as after: it can fill a 256 KB
+  # actor document that is read before any signature is checked.
+  @max_name_source 2_000
+
   @doc """
   Sanitizes a remote actor display name.
   Strips all HTML tags and control characters, trims whitespace,
@@ -54,6 +58,7 @@ defmodule Baudrate.Federation.Sanitizer do
 
   def sanitize_display_name(name) when is_binary(name) do
     name
+    |> truncate(@max_name_source)
     |> Baudrate.Sanitizer.Native.strip_tags()
     |> Baudrate.Sanitizer.Native.decode_html_entities()
     |> String.replace(@control_chars, "")
@@ -77,6 +82,7 @@ defmodule Baudrate.Federation.Sanitizer do
   @spec sanitize_username(String.t() | any()) :: String.t() | nil
   def sanitize_username(username) when is_binary(username) do
     username
+    |> truncate(@max_name_source)
     |> Baudrate.Sanitizer.Native.strip_tags()
     |> Baudrate.Sanitizer.Native.decode_html_entities()
     |> String.replace(@control_chars, "")

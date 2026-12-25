@@ -8,6 +8,7 @@ name = "baudrate_html_parser"
 crate-type = ["cdylib"]
 
 [dependencies]
+baudrate_html_guard = { path = "../baudrate_html_guard" }
 scraper = "0.29"
 rustler = "0.39"
 url = "2.5"

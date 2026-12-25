@@ -18,14 +18,33 @@ struct OgMetadata {
 // test binary has no BEAM to supply.
 
 /// Parse an HTML document and extract Open Graph / Twitter Card / fallback metadata.
+/// The one way a document is parsed here: a tree far too large for its source is
+/// read as an empty page (see `baudrate_html_guard`).
+fn parse_document(html: &str) -> Html {
+    Html::parse_document(if baudrate_html_guard::document(html) {
+        html
+    } else {
+        ""
+    })
+}
+
+/// The one way a fragment is parsed here, with the same limit.
+fn parse_fragment(html: &str) -> Html {
+    Html::parse_fragment(if baudrate_html_guard::fragment(html) {
+        html
+    } else {
+        ""
+    })
+}
+
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn parse_og_metadata(html: &str) -> OgMetadata {
     og_metadata(html)
 }
 
 fn og_metadata(html: &str) -> OgMetadata {
-    let document = Html::parse_document(html);
+    let document = parse_document(html);
 
     let title = find_meta_property(&document, "og:title")
         .or_else(|| find_meta_name(&document, "twitter:title"))
@@ -66,7 +85,7 @@ fn external_links(html: &str, origin: &str) -> Vec<(String, Url)> {
         Err(_) => return Vec::new(),
     };
 
-    let fragment = Html::parse_fragment(html);
+    let fragment = parse_fragment(html);
     let selector = Selector::parse("a[href]").unwrap();
     let mut links = Vec::new();
 
@@ -108,7 +127,7 @@ fn external_links(html: &str, origin: &str) -> Vec<(String, Url)> {
 /// Every distinct external URL in an HTML fragment, resolved and without its
 /// fragment, in document order. See `external_links/2` for what counts.
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn extract_urls(html: &str, origin: &str) -> Vec<String> {
     urls(html, origin)
 }
@@ -130,7 +149,7 @@ fn urls(html: &str, origin: &str) -> Vec<String> {
 /// preview shows `https://例え.jp/` rather than its punycode; resolved
 /// otherwise, because `//host/path` is not something a fetcher can use.
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn extract_first_url(html: &str, origin: &str) -> Option<String> {
     first_url(html, origin)
 }
@@ -152,13 +171,13 @@ fn first_url(html: &str, origin: &str) -> Option<String> {
 
 /// The number of `<img>` elements in an HTML fragment.
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn count_images(html: &str) -> usize {
     images(html)
 }
 
 fn images(html: &str) -> usize {
-    let fragment = Html::parse_fragment(html);
+    let fragment = parse_fragment(html);
     let selector = Selector::parse("img").unwrap();
     fragment.select(&selector).count()
 }
@@ -204,13 +223,13 @@ fn find_tag_text(document: &Html, tag: &str) -> Option<String> {
 /// paragraph, or nothing but whitespace after it, the whole fragment is the
 /// lead and the rest is empty.
 #[cfg(not(test))]
-#[rustler::nif]
+#[rustler::nif(schedule = "DirtyCpu")]
 fn split_lead(html: &str) -> (String, String) {
     lead_and_rest(html)
 }
 
 fn lead_and_rest(html: &str) -> (String, String) {
-    let fragment = Html::parse_fragment(html);
+    let fragment = parse_fragment(html);
     let mut container = fragment.root_element();
 
     while let Some(wrapper) = sole_wrapper(container) {

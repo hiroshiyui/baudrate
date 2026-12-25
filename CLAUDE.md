@@ -84,6 +84,8 @@ that kind goes in it.
   fetch: bounded per target host, misses negative-cached, a stale actor included (ADR 0078).
 - Decode remote JSON with `Federation.RemoteJSON.decode/1`, never `Jason.decode/1`: a
   U+0000 makes the insert raise and wedges the actor's inbound queue.
+- Every NIF that parses HTML calls `native/baudrate_html_guard` first (a few KB of unclosed
+  tags build gigabytes) and is `DirtyCpu` (`parse_budget_test.exs`).
 - Announce: `attributedTo` host must equal the object `id` host; never re-home local URIs
   or content the booster does not own. An embedded object body is believed only from a
   booster on the object's own host; otherwise the `id` is fetched (also for a group-carried
