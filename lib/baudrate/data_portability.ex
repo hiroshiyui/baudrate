@@ -25,6 +25,12 @@ defmodule Baudrate.DataPortability do
     * **Always-delivered notices** (`data_export_requested`, `_ready`,
       `_downloaded`, `_cancelled`) tell the real user what is happening.
 
+    * **Encryption** (ADR 0103). With a verified OpenPGP key on the account,
+      the archive is encrypted to it unless the member asks otherwise. That is
+      settled when the export is requested, so turning it off waits the same 24
+      hours, under the same notice, and removing the key later stops the
+      download instead of sending the archive in the clear.
+
   No archive is ever stored: rows are request records, and the archive is
   built at download time (`Baudrate.DataPortability.Archive`).
 
@@ -40,7 +46,7 @@ defmodule Baudrate.DataPortability do
   require Logger
 
   alias Baudrate.{Auth, Repo}
-  alias Baudrate.DataPortability.{ExportRequest, UserAgent}
+  alias Baudrate.DataPortability.{Encryption, ExportRequest, UserAgent}
   alias Baudrate.Notification.Hooks
   alias Baudrate.Setup.User
 
@@ -128,13 +134,16 @@ defmodule Baudrate.DataPortability do
     * `:ip_address` — recorded with failed re-authentication (required)
     * `:session_id` — the requesting `user_sessions` row id
     * `:user_agent` — the raw User-Agent header; only its family is stored
+    * `:encrypt` — `false` to send the archive in the clear although the account
+      has a verified OpenPGP key (default `true`)
 
   Checks run in this order, so a request that could never succeed does not
   use up a re-authentication attempt: eligibility, no active request, the
-  weekly cap, then step-up re-authentication.
+  weekly cap, the OpenPGP key, then step-up re-authentication.
 
   Returns `{:ok, request}` or `{:error, reason}`, where `reason` is an
   eligibility error, `:active_request_exists`, `:weekly_limit_reached`,
+  `{:key_unusable, reason}`,
   `:invalid_credentials`, or `{:throttled, seconds}`.
   """
   @spec request_export(User.t(), map(), keyword()) :: {:ok, ExportRequest.t()} | {:error, term()}
@@ -145,6 +154,7 @@ defmodule Baudrate.DataPortability do
     with :ok <- eligibility(user),
          :ok <- ensure_no_active_request(user.id),
          :ok <- ensure_under_weekly_cap(user.id, now),
+         {:ok, encryption} <- choose_encryption(user, opts),
          :ok <-
            Auth.verify_reauthentication(
              user,
@@ -153,17 +163,50 @@ defmodule Baudrate.DataPortability do
              Keyword.fetch!(opts, :ip_address),
              :data_export_request
            ),
-         {:ok, request} <- insert_request(user, now, opts) do
+         {:ok, request} <- insert_request(user, now, encryption == :on, opts) do
       Hooks.notify_account_security(user.id, "data_export_requested", %{
         "ready_at" => DateTime.to_iso8601(request.ready_at),
-        "browser" => request.requested_user_agent_family || ""
+        "browser" => request.requested_user_agent_family || "",
+        "encryption" => Atom.to_string(encryption)
       })
 
       Logger.info(
-        "data_export.requested: user_id=#{user.id} request_id=#{request.id} ready_at=#{request.ready_at}"
+        "data_export.requested: user_id=#{user.id} request_id=#{request.id} ready_at=#{request.ready_at} encryption=#{encryption}"
       )
 
       {:ok, request}
+    end
+  end
+
+  # `:on`, `:off` (the member turned it off) or `:none` (no verified key).
+  defp choose_encryption(user, opts) do
+    case {Encryption.recipients(user), Keyword.get(opts, :encrypt, true)} do
+      {:none, _} -> {:ok, :none}
+      {_, false} -> {:ok, :off}
+      {{:ok, _keys}, true} -> {:ok, :on}
+      {{:error, reason}, true} -> {:error, {:key_unusable, reason}}
+    end
+  end
+
+  @doc """
+  The options `Baudrate.DataPortability.Archive.build/2` needs to honour what
+  was decided when `request` was made: nothing for a plain export, the keys for
+  an encrypted one.
+
+  Returns `{:error, :no_verified_key}` or `{:error, {:key_unusable, reason}}`
+  when an encrypted export no longer has a key. It is never sent in the clear
+  instead.
+  """
+  @spec archive_options(ExportRequest.t(), User.t()) ::
+          {:ok, keyword()} | {:error, :no_verified_key | {:key_unusable, atom()}}
+  def archive_options(%ExportRequest{encrypted: false}, _user), do: {:ok, []}
+  def archive_options(%ExportRequest{encrypted: true}, user), do: encrypt_options(user)
+
+  defp encrypt_options(user) do
+    case Encryption.recipients(user) do
+      {:ok, keys} -> {:ok, [encrypt_to: Enum.map(keys, & &1.armored)]}
+      :none -> {:error, :no_verified_key}
+      {:error, reason} -> {:error, {:key_unusable, reason}}
     end
   end
 
@@ -187,7 +230,7 @@ defmodule Baudrate.DataPortability do
     if count >= @weekly_request_cap, do: {:error, :weekly_limit_reached}, else: :ok
   end
 
-  defp insert_request(user, now, opts) do
+  defp insert_request(user, now, encrypted?, opts) do
     ready_at = DateTime.add(now, @ready_delay_seconds, :second)
 
     %ExportRequest{}
@@ -198,6 +241,7 @@ defmodule Baudrate.DataPortability do
       requested_at: now,
       ready_at: ready_at,
       expires_at: DateTime.add(ready_at, @download_window_seconds, :second),
+      encrypted: encrypted?,
       requested_session_id: Keyword.get(opts, :session_id),
       requested_user_agent_family: UserAgent.family(Keyword.get(opts, :user_agent))
     })
@@ -232,7 +276,8 @@ defmodule Baudrate.DataPortability do
   endpoint calls `claim_download/2`. Checks eligibility and that the request
   is currently downloadable before re-authenticating.
 
-  Returns `{:ok, request}`, `{:error, :not_found}`, an eligibility error,
+  Returns `{:ok, request}`, `{:error, :not_found}`, an eligibility error, an
+  error of `archive_options/2`,
   `{:error, :invalid_credentials}`, or `{:error, {:throttled, seconds}}`.
   """
   @spec authorize_download(User.t(), integer(), map(), keyword()) ::
@@ -243,6 +288,7 @@ defmodule Baudrate.DataPortability do
     with :ok <- eligibility(user),
          %ExportRequest{} = request <-
            downloadable_request(user.id, request_id) || {:error, :not_found},
+         {:ok, _} <- archive_options(request, user),
          :ok <-
            Auth.verify_reauthentication(
              user,
@@ -511,11 +557,13 @@ defmodule Baudrate.DataPortability do
   banned users, accounts without qualifying TOTP, or other cases the SysOp
   has verified out of band. Run through `Baudrate.Release.export_user_data/3`.
 
-  Options (all required):
+  Options (the first three are required):
 
     * `:operator` — the OS user running the task (audited)
     * `:reason` — why the export was made, e.g. a ticket reference (audited)
     * `:base_url` — the instance base URL
+    * `:encrypt` — `false` to write the archive in the clear although the
+      account has a verified OpenPGP key (default `true`, ADR 0103)
 
   Guards:
 
@@ -545,14 +593,16 @@ defmodule Baudrate.DataPortability do
            Repo.one(from(u in User, where: u.username == ^username, preload: :role)) ||
              {:error, :user_not_found},
          {:ok, dir} <- private_output_dir(output_dir),
-         {:ok, info} <- Baudrate.DataPortability.Archive.build(user, base_url: base_url) do
+         {:ok, encrypt} <- sysop_encryption(user, opts),
+         {:ok, info} <-
+           Baudrate.DataPortability.Archive.build(user, [{:base_url, base_url} | encrypt]) do
       try do
         stamp = DateTime.utc_now() |> Calendar.strftime("%Y%m%dT%H%M%SZ")
-        dest = Path.join(dir, "baudrate-export-#{user.username}-#{stamp}.zip")
+        dest = Path.join(dir, "baudrate-export-#{user.username}-#{stamp}#{info.extension}")
 
         with :ok <- copy_exclusive(info.path, dest) do
           op = Baudrate.Text.truncate(op, ExportRequest.max_operator_length())
-          record_sysop_export(user, op, r, dest)
+          record_sysop_export(user, op, r, dest, encrypt != [])
           {:ok, dest}
         end
       after
@@ -562,6 +612,14 @@ defmodule Baudrate.DataPortability do
       {:operator, _} -> {:error, :operator_required}
       {:reason, _} -> {:error, :reason_required}
       {:error, _} = error -> error
+    end
+  end
+
+  defp sysop_encryption(user, opts) do
+    case {Keyword.get(opts, :encrypt, true), encrypt_options(user)} do
+      {false, _} -> {:ok, []}
+      {true, {:error, :no_verified_key}} -> {:ok, []}
+      {true, result} -> result
     end
   end
 
@@ -630,7 +688,7 @@ defmodule Baudrate.DataPortability do
     end
   end
 
-  defp record_sysop_export(user, operator, reason, dest) do
+  defp record_sysop_export(user, operator, reason, dest, encrypted?) do
     now = now()
 
     %ExportRequest{}
@@ -642,7 +700,8 @@ defmodule Baudrate.DataPortability do
       ready_at: now,
       expires_at: now,
       download_count: 1,
-      operator: operator
+      operator: operator,
+      encrypted: encrypted?
     })
     |> Repo.insert!()
 
@@ -655,7 +714,7 @@ defmodule Baudrate.DataPortability do
     |> Repo.insert!()
 
     Logger.warning(
-      "data_export.sysop_export: user_id=#{user.id} operator=#{inspect(operator)} reason=#{inspect(reason)} path=#{dest}"
+      "data_export.sysop_export: user_id=#{user.id} operator=#{inspect(operator)} reason=#{inspect(reason)} path=#{dest} encrypted=#{encrypted?}"
     )
   end
 

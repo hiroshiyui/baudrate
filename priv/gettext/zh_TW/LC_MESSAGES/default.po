@@ -1163,6 +1163,7 @@ msgstr "向 %{domain} 發送檢舉報告？"
 #: lib/baudrate_web/live/admin/user_detail_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
 #: lib/baudrate_web/live/data_export_live.html.heex
+#: lib/baudrate_web/live/data_import_live.html.heex
 #: lib/baudrate_web/live/user_invites_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Status"
@@ -5461,6 +5462,7 @@ msgstr "找不到頁面"
 
 #: lib/baudrate_web/controllers/error_html.ex
 #: lib/baudrate_web/controllers/error_html/500.html.heex
+#: lib/baudrate_web/live/data_import_live.ex
 #, elixir-autogen, elixir-format
 msgid "Something went wrong"
 msgstr "發生錯誤"
@@ -6163,6 +6165,7 @@ msgstr "要取消這筆資料匯出申請嗎？"
 
 #: lib/baudrate_web/live/account_migration_live.ex
 #: lib/baudrate_web/live/data_export_live.ex
+#: lib/baudrate_web/live/data_import_live.ex
 #, elixir-autogen, elixir-format
 msgid "Cancelled"
 msgstr "已取消"
@@ -6323,6 +6326,8 @@ msgstr[0] "雙因素驗證需先啟用滿 7 天。您可以在 %{count} 天後�
 
 #: lib/baudrate_web/live/account_migration_live.ex
 #: lib/baudrate_web/live/data_export_live.ex
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Waiting"
 msgstr "等待中"
@@ -8768,6 +8773,7 @@ msgstr "請先登入才能檢視該頁面。"
 msgid "Recovery codes"
 msgstr "救援碼"
 
+#: lib/baudrate_web/live/data_export_live.html.heex
 #: lib/baudrate_web/live/profile_security_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Recovery contact"
@@ -12038,3 +12044,370 @@ msgstr "封鎖設定在 %{domain}，並涵蓋其子網域。"
 #, elixir-autogen, elixir-format
 msgid "account recovered by an administrator"
 msgstr "帳號已由管理員救援"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} entry is in the JSON files but not in mastodon/ or lemmy/, because it has no address those files can hold."
+msgid_plural "%{count} entries are in the JSON files but not in mastodon/ or lemmy/, because they have no address those files can hold."
+msgstr[0] "有 %{count} 筆項目只在 JSON 檔案中，不在 mastodon/ 或 lemmy/ 裡，因為沒有這些檔案能存放的位址。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "%{count} line is not an account, server or post address and will be left out."
+msgid_plural "%{count} lines are not account, server or post addresses and will be left out."
+msgstr[0] "有 %{count} 行不是帳號、伺服器或貼文的位址，將會略過。"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- activitystreams/: your profile and posts in the ActivityStreams format"
+msgstr "- activitystreams/：ActivityStreams 格式的個人資料與貼文"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- mastodon/, lemmy/: who you follow, block and mute, and your bookmarks, as files that Mastodon, Lemmy and other Baudrate sites can import"
+msgstr "- mastodon/、lemmy/：您追蹤、封鎖與靜音的對象，以及您的書籤，可匯入 Mastodon、Lemmy 與其他 Baudrate 站台的檔案"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- posts/: your articles and comments as Markdown files, to read"
+msgstr "- posts/：可供閱讀的 Markdown 檔案，內容為您的文章與留言"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "A .csv or .json file of up to 1 MB and %{max} entries."
+msgstr ".csv 或 .json 檔案，最大 1 MB，最多 %{max} 筆項目。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to block"
+msgstr "要封鎖的帳號"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to follow"
+msgstr "要追蹤的帳號"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to mute"
+msgstr "要靜音的帳號"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Added"
+msgstr "已新增"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "An import is already running."
+msgstr "已有一項匯入正在進行。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "An import only adds: nothing you have here is removed or changed. Posts cannot be imported. The file is not kept, and the list of results is deleted after seven days."
+msgstr "匯入只會新增：您在本站的既有資料都不會被移除或更動。貼文無法匯入。本站不會保留檔案，結果清單會在七天後刪除。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Bring your follows, blocks, mutes and bookmarks from another site. This page reads the CSV files Mastodon exports, the settings file Lemmy exports, and relationships.json and interactions.json from a Baudrate export."
+msgstr "從其他站台帶來您的追蹤、封鎖、靜音與書籤。本頁可讀取 Mastodon 匯出的 CSV 檔案、Lemmy 匯出的設定檔，以及 Baudrate 匯出檔中的 relationships.json 與 interactions.json。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cancel the import"
+msgstr "取消匯入"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cancel this import? What it already added stays."
+msgstr "要取消這項匯入嗎？已新增的項目會保留。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Check the file"
+msgstr "檢查檔案"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a file first."
+msgstr "請先選擇檔案。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Choose another file"
+msgstr "選擇其他檔案"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Do not encrypt this export. Anyone who gets the file can read it."
+msgstr "不要加密這次匯出。任何取得檔案的人都能讀取內容。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Encrypted"
+msgstr "已加密"
+
+#: lib/baudrate_web/live/notifications_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Encryption was turned off for this export."
+msgstr "這次匯出已關閉加密。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Entries that need another server are done one every 30 seconds, so a long list takes hours."
+msgstr "需要連線到其他伺服器的項目每 30 秒處理一筆，所以較長的清單需要數小時。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "File"
+msgstr "檔案"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Finished"
+msgstr "已完成"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Found in this file"
+msgstr "這個檔案的內容"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#: lib/baudrate_web/live/profile_account_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Import Your Lists"
+msgstr "匯入您的清單"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Import cancelled. What it already added stays."
+msgstr "已取消匯入。已新增的項目會保留。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Import started. You can leave this page."
+msgstr "已開始匯入。您可以離開這個頁面。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "It could not be found"
+msgstr "找不到"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Latest import"
+msgstr "最近一次匯入"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Named lists of accounts cannot be imported, because this site has none."
+msgstr "無法匯入具名的帳號清單，因為本站沒有這項功能。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "No"
+msgstr "否"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Not added"
+msgstr "未新增"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing in this file can be imported."
+msgstr "這個檔案中沒有可匯入的內容。"
+
+#: lib/baudrate_web/live/profile_security_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Once verified, the key is also what your data exports are encrypted to."
+msgstr "公鑰通過驗證後，也會用來加密您的資料匯出檔。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Posts to bookmark"
+msgstr "要加入書籤的貼文"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Reading..."
+msgstr "讀取中..."
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Replace the key, or ask for an export without encryption."
+msgstr "請更換公鑰，或申請不加密的匯出。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Running"
+msgstr "進行中"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Servers to mute"
+msgstr "要靜音的伺服器"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Skipped"
+msgstr "已略過"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Start the import"
+msgstr "開始匯入"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Started"
+msgstr "開始時間"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Starting..."
+msgstr "啟動中..."
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stopped before the end"
+msgstr "未完成即停止"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The account has moved"
+msgstr "該帳號已遷移"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "The archive also holds your lists as files that Mastodon, Lemmy and other Baudrate sites can import, and your posts as text you can read."
+msgstr "匯出檔也包含可匯入 Mastodon、Lemmy 與其他 Baudrate 站台的清單檔案，以及可直接閱讀的貼文文字檔。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The import could not be started."
+msgstr "無法開始匯入。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The import has ended."
+msgstr "匯入已結束。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The other server did not answer"
+msgstr "對方伺服器沒有回應"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "This export was to be encrypted, and your account no longer has a verified OpenPGP key. It is not sent without encryption. Cancel it and request a new one."
+msgstr "這次匯出原本要加密，但您的帳號已沒有通過驗證的 OpenPGP 公鑰。本站不會改以未加密的方式提供。請取消後重新申請。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "This export will be encrypted to your verified OpenPGP key. Only its private key can open the file: if you lose that, nobody can open it, and neither can we."
+msgstr "這次匯出會以您通過驗證的 OpenPGP 公鑰加密。只有對應的私鑰能開啟檔案：如果遺失私鑰，任何人都無法開啟，本站也不例外。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "This export will not be encrypted. Exports are encrypted once an admin has verified an OpenPGP key on your account."
+msgstr "這次匯出不會加密。管理員驗證您帳號上的 OpenPGP 公鑰後，匯出檔才會加密。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file has %{count} entries. One import holds at most %{max}."
+msgstr "這個檔案有 %{count} 筆項目，一次匯入最多 %{max} 筆。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file is not UTF-8 text, so it cannot be read."
+msgstr "這個檔案不是 UTF-8 文字檔，無法讀取。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file lists accounts but does not say what they are. Choose what the file lists, then select it again."
+msgstr "這個檔案列出了帳號，但沒有說明是哪一種清單。請選擇檔案列出的內容，再重新選取檔案。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is not a list that can be imported here."
+msgstr "這不是本站可以匯入的清單。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is not allowed"
+msgstr "不允許"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is you"
+msgstr "這是您自己"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This site blocks that server"
+msgstr "本站已封鎖該伺服器"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for the other server"
+msgstr "等待連線到對方伺服器"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "What the file lists"
+msgstr "檔案列出的內容"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Work it out from the file"
+msgstr "從檔案自動判斷"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Yes"
+msgstr "是"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You follow this account, and blocking would end that"
+msgstr "您正在追蹤這個帳號，封鎖會取消追蹤"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have it already"
+msgstr "您已經有了"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have muted as many servers as one member can"
+msgstr "您靜音的伺服器已達上限"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have started five imports in the last seven days. Please try again later."
+msgstr "您在過去七天內已開始五次匯入。請稍後再試。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key can only sign, so your export cannot be encrypted to it."
+msgstr "您通過驗證的 OpenPGP 公鑰只能用於簽署，無法用來加密匯出檔。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key could not be read, so your export cannot be encrypted to it."
+msgstr "無法讀取您通過驗證的 OpenPGP 公鑰，因此無法用來加密匯出檔。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key has expired, so your export cannot be encrypted to it."
+msgstr "您通過驗證的 OpenPGP 公鑰已過期，無法用來加密匯出檔。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key is revoked, so your export cannot be encrypted to it."
+msgstr "您通過驗證的 OpenPGP 公鑰已撤銷，無法用來加密匯出檔。"

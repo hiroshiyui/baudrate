@@ -12,7 +12,8 @@ defmodule BaudrateWeb.DataExportLive do
      inactive account.
   2. **Request.** Password plus current TOTP code (step-up, behind
      `RateLimits.check_reauth/1`). This creates a pending request that becomes
-     downloadable after 24 hours.
+     downloadable after 24 hours. With a verified OpenPGP key it is encrypted
+     to that key unless the member ticks otherwise (ADR 0103).
   3. **Cancel.** Any session can cancel. "Cancel and sign out everywhere
      else" also re-authenticates, then revokes every other session.
   4. **Download.** Once ready, the user re-authenticates again. The page then
@@ -28,7 +29,7 @@ defmodule BaudrateWeb.DataExportLive do
   import BaudrateWeb.ProfileComponents, only: [totp_wait_note: 1]
 
   alias Baudrate.{Auth, DataPortability}
-  alias Baudrate.DataPortability.DownloadNonces
+  alias Baudrate.DataPortability.{DownloadNonces, Encryption}
   alias BaudrateWeb.{ExportController, RateLimits}
 
   import BaudrateWeb.Helpers, only: [extract_peer_ip: 1]
@@ -61,7 +62,8 @@ defmodule BaudrateWeb.DataExportLive do
         DataPortability.request_export(user, credentials(params),
           ip_address: socket.assigns.peer_ip,
           session_id: socket.assigns.session_id,
-          user_agent: socket.assigns.user_agent
+          user_agent: socket.assigns.user_agent,
+          encrypt: params["plain"] != "true"
         )
       end
 
@@ -250,6 +252,7 @@ defmodule BaudrateWeb.DataExportLive do
     |> assign(:eligibility, DataPortability.eligibility(fresh))
     |> assign(:eligible_on, DataPortability.eligible_on(fresh))
     |> assign(:totp_enabled, fresh.totp_enabled)
+    |> assign(:encryption, Encryption.recipients(fresh))
     |> assign(:active, DataPortability.active_request(user_id))
     |> assign(:history, DataPortability.list_export_history(user_id))
   end
@@ -300,10 +303,40 @@ defmodule BaudrateWeb.DataExportLive do
   def error_message(:not_active),
     do: gettext("Only active accounts can export data. Please contact an administrator.")
 
+  def error_message(:no_verified_key),
+    do:
+      gettext(
+        "This export was to be encrypted, and your account no longer has a verified OpenPGP key. It is not sent without encryption. Cancel it and request a new one."
+      )
+
+  def error_message({:key_unusable, reason}), do: key_error(reason)
+
   def error_message(:no_session),
     do: gettext("Your session has expired. Please sign in again.")
 
   def error_message(_), do: gettext("The data export is not available.")
+
+  defp key_error(:expired),
+    do:
+      gettext("Your verified OpenPGP key has expired, so your export cannot be encrypted to it.")
+
+  defp key_error(:revoked),
+    do: gettext("Your verified OpenPGP key is revoked, so your export cannot be encrypted to it.")
+
+  defp key_error(:cannot_encrypt),
+    do:
+      gettext(
+        "Your verified OpenPGP key can only sign, so your export cannot be encrypted to it."
+      )
+
+  defp key_error(_invalid),
+    do:
+      gettext(
+        "Your verified OpenPGP key could not be read, so your export cannot be encrypted to it."
+      )
+
+  # Groups of four are easier to compare with what a key program shows.
+  defp fingerprint(hex), do: Regex.replace(~r/.{4}(?=.)/, hex, "\\0 ")
 
   @doc false
   def status_label("pending"), do: gettext("Waiting")

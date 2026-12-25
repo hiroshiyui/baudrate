@@ -55,6 +55,28 @@ defmodule Baudrate.DataPortability.SysopExportTest do
              Repo.all(from(n in NotificationSchema, where: n.user_id == ^user.id))
   end
 
+  test "is encrypted to a verified key, and stops when that key cannot be used",
+       %{user: user, dir: dir} do
+    contact = Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("good"))
+    assert {:ok, path} = DataPortability.sysop_export(user.username, dir, opts())
+    assert String.ends_with?(path, ".zip.pgp")
+    assert File.stat!(path).mode |> Bitwise.band(0o777) == 0o600
+    refute match?(<<"PK", _::binary>>, File.read!(path))
+    assert File.ls!(dir) == [Path.basename(path)]
+    File.rm!(path)
+
+    Repo.delete!(contact)
+    Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("revoked"))
+
+    assert {:error, {:key_unusable, :revoked}} =
+             DataPortability.sysop_export(user.username, dir, opts())
+
+    assert File.ls!(dir) == []
+
+    assert {:ok, path} = DataPortability.sysop_export(user.username, dir, opts(encrypt: false))
+    assert String.ends_with?(path, ".zip")
+  end
+
   test "an operator name longer than the column is cut, not fatal", %{user: user, dir: dir} do
     assert {:ok, _} =
              DataPortability.sysop_export(

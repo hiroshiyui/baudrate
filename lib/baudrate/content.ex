@@ -292,6 +292,7 @@ defmodule Baudrate.Content do
   defdelegate bookmark_article(user_id, article_id), to: Bookmarks
   defdelegate bookmark_comment(user_id, comment_id), to: Bookmarks
   defdelegate delete_bookmark(user_id, bookmark_id), to: Bookmarks
+  defdelegate add_bookmark(user_id, target), to: Bookmarks
   defdelegate article_bookmarked?(user_id, article_id), to: Bookmarks
   defdelegate comment_bookmarked?(user_id, comment_id), to: Bookmarks
   defdelegate toggle_article_bookmark(user_id, article_id), to: Bookmarks

@@ -146,3 +146,7 @@ config :baudrate, Baudrate.Crypto.Keyring,
   signing_keys: [
     %{id: "testsign", key: Base.decode64!("SwzYivkJMfXxkkSKv3DK0LXgDGIpjPSD/r05mrcQqdE=")}
   ]
+
+# The import worker (ADR 0102) would run in whatever test shares its sandbox at
+# that moment; the tests call `Import.run/0` themselves.
+config :baudrate, :import_interval_ms, 3_600_000

@@ -220,6 +220,8 @@ defmodule BaudrateWeb.Features.LayoutTest do
         "/profile/notifications",
         "/profile/privacy",
         "/profile/account",
+        "/profile/export",
+        "/profile/import",
         "/messages",
         "/messages/#{conversation.id}",
         "/messages?q=message",

@@ -158,6 +158,15 @@
             )}
           </p>
 
+          <%!-- An export asked for without encryption (ADR 0103) --%>
+          <p
+            :if={notif.type == "data_export_requested" and notif.data["encryption"] == "off"}
+            id={"notification-export-plain-#{notif.id}"}
+            class="notification-export-plain text-sm text-base-content/70 mt-1"
+          >
+            {gettext("Encryption was turned off for this export.")}
+          </p>
+
           <%!-- Which health checks are failing (ADR 0044) --%>
           <p
             :if={notif.type == "health_alert" and notif.data["checks"]}

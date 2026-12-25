@@ -123,6 +123,7 @@ defmodule Baudrate.AccountDeletion do
       end
 
       Baudrate.DataPortability.cancel_active_exports(user.id, "account_deleted")
+      Baudrate.DataPortability.Import.cancel(user)
       Baudrate.AccountMigration.cancel_active_moves(user.id, "account_deleted")
       Auth.revoke_invite_codes_for_user(user.id)
 
@@ -509,6 +510,7 @@ defmodule Baudrate.AccountDeletion do
 
     alias Baudrate.Content.{ArticleDraft, ArticleRead, Bookmark, BoardRead, Watch}
     alias Baudrate.DataPortability.ExportRequest
+    alias Baudrate.DataPortability.Import.DataImport
     alias Baudrate.Messaging.ConversationReadCursor
     alias Baudrate.Moderation.HeldPost
     alias Baudrate.Notification.{Notification, PushSubscription}
@@ -526,6 +528,8 @@ defmodule Baudrate.AccountDeletion do
           BoardRead,
           ConversationReadCursor,
           ExportRequest,
+          # Its rows go with it (ON DELETE CASCADE).
+          DataImport,
           UserBlock,
           UserMute,
           UserDomainMute,

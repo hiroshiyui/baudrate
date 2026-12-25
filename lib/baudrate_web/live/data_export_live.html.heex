@@ -19,6 +19,11 @@
     </p>
     <p>
       {gettext(
+        "The archive also holds your lists as files that Mastodon, Lemmy and other Baudrate sites can import, and your posts as text you can read."
+      )}
+    </p>
+    <p>
+      {gettext(
         "To protect your account, an export becomes available 24 hours after you request it, can be downloaded for 48 hours, and at most 3 times. You will be asked for your password and authenticator code each time."
       )}
     </p>
@@ -70,6 +75,64 @@
         class="data-export-request-form space-y-3"
         phx-submit="request_export"
       >
+        <div id="data-export-encryption" class="data-export-encryption space-y-2 text-sm">
+          <p :if={@encryption == :none} id="data-export-encryption-none">
+            {gettext(
+              "This export will not be encrypted. Exports are encrypted once an admin has verified an OpenPGP key on your account."
+            )}
+            <.link
+              id="data-export-encryption-key-link"
+              navigate={~p"/profile/security"}
+              class="data-export-encryption-key-link link"
+            >
+              {gettext("Recovery contact")}
+            </.link>
+          </p>
+          <div
+            :if={match?({:ok, _}, @encryption)}
+            id="data-export-encryption-on"
+            class="space-y-2"
+          >
+            <p>
+              {gettext(
+                "This export will be encrypted to your verified OpenPGP key. Only its private key can open the file: if you lose that, nobody can open it, and neither can we."
+              )}
+            </p>
+            <ul class="data-export-encryption-keys">
+              <li
+                :for={key <- elem(@encryption, 1)}
+                id={"data-export-encryption-key-#{key.fingerprint}"}
+                class="data-export-encryption-key font-mono text-xs break-words"
+              >
+                {fingerprint(key.fingerprint)}
+              </li>
+            </ul>
+          </div>
+          <p
+            :if={match?({:error, _}, @encryption)}
+            id="data-export-encryption-unusable"
+            class="data-export-encryption-unusable text-error"
+          >
+            {error_message({:key_unusable, elem(@encryption, 1)})}
+            {gettext("Replace the key, or ask for an export without encryption.")}
+          </p>
+          <label
+            :if={@encryption != :none}
+            for="export_request_plain"
+            class="data-export-plain-label flex items-start gap-2"
+          >
+            <input
+              type="checkbox"
+              id="export_request_plain"
+              name="export_request[plain]"
+              value="true"
+              class="data-export-plain checkbox checkbox-sm"
+            />
+            <span class="min-w-0">
+              {gettext("Do not encrypt this export. Anyone who gets the file can read it.")}
+            </span>
+          </label>
+        </div>
         <.export_credentials prefix="export_request" totp_enabled={@totp_enabled} />
         <button
           id="data-export-request-submit"
@@ -114,6 +177,10 @@
         <dt class="data-export-detail-label opacity-70">{gettext("Available until")}</dt>
         <dd id="data-export-active-expires" class="data-export-detail-value">
           {format_datetime(@active.expires_at)}
+        </dd>
+        <dt class="data-export-detail-label opacity-70">{gettext("Encrypted")}</dt>
+        <dd id="data-export-active-encrypted" class="data-export-detail-value">
+          {if @active.encrypted, do: gettext("Yes"), else: gettext("No")}
         </dd>
         <dt class="data-export-detail-label opacity-70">{gettext("Downloads left")}</dt>
         <dd id="data-export-active-remaining" class="data-export-detail-value">

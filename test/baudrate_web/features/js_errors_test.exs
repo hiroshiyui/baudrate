@@ -232,6 +232,7 @@ defmodule BaudrateWeb.Features.JsErrorsTest do
         "/profile/notifications",
         "/profile/privacy",
         "/profile/account",
+        "/profile/import",
         "/profile/password",
         "/profile/export",
         "/profile/move",

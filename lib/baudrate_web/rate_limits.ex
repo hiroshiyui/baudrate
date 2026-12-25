@@ -96,6 +96,15 @@ defmodule BaudrateWeb.RateLimits do
   end
 
   @doc """
+  Reading an import file: 20 per hour per user (ADR 0102). Starting one has its
+  own weekly cap in `Baudrate.DataPortability.Import`.
+  """
+  @spec check_data_import(integer()) :: :ok | {:error, :rate_limited}
+  def check_data_import(user_id) do
+    check("data_import:#{user_id}", 3_600_000, 20, :data_import)
+  end
+
+  @doc """
   Issuing a fresh set of recovery codes: 5 per hour per user.
 
   Step-up re-authentication is itself limited, but it opens a five-minute

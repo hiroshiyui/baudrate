@@ -214,6 +214,14 @@ What this instance does not disclose — to other members, to remote instances, 
 | Self-service export requires an active, non-bot account with TOTP enabled at least 7 days | [0023](adr/0023-data-export-threat-model.md) | `Baudrate.DataPortability.eligibility/1`, `Baudrate.DataPortability.request_export/3` | [`data_portability_test.exs`](../test/baudrate/data_portability_test.exs) |
 | No secret column's value and no other person's content appears anywhere in a built archive | [0023](adr/0023-data-export-threat-model.md) | `Baudrate.DataPortability.Archive.build/2` | [`archive_test.exs`](../test/baudrate/data_portability/archive_test.exs) |
 | A download is a same-origin top-level navigation carrying a single-use token, or it is refused | [0023](adr/0023-data-export-threat-model.md) | `BaudrateWeb.ExportController.download/2` | [`export_controller_test.exs`](../test/baudrate_web/controllers/export_controller_test.exs) |
+| An archive CSV cell is an account address, a domain or an https address, matched strictly | [0101](adr/0101-archives-hold-files-other-sites-can-read.md) | `Baudrate.DataPortability.Portable.cell?/2` | [`portable_test.exs`](../test/baudrate/data_portability/portable_test.exs) |
+| Archive ActivityStreams files address a post to the public only when a guest could read it | [0101](adr/0101-archives-hold-files-other-sites-can-read.md) | `Baudrate.DataPortability.Portable.files/2` | [`portable_test.exs`](../test/baudrate/data_portability/portable_test.exs) |
+| An import never removes or changes what a member already has | [0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | `Baudrate.DataPortability.Import.run/0` | [`import_test.exs`](../test/baudrate/data_portability/import_test.exs) |
+| An import looks up one entry elsewhere per member every 30 seconds, one per server and five in all in a run | [0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | `Baudrate.DataPortability.Import.run/0` | [`import_test.exs`](../test/baudrate/data_portability/import_test.exs) |
+| An uploaded list is never stored; its rows go seven days after the import ends | [0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | `Baudrate.DataPortability.Import.purge/0` | [`import_test.exs`](../test/baudrate/data_portability/import_test.exs) |
+| Only strict account, domain and https addresses from an import file become rows | [0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | `Baudrate.DataPortability.Import.Parser.parse/3` | [`parser_test.exs`](../test/baudrate/data_portability/import/parser_test.exs) |
+| An export requested with encryption is encrypted to a verified key or refused, never sent plain | [0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md) | `Baudrate.DataPortability.archive_options/2` | [`encryption_test.exs`](../test/baudrate/data_portability/encryption_test.exs) |
+| Exports use only admin-verified, valid encryption keys | [0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md) | `Baudrate.DataPortability.Encryption.recipients/1` | [`encryption_test.exs`](../test/baudrate/data_portability/encryption_test.exs) |
 | A timeline item older than 90 days with no like, boost or reply is hard-deleted | [0040](adr/0040-retention-deletes-what-nobody-touched.md) | `Baudrate.Retention.purge_timeline_items/1` | [`retention_test.exs`](../test/baudrate/retention_test.exs) |
 | A soft-deleted article or comment is hard-deleted after 90 days, with its image files unlinked | [0040](adr/0040-retention-deletes-what-nobody-touched.md) | `Baudrate.Retention.purge_soft_deleted/1` | [`retention_test.exs`](../test/baudrate/retention_test.exs) |
 | No rendered page carries a third-party subresource of any kind | [0045](adr/0045-the-video-player-loads-on-a-click.md) | `BaudrateWeb.CoreComponents.link_preview/1` | [`no_hotlink_test.exs`](../test/baudrate_web/no_hotlink_test.exs) |
@@ -454,4 +462,4 @@ place where drift would be silent.
 
 ---
 
-283 gated rows across 77 records, 134 distinct gates, 20 ungated. Counted 2026-10-21.
+309 gated rows across 104 records, 167 distinct gates, 21 ungated. Counted 2026-12-25.

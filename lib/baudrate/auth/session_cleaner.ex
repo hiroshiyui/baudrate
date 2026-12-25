@@ -100,6 +100,7 @@ defmodule Baudrate.Auth.SessionCleaner do
       purge_orphan_link_previews: &purge_orphan_link_previews/0,
       purge_stale_media_cache: &purge_stale_media_cache/0,
       sweep_data_exports: &sweep_data_exports/0,
+      purge_data_imports: &purge_data_imports/0,
       sweep_account_moves: &sweep_account_moves/0,
       sweep_account_deletions: &sweep_account_deletions/0,
       sweep_deleted_account_keys: &sweep_deleted_account_keys/0,
@@ -194,6 +195,14 @@ defmodule Baudrate.Auth.SessionCleaner do
   end
 
   # Sends account moves whose 24-hour cooling-off has passed (ADR 0025).
+  defp purge_data_imports do
+    count = Baudrate.DataPortability.Import.purge()
+
+    if count > 0 do
+      Logger.info("session_cleaner.data_imports_purged: count=#{count}")
+    end
+  end
+
   defp sweep_account_moves do
     count = Baudrate.AccountMigration.sweep_due_moves()
 

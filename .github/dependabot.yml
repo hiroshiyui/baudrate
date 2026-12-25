@@ -116,6 +116,29 @@ updates:
           - patch
 
   - package-ecosystem: cargo
+    directory: "/native/baudrate_pgp"
+    target-branch: current
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 5
+    assignees:
+      - hiroshiyui
+    labels:
+      - dependencies
+      - rust
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      cargo-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: cargo
     directory: "/native/baudrate_feed_parser"
     target-branch: current
     schedule:

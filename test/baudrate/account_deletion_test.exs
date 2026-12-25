@@ -271,6 +271,19 @@ defmodule Baudrate.AccountDeletionTest do
       end
     end
 
+    test "an import stops at the request, and its rows go with the account", %{member: member} do
+      alias Baudrate.DataPortability.Import
+
+      {:ok, import} =
+        Import.start(member, %{source: "mastodon", entries: [{"mute", "x@a.example"}]})
+
+      deletion = request!(member)
+      assert Repo.reload!(import).status == "cancelled"
+      carry_out!(deletion)
+      refute Repo.reload(import)
+      assert Repo.aggregate(Import.Row, :count) == 0
+    end
+
     test "the username stays reserved, and the password no longer signs in", %{member: member} do
       carry_out!(request!(member))
 

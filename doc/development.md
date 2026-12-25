@@ -39,7 +39,8 @@ native/                    # Rust NIFs (Rustler)
 ├── baudrate_sanitizer/    #   Ammonia: sanitize_federation, sanitize_markdown, strip_tags
 ├── baudrate_html_guard/   #   shared by the sanitizer and the HTML parser: refuses HTML whose tree outgrows its source
 ├── baudrate_html_parser/  #   scraper/html5ever: Open Graph, URL extraction, image counts
-└── baudrate_feed_parser/  #   feed-rs: RSS / Atom / JSON Feed
+├── baudrate_feed_parser/  #   feed-rs: RSS / Atom / JSON Feed
+└── baudrate_pgp/          #   pgp: encrypts data exports to a member's key, nothing else (ADR 0103)
 lib/
 ├── baudrate/              # Contexts: one facade module per context (auth.ex, content.ex,
 │   │                      #   federation.ex, …) over a directory of focused sub-modules
@@ -666,9 +667,11 @@ ticked that box — which is its own audit line (`clear_second_factors`) beside
 identically and checks the token on submit rather than on mount, so it is no
 oracle; the path is `noindex` because the token is in it.
 
-**Baudrate parses no OpenPGP and depends on no library for it.** The stored key
-is shape-checked (armor header and footer, 16 KB) so a member notices a paste
-error while looking at the form — not validated. Every signature check happens
+**Baudrate checks no OpenPGP signature on a message.** The stored key is
+shape-checked (armor header and footer, 16 KB) so a member notices a paste
+error while looking at the form — not validated. The one place that reads it is
+`native/baudrate_pgp`, which encrypts data exports to a verified key
+([ADR 0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md)). Every signature check happens
 in the admin's own mail client, and `doc/sysop.md` carries that procedure. The
 instance issues the challenge and records the verdict; it verifies nothing,
 and ADR 0067 records why automating the check was refused.
@@ -722,7 +725,7 @@ page until 6E-1.
 | `/profile/security` | `ProfileSecurityLive` | 2FA, password, security keys, recovery codes and contacts, sessions; the step-up unlock |
 | `/profile/notifications` | `ProfileNotificationsLive` | Browser push, per-type notification preferences |
 | `/profile/privacy` | `ProfilePrivacyLive` | DM access, blocked and muted accounts |
-| `/profile/account` | `ProfileAccountLive` | Languages, time zone, links to data export and account move |
+| `/profile/account` | `ProfileAccountLive` | Languages, time zone, links to data export, list import and account move |
 
 No state is shared between them: moving from one to another remounts, which
 also drops the five-minute security unlock — as a reload always has. Account
@@ -1999,6 +2002,8 @@ holds every rule; the web layer only collects credentials.
 | `DataPortability.Collector` | Allow-list serializers and the viewer-gated board predicate. Own articles live or self-deleted (`deleted_by_id`); other people's content as URIs; the user's own DMs only; no active invite codes |
 | `DataPortability.Files` | Rebuilds media paths from a strict hex filename (ignores `storage_path`), resolves the symlinked uploads root, and rejects any symlinked component |
 | `DataPortability.Archive` | Builds at download time under `pg_try_advisory_xact_lock`, with a deadline, `statement_timeout` and size cap. `0700` staging and a `0600` zip in `System.tmp_dir!()`; JSON + README only; `sweep_temp/0` removes leftovers |
+| `DataPortability.Portable` | The files other sites and people read: `mastodon/*.csv`, `lemmy/settings.json`, `activitystreams/*.json`, `posts/**/*.md`, from the collector's documents ([ADR 0101](adr/0101-archives-hold-files-other-sites-can-read.md)) |
+| `DataPortability.Encryption`, `.PGP` | The verified keys an export is encrypted to, and the NIF that does it (`native/baudrate_pgp`, encrypt only); chosen at request time, never a plain file instead ([ADR 0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md)) |
 | `DataPortability.DownloadNonces` | ETS single-use nonces for download tokens (per node, 90 s) |
 | `DataExportLive` (`/profile/export`) | Eligibility, request, cancel, "cancel and sign out everywhere else", download (re-auth → token → `phx-trigger-action`), history |
 | `ExportController` (`POST /exports/:id/download`) | Per-IP rate limit (10 / 15 min, `:data_export_download`, 429), Fetch Metadata (`same-origin`/`navigate`/`document`), session-bound 60 s token, nonce consumed once, then build → claim → `send_file` with `attachment`/`no-store`/`nosniff` and cleanup. Any other failure is the same 404; a busy slot is 503 + `Retry-After` |
@@ -2009,6 +2014,20 @@ holds every rule; the web layer only collects credentials.
 Security notices `data_export_requested`, `_ready`, `_downloaded` and
 `_cancelled` are always delivered. The acceptance gate is the canary test in
 `test/baudrate/data_portability/archive_test.exs`.
+
+### Data Import
+
+`/profile/import` brings follows, blocks, mutes and bookmarks from Mastodon,
+Lemmy or another Baudrate site
+([ADR 0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md)).
+
+| Piece | Responsibility |
+|-------|----------------|
+| `DataPortability.Import.Parser` | Pure. Tells Mastodon's CSV files, Lemmy's settings and Baudrate's `relationships.json` / `interactions.json` apart; keeps only strict addresses; 1 MB, 2,000 entries |
+| `DataPortability.Import` | `start/2`, `cancel/1`, `counts/1`, `list_rows/2`; `run/0` settles rows that need no other server (200 a run), then a few that do; `purge/0` |
+| `DataPortability.ImportWorker` | Calls `run/0` every 10 s and beats |
+| `data_imports`, `data_import_rows` | One running import per member (unique index); a row is `pending`, `waiting`, `done`, `skipped` or `failed`, with a reason |
+| `DataImportLive` (`/profile/import`) | Choose a file, see what it holds, start, follow the progress, cancel. The parsed entries live in the page's assigns until the start |
 
 ### Account Migration
 
@@ -3127,6 +3146,7 @@ Baudrate.Supervisor (one_for_one)
 ├── Baudrate.Federation.InboundWorker       # Inbound queue: woken by the inbox, polls every 30s
 ├── Baudrate.Federation.StaleActorCleaner   # Daily stale remote actor cleanup
 ├── Baudrate.Bots.SyndicationFeedWorker                # Polls RSS/Atom bots every 60s
+├── Baudrate.DataPortability.ImportWorker   # Works through members' imports every 10s (ADR 0102)
 ├── BaudrateWeb.HealthDetail (Bandit)       # 127.0.0.1:HEALTH_DETAIL_PORT, only when the port is set (ADR 0035)
 └── BaudrateWeb.Endpoint                    # HTTP server
 ```
@@ -3138,7 +3158,7 @@ it, logging `crypto.keys_not_separated` for each class still deriving its key
 from `SECRET_KEY_BASE` (ADR 0038) — the line an operator watches for going
 quiet after setting the keys.
 
-**Health.** `DeliveryWorker`, `InboundWorker`, `SyndicationFeedWorker`,
+**Health.** `DeliveryWorker`, `InboundWorker`, `SyndicationFeedWorker`, `ImportWorker`,
 `SessionCleaner` and `StaleActorCleaner` call `Baudrate.Health.Heartbeat.beat/1`
 at the end of each completed run, and
 `Baudrate.Health.report/1` counts a worker stale after three of its intervals

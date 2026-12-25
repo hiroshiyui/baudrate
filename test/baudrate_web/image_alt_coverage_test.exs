@@ -20,8 +20,9 @@ defmodule BaudrateWeb.ImageAltCoverageTest do
   # An avatar is the one upload that needs no free-text description: its
   # accessible name is the account's display name, applied by
   # `CoreComponents.avatar/1`, and a second description of the same person
-  # would be read out twice.
-  @no_description_needed ~w(avatar)
+  # would be read out twice. `list` is the import page's CSV or JSON file
+  # (ADR 0102), not a picture.
+  @no_description_needed ~w(avatar list)
 
   @control "image_alt_input"
 
@@ -42,8 +43,7 @@ defmodule BaudrateWeb.ImageAltCoverageTest do
 
              Every uploaded image needs somewhere for its uploader to describe
              it (ADR 0061). If this upload genuinely needs no description —
-             which so far is only an avatar, whose accessible name is the
-             display name — add its key to @no_description_needed with the
+             like an avatar, whose accessible name is the display name — add its key to @no_description_needed with the
              reason, rather than deleting the case.
              """
     end

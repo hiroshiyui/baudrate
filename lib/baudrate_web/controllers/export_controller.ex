@@ -26,6 +26,8 @@ defmodule BaudrateWeb.ExportController do
   endpoint is no ownership oracle. A busy build slot answers 503 with
   `Retry-After`.
 
+  An export asked for with encryption is `.zip.pgp`, or it is not sent (ADR 0103).
+
   The response is `Content-Disposition: attachment`, `Cache-Control: no-store`,
   and `X-Content-Type-Options: nosniff`. The temporary archive is deleted after
   sending, including when the client aborts.
@@ -52,9 +54,9 @@ defmodule BaudrateWeb.ExportController do
          {:ok, claims} <- verify_token(conn, params["token"]),
          :ok <- match_claims(claims, request_id, user.id, session_id),
          :ok <- DownloadNonces.consume(claims["nonce"], user.id),
-         %DataPortability.ExportRequest{} <-
+         %DataPortability.ExportRequest{} = request <-
            DataPortability.fetch_downloadable(user.id, request_id) || :not_found do
-      build_and_send(conn, user, request_id)
+      build_and_send(conn, user, request)
     else
       {:error, :fetch_metadata} ->
         conn |> put_resp_content_type("text/plain") |> send_resp(403, "Forbidden")
@@ -106,9 +108,14 @@ defmodule BaudrateWeb.ExportController do
 
   defp match_claims(_claims, _request_id, _user_id, _session_id), do: :error
 
-  # sobelow_skip ["Traversal.SendFile"]
-  defp build_and_send(conn, user, request_id) do
-    case Archive.build(user, base_url: BaudrateWeb.Endpoint.url()) do
+  # The path and the content type are `Archive.build/2`'s own, never a parameter.
+  # sobelow_skip ["Traversal.SendFile", "XSS.ContentType"]
+  defp build_and_send(conn, user, %{id: request_id} = request) do
+    result =
+      with {:ok, options} <- DataPortability.archive_options(request, user),
+           do: Archive.build(user, [{:base_url, BaudrateWeb.Endpoint.url()} | options])
+
+    case result do
       {:ok, info} ->
         try do
           case DataPortability.claim_download(user.id, request_id) do
@@ -118,10 +125,10 @@ defmodule BaudrateWeb.ExportController do
               )
 
               conn
-              |> put_resp_content_type("application/zip")
+              |> put_resp_content_type(info.content_type)
               |> put_resp_header(
                 "content-disposition",
-                ~s(attachment; filename="#{filename(user)}")
+                ~s(attachment; filename="#{filename(user, info.extension)}")
               )
               |> put_resp_header("cache-control", "no-store")
               |> put_resp_header("x-content-type-options", "nosniff")
@@ -158,8 +165,8 @@ defmodule BaudrateWeb.ExportController do
   end
 
   # Local usernames are [A-Za-z0-9_], so this is safe inside the header.
-  defp filename(user) do
-    "baudrate-export-#{user.username}-#{Date.utc_today() |> Date.to_iso8601()}.zip"
+  defp filename(user, extension) do
+    "baudrate-export-#{user.username}-#{Date.utc_today() |> Date.to_iso8601()}#{extension}"
   end
 
   defp not_found(conn) do

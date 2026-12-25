@@ -54,6 +54,65 @@ defmodule BaudrateWeb.DataExportLiveTest do
     Repo.reload!(request)
   end
 
+  describe "encryption (ADR 0103)" do
+    test "without a verified key the page says the file is plain", %{conn: conn} do
+      {conn, user, _secret} = eligible(conn)
+      Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("good"), "pending")
+      {:ok, lv, _html} = live(conn, "/profile/export")
+
+      assert has_element?(lv, "#data-export-encryption-key-link[href='/profile/security']")
+      refute has_element?(lv, "#export_request_plain")
+    end
+
+    test "with one, the export is encrypted unless the member says otherwise", %{conn: conn} do
+      {conn, user, secret} = eligible(conn)
+      Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("good"))
+      {:ok, lv, _html} = live(conn, "/profile/export")
+      assert has_element?(lv, ".data-export-encryption-key")
+
+      lv |> form("#data-export-request-form", export_request: creds(secret)) |> render_submit()
+      assert has_element?(lv, "#data-export-active-encrypted", "Yes")
+
+      request = Repo.get_by!(ExportRequest, user_id: user.id)
+      {:ok, _} = DataPortability.cancel_export(user.id, request.id)
+      forget_totp_use(user.id)
+
+      {:ok, lv, _html} = live(conn, "/profile/export")
+
+      lv
+      |> form("#data-export-request-form",
+        export_request: Map.put(creds(secret), :plain, "true")
+      )
+      |> render_submit()
+
+      assert has_element?(lv, "#data-export-active-encrypted", "No")
+
+      {:ok, notices, _html} = live(conn, "/notifications")
+      assert has_element?(notices, ".notification-export-plain")
+    end
+
+    test "a key that cannot be used is named, and nothing is requested", %{conn: conn} do
+      {conn, user, secret} = eligible(conn)
+      Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("expired"))
+      {:ok, lv, _html} = live(conn, "/profile/export")
+      assert has_element?(lv, "#data-export-encryption-unusable", "has expired")
+
+      html =
+        lv
+        |> form("#data-export-request-form", export_request: creds(secret))
+        |> render_submit()
+
+      assert html =~ "has expired"
+      assert Repo.aggregate(ExportRequest, :count) == 0
+    end
+
+    test "every reason has a sentence" do
+      for reason <- [:invalid, :revoked, :expired, :cannot_encrypt] do
+        assert BaudrateWeb.DataExportLive.error_message({:key_unusable, reason}) =~ "OpenPGP"
+      end
+    end
+  end
+
   test "requires authentication", %{conn: conn} do
     assert {:error, {:redirect, %{to: "/login" <> _}}} = live(conn, "/profile/export")
   end

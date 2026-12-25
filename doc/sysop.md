@@ -1779,6 +1779,15 @@ request may come from a compromised account:
   Users get always-delivered notices and a banner on every page, and any
   session can cancel. Password change, TOTP reset, a ban and sign out
   everywhere cancel requests automatically.
+- **Encryption:** when an admin has verified an OpenPGP key on the account
+  ([Account Recovery](#account-recovery)), the download is `.zip.pgp`,
+  encrypted to that key ([ADR 0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md)).
+  The member can turn it off when requesting, and the notice says so. If the
+  key is removed or expires before the download, the download is refused; they
+  cancel and request again. Nobody can open an archive whose private key is
+  lost.
+- **Contents:** JSON and images, plus lists that Mastodon and Lemmy can import
+  (`mastodon/`, `lemmy/`), ActivityStreams files and Markdown copies of posts.
 - **No archive is ever stored on the server.** It is built into the
   service's private `/tmp` at download time and deleted after sending. Keep
   the nginx `/exports/` location unbuffered (see the nginx notes).
@@ -1813,14 +1822,33 @@ sudo -u baudrate sh -c 'set -a; . /opt/baudrate/env/baudrate.env; set +a; \
   bin/baudrate eval "Baudrate.Release.export_user_data(\"alice\", \"/opt/baudrate/exports-out\", reason: \"ticket 42\")"'
 ```
 
+- **Encryption:** the file is encrypted (`.zip.pgp`) when the account has a verified
+  OpenPGP key. If that key cannot be used, the task stops and says why; pass
+  `encrypt: false` for a plain file.
 - **Refusals:** the task refuses an output directory readable by group or
   others, or inside `priv/static` or the uploads root, and it never
   overwrites a file.
-- **What it records:** it writes a `0600` ZIP, logs a
+- **What it records:** it writes a `0600` file, logs a
   `data_export.sysop_export` warning with the OS user and reason, adds a
   `sysop` row to the export history, and notifies the user.
 - **Handing it over:** deliver the file over a secure channel, then delete
   it (`shred -u` where the filesystem supports it).
+
+### Data Import
+
+Members can bring follows, blocks, mutes and bookmarks from Mastodon, Lemmy or
+another Baudrate site at `/profile/import`
+([ADR 0102](adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md)). There
+is nothing to configure.
+
+- An import only adds. The uploaded file is not kept; the list of results is
+  deleted after seven days.
+- `ImportWorker` looks up at most one entry per member every 30 seconds, and one
+  per server and five in all every ten seconds. 2,000 follows take about 17
+  hours. Imports wait while federation is off.
+- Limits: 1 MB and 2,000 entries a file, one import at a time, five in seven
+  days. An import that is not done after 14 days is stopped.
+- Suspending or silencing an account stops its import.
 
 ### Account Migration
 
@@ -2872,6 +2900,7 @@ inherits its article's reach) or the comment is remote or deleted.
 | `DeliveryWorker` | On commit, and every 60 s ± 10% | Delivers due federation jobs, 10 at a time, with a per-domain circuit breaker ([Delivery Queue](#delivery-queue-adminfederationdelivery)) |
 | `InboundWorker` | On arrival, and every 30 s | Processes stored inbox activities, 4 at a time and one per remote account ([Inbound Queue](#inbound-queue)) |
 | `SyndicationFeedWorker` | 60 s ± 10% | Fetches due RSS/Atom bot feeds, 5 bots at a time |
+| `ImportWorker` | 10 s | Works through members' imports ([Data Import](#data-import)) |
 | `StaleActorCleaner` | 24 hours | Remote actors not re-fetched for 30 days: refreshes them if anything in the database still references them, deletes them otherwise. Batches of 50; skipped while federation is off |
 
 `SessionCleaner` runs its jobs one after another, each on its own: a job that
@@ -2989,7 +3018,7 @@ report as JSON either way:
 | `delivery_queue` | a delivery has been due for more than 15 minutes. Jobs held back by an [open circuit](#delivery-queue-adminfederationdelivery) are waiting on purpose and not counted | `DeliveryWorker` in `journalctl -u baudrate` |
 | `inbound_queue` | an inbox activity has waited more than 10 minutes. `failed_last_24h` counts activities that crashed three times | [Inbound Queue](#inbound-queue) |
 | `encryption_keys` | a stored secret needs an encryption key that is not configured, so those rows cannot be read. `keys` counts values per key id, and `legacy` means still keyed off `SECRET_KEY_BASE`. Skipped while neither class is separated | [Rotating an encryption key](#rotating-an-encryption-key) |
-| `workers` | `DeliveryWorker`, `InboundWorker`, `SyndicationFeedWorker`, `SessionCleaner` or `StaleActorCleaner` has not completed a run for three of its intervals (at least 5 minutes; 3 hours for the hourly `SessionCleaner`, 72 hours for the daily `StaleActorCleaner`). A worker that has never run is measured from boot instead. A worker that keeps crashing and being restarted counts as stopped | the log for crashes of that worker |
+| `workers` | `DeliveryWorker`, `InboundWorker`, `SyndicationFeedWorker`, `ImportWorker`, `SessionCleaner` or `StaleActorCleaner` has not completed a run for three of its intervals (at least 5 minutes; 3 hours for the hourly `SessionCleaner`, 72 hours for the daily `StaleActorCleaner`). A worker that has never run is measured from boot instead. A worker that keeps crashing and being restarted counts as stopped | the log for crashes of that worker |
 | `disk` | free space under `shared/uploads` is below 1 GiB or 10% of the filesystem, the floor backups keep | `df -h`, the media cache size |
 | `backup` | the newest complete backup is more than 26 hours old, or there is none; skipped when `BAUDRATE_BACKUP_DIR` is unset | `journalctl -u baudrate-backup` |
 

@@ -18,6 +18,7 @@ services:
       - deps:/workspaces/baudrate/deps
       - cargo-feed:/workspaces/baudrate/native/baudrate_feed_parser/target
       - cargo-html:/workspaces/baudrate/native/baudrate_html_parser/target
+      - cargo-pgp:/workspaces/baudrate/native/baudrate_pgp/target
       - cargo-sanitizer:/workspaces/baudrate/native/baudrate_sanitizer/target
       # Rustler copies the compiled NIFs here, inside the checkout; without a
       # volume a container build would replace the host's libraries.
@@ -42,6 +43,7 @@ volumes:
   deps:
   cargo-feed:
   cargo-html:
+  cargo-pgp:
   cargo-sanitizer:
   nifs:
   pgdata:

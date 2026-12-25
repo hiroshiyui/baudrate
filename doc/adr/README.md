@@ -42,7 +42,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0020](0020-testing-strategy.md) | Deterministic, partitioned tests with a stubbable rate limiter | Accepted |
 | [0021](0021-setup-wizard-and-installation-key-gate.md) | First-run setup wizard gated by `INSTALLATION_KEY` | Accepted |
 | [0022](0022-step-up-reauthentication-for-second-factor-changes.md) | Changing an account's second factors requires step-up re-authentication | Accepted; amended by [0093](0093-a-security-key-is-a-second-factor-on-its-own.md) |
-| [0023](0023-data-export-threat-model.md) | Self-service data export is designed against data leakage first | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
+| [0023](0023-data-export-threat-model.md) | Self-service data export is designed against data leakage first | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md); decision 18 amended by [0101](0101-archives-hold-files-other-sites-can-read.md) |
 | [0024](0024-totp-codes-are-single-use-with-a-one-period-grace-window.md) | TOTP codes are single-use, with a one-period grace window | Accepted |
 | [0025](0025-account-migration.md) | Account migration (ActivityPub Move) is gated, delayed and reversible | Accepted; tables renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
 | [0026](0026-blocks-stop-interaction-locally.md) | A block stops interaction in both directions, enforced on this site only | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
@@ -77,7 +77,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0055](0055-unanswered-is-a-river-and-tags-is-a-ranking.md) | `/unanswered` is a river, `/tags` is a ranking | Accepted |
 | [0056](0056-boring-but-friendly.md) | Boring but friendly | Accepted |
 | [0057](0057-a-sitemap-invites-only-what-a-guest-sees.md) | A sitemap is an invitation, and it invites only what a guest sees | Accepted |
-| [0058](0058-account-recovery-is-anchored-outside-the-instance.md) | Account recovery is anchored outside the instance | Accepted; refined by [0067](0067-the-instance-issues-the-challenge-the-admin-still-verifies-it.md) |
+| [0058](0058-account-recovery-is-anchored-outside-the-instance.md) | Account recovery is anchored outside the instance | Accepted; refined by [0067](0067-the-instance-issues-the-challenge-the-admin-still-verifies-it.md); decision 4 amended by [0103](0103-exports-are-encrypted-to-the-members-verified-key.md) |
 | [0059](0059-the-service-worker-caches-the-shell-and-never-content.md) | The service worker caches the shell and never content | Accepted |
 | [0060](0060-an-edit-is-kept-and-the-history-is-public.md) | An edit is kept, and the history is public | Accepted |
 | [0061](0061-an-image-description-is-not-a-form-field.md) | An image description is not a form field | Accepted |
@@ -120,6 +120,9 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0098](0098-forwarding-never-widens-who-can-read-an-article.md) | Forwarding never widens who can read an article | Accepted |
 | [0099](0099-a-push-subscription-belongs-to-its-session.md) | A push subscription belongs to the session that made it | Accepted |
 | [0100](0100-a-page-shows-a-bounded-number-of-replies.md) | A page shows a bounded number of replies | Accepted |
+| [0101](0101-archives-hold-files-other-sites-can-read.md) | Archives hold files other sites can read | Accepted |
+| [0102](0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | An import only adds, is paced, and keeps no file | Accepted |
+| [0103](0103-exports-are-encrypted-to-the-members-verified-key.md) | Exports are encrypted to the member's verified key | Accepted |
 
 ## Writing a new ADR
 

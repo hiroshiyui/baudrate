@@ -504,7 +504,8 @@ defmodule Baudrate.DataPortability.ArchiveTest do
     assert "media/article_images/#{image.id}.webp" in names
 
     for name <- names do
-      assert name =~ ~r{\A(README\.txt|[a-z_]+\.json|media/[a-z_]+/[0-9]+\.webp)\z}
+      assert name =~
+               ~r{\A(README\.txt|[a-z_]+\.json|media/[a-z_]+/[0-9]+\.webp|mastodon/[a-z_]+\.csv|lemmy/settings\.json|activitystreams/(actor|outbox)\.json|posts/(articles|comments)/[0-9]+\.md)\z}
     end
   end
 

@@ -9,7 +9,9 @@ Code.put_compiler_option(:ignore_module_conflict, true)
 Code.compile_file("test/support/wallaby_httpclient_patch.exs")
 Code.put_compiler_option(:ignore_module_conflict, false)
 
-ExUnit.start(exclude: [:feature])
+# The CI image has no `gpg`; the crate's own tests open what it encrypts there.
+gpg = if System.find_executable("gpg"), do: [], else: [:gpg]
+ExUnit.start(exclude: [:feature | gpg])
 
 # Seed the roles and permissions once, committed, before the sandbox takes
 # over. About twenty async test files (and `setup_user/2`) call

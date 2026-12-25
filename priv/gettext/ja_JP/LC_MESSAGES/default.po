@@ -1163,6 +1163,7 @@ msgstr "%{domain} に通報レポートを送信しますか？"
 #: lib/baudrate_web/live/admin/user_detail_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
 #: lib/baudrate_web/live/data_export_live.html.heex
+#: lib/baudrate_web/live/data_import_live.html.heex
 #: lib/baudrate_web/live/user_invites_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Status"
@@ -5461,6 +5462,7 @@ msgstr "ページが見つかりません"
 
 #: lib/baudrate_web/controllers/error_html.ex
 #: lib/baudrate_web/controllers/error_html/500.html.heex
+#: lib/baudrate_web/live/data_import_live.ex
 #, elixir-autogen, elixir-format
 msgid "Something went wrong"
 msgstr "エラーが発生しました"
@@ -6163,6 +6165,7 @@ msgstr "このデータエクスポートのリクエストをキャンセルし
 
 #: lib/baudrate_web/live/account_migration_live.ex
 #: lib/baudrate_web/live/data_export_live.ex
+#: lib/baudrate_web/live/data_import_live.ex
 #, elixir-autogen, elixir-format
 msgid "Cancelled"
 msgstr "キャンセル済み"
@@ -6323,6 +6326,8 @@ msgstr[0] "二要素認証を有効にしてから 7 日経過する必要があ
 
 #: lib/baudrate_web/live/account_migration_live.ex
 #: lib/baudrate_web/live/data_export_live.ex
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Waiting"
 msgstr "待機中"
@@ -8768,6 +8773,7 @@ msgstr "そのページを表示するにはログインしてください。"
 msgid "Recovery codes"
 msgstr "リカバリーコード"
 
+#: lib/baudrate_web/live/data_export_live.html.heex
 #: lib/baudrate_web/live/profile_security_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Recovery contact"
@@ -12038,3 +12044,370 @@ msgstr "ブロックは %{domain} に対するもので、サブドメインに�
 #, elixir-autogen, elixir-format
 msgid "account recovered by an administrator"
 msgstr "管理者によるアカウントの回復"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} entry is in the JSON files but not in mastodon/ or lemmy/, because it has no address those files can hold."
+msgid_plural "%{count} entries are in the JSON files but not in mastodon/ or lemmy/, because they have no address those files can hold."
+msgstr[0] "%{count} 件は JSON ファイルにのみ含まれ、mastodon/ と lemmy/ にはありません。これらのファイルに書けるアドレスがないためです。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "%{count} line is not an account, server or post address and will be left out."
+msgid_plural "%{count} lines are not account, server or post addresses and will be left out."
+msgstr[0] "%{count} 行はアカウント、サーバー、投稿のアドレスではないため、除外されます。"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- activitystreams/: your profile and posts in the ActivityStreams format"
+msgstr "- activitystreams/：ActivityStreams 形式のプロフィールと投稿"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- mastodon/, lemmy/: who you follow, block and mute, and your bookmarks, as files that Mastodon, Lemmy and other Baudrate sites can import"
+msgstr "- mastodon/、lemmy/：フォロー、ブロック、ミュートの一覧とブックマーク。Mastodon、Lemmy、他の Baudrate サイトにインポートできるファイルです"
+
+#: lib/baudrate/data_portability/archive.ex
+#, elixir-autogen, elixir-format
+msgid "- posts/: your articles and comments as Markdown files, to read"
+msgstr "- posts/：記事とコメントを読むための Markdown ファイル"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "A .csv or .json file of up to 1 MB and %{max} entries."
+msgstr "1 MB、%{max} 件までの .csv または .json ファイル。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to block"
+msgstr "ブロックするアカウント"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to follow"
+msgstr "フォローするアカウント"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts to mute"
+msgstr "ミュートするアカウント"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Added"
+msgstr "追加済み"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "An import is already running."
+msgstr "すでにインポートを実行中です。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "An import only adds: nothing you have here is removed or changed. Posts cannot be imported. The file is not kept, and the list of results is deleted after seven days."
+msgstr "インポートは追加だけを行い、このサイトにある既存のデータを削除・変更することはありません。投稿はインポートできません。ファイルは保存されず、結果の一覧は 7 日後に削除されます。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Bring your follows, blocks, mutes and bookmarks from another site. This page reads the CSV files Mastodon exports, the settings file Lemmy exports, and relationships.json and interactions.json from a Baudrate export."
+msgstr "他のサイトからフォロー、ブロック、ミュート、ブックマークを移せます。このページで読み込めるのは、Mastodon がエクスポートする CSV ファイル、Lemmy がエクスポートする設定ファイル、Baudrate のエクスポートに含まれる relationships.json と interactions.json です。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cancel the import"
+msgstr "インポートをキャンセル"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Cancel this import? What it already added stays."
+msgstr "このインポートをキャンセルしますか？ 追加済みの項目は残ります。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Check the file"
+msgstr "ファイルを確認"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Choose a file first."
+msgstr "先にファイルを選択してください。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Choose another file"
+msgstr "別のファイルを選ぶ"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Do not encrypt this export. Anyone who gets the file can read it."
+msgstr "このエクスポートを暗号化しない。ファイルを手に入れた人は誰でも中身を読めます。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Encrypted"
+msgstr "暗号化"
+
+#: lib/baudrate_web/live/notifications_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Encryption was turned off for this export."
+msgstr "このエクスポートでは暗号化が無効にされています。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Entries that need another server are done one every 30 seconds, so a long list takes hours."
+msgstr "他のサーバーへの接続が必要な項目は 30 秒に 1 件ずつ処理されるため、長い一覧では数時間かかります。"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "File"
+msgstr "ファイル"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Finished"
+msgstr "完了"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Found in this file"
+msgstr "このファイルの内容"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#: lib/baudrate_web/live/profile_account_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Import Your Lists"
+msgstr "リストのインポート"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Import cancelled. What it already added stays."
+msgstr "インポートをキャンセルしました。追加済みの項目は残ります。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Import started. You can leave this page."
+msgstr "インポートを開始しました。このページを離れてもかまいません。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "It could not be found"
+msgstr "見つかりませんでした"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Latest import"
+msgstr "最新のインポート"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Named lists of accounts cannot be imported, because this site has none."
+msgstr "名前付きのアカウントリストは、このサイトに同じ機能がないためインポートできません。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "No"
+msgstr "いいえ"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Not added"
+msgstr "追加されませんでした"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing in this file can be imported."
+msgstr "このファイルにはインポートできるものがありません。"
+
+#: lib/baudrate_web/live/profile_security_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Once verified, the key is also what your data exports are encrypted to."
+msgstr "検証が済むと、この鍵はデータエクスポートの暗号化にも使われます。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Posts to bookmark"
+msgstr "ブックマークする投稿"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Reading..."
+msgstr "読み込み中..."
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Replace the key, or ask for an export without encryption."
+msgstr "鍵を差し替えるか、暗号化なしのエクスポートをリクエストしてください。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Running"
+msgstr "実行中"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Servers to mute"
+msgstr "ミュートするサーバー"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Skipped"
+msgstr "スキップ"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Start the import"
+msgstr "インポートを開始"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Started"
+msgstr "開始日時"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Starting..."
+msgstr "開始しています..."
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Stopped before the end"
+msgstr "途中で停止しました"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The account has moved"
+msgstr "アカウントは移行済みです"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "The archive also holds your lists as files that Mastodon, Lemmy and other Baudrate sites can import, and your posts as text you can read."
+msgstr "アーカイブには、Mastodon、Lemmy、他の Baudrate サイトにインポートできるリストのファイルと、そのまま読める投稿のテキストも含まれます。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The import could not be started."
+msgstr "インポートを開始できませんでした。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The import has ended."
+msgstr "インポートが終了しました。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The other server did not answer"
+msgstr "相手のサーバーが応答しませんでした"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "This export was to be encrypted, and your account no longer has a verified OpenPGP key. It is not sent without encryption. Cancel it and request a new one."
+msgstr "このエクスポートは暗号化する予定でしたが、アカウントに検証済みの OpenPGP 公開鍵がなくなっています。暗号化せずに渡すことはありません。キャンセルして、もう一度リクエストしてください。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "This export will be encrypted to your verified OpenPGP key. Only its private key can open the file: if you lose that, nobody can open it, and neither can we."
+msgstr "このエクスポートは検証済みの OpenPGP 公開鍵で暗号化されます。ファイルを開けるのは対応する秘密鍵だけです。秘密鍵を失うと、このサイトを含め誰にも開けません。"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "This export will not be encrypted. Exports are encrypted once an admin has verified an OpenPGP key on your account."
+msgstr "このエクスポートは暗号化されません。管理者がアカウントの OpenPGP 公開鍵を検証すると、エクスポートが暗号化されるようになります。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file has %{count} entries. One import holds at most %{max}."
+msgstr "このファイルには %{count} 件あります。1 回のインポートは %{max} 件までです。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file is not UTF-8 text, so it cannot be read."
+msgstr "このファイルは UTF-8 テキストではないため、読み込めません。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This file lists accounts but does not say what they are. Choose what the file lists, then select it again."
+msgstr "このファイルにはアカウントが並んでいますが、何の一覧かが書かれていません。ファイルの内容を選んでから、もう一度ファイルを選択してください。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is not a list that can be imported here."
+msgstr "ここでインポートできる一覧ではありません。"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is not allowed"
+msgstr "許可されていません"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This is you"
+msgstr "あなた自身です"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "This site blocks that server"
+msgstr "このサイトはそのサーバーをブロックしています"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Waiting for the other server"
+msgstr "相手のサーバーへの接続待ち"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "What the file lists"
+msgstr "ファイルの内容"
+
+#: lib/baudrate_web/live/data_import_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Work it out from the file"
+msgstr "ファイルから自動で判断"
+
+#: lib/baudrate_web/live/data_export_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Yes"
+msgstr "はい"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You follow this account, and blocking would end that"
+msgstr "フォロー中のアカウントです。ブロックするとフォローが解除されます"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have it already"
+msgstr "すでにあります"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have muted as many servers as one member can"
+msgstr "ミュートできるサーバー数の上限に達しています"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have started five imports in the last seven days. Please try again later."
+msgstr "過去 7 日間に 5 回インポートを開始しています。しばらくしてからもう一度お試しください。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key can only sign, so your export cannot be encrypted to it."
+msgstr "検証済みの OpenPGP 公開鍵は署名専用のため、エクスポートを暗号化できません。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key could not be read, so your export cannot be encrypted to it."
+msgstr "検証済みの OpenPGP 公開鍵を読み取れないため、エクスポートを暗号化できません。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key has expired, so your export cannot be encrypted to it."
+msgstr "検証済みの OpenPGP 公開鍵は期限切れのため、エクスポートを暗号化できません。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "Your verified OpenPGP key is revoked, so your export cannot be encrypted to it."
+msgstr "検証済みの OpenPGP 公開鍵は失効しているため、エクスポートを暗号化できません。"

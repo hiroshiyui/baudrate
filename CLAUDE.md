@@ -307,7 +307,10 @@ that kind goes in it.
   (ADR 0038).
 - Backups never delete before a new one succeeds; never re-hash a hard-linked file
   (ADR 0028). Data export is built at download, never stored (ADR 0023; add secret
-  columns to `archive_test.exs`).
+  columns to `archive_test.exs`); encrypted to a verified OpenPGP key when one exists, never
+  falling back to plain (ADR 0103); a CSV cell passes `Portable.cell?/2` (ADR 0101).
+- An import only adds, keeps no file and is paced by `ImportWorker`; its rows go through the
+  ordinary context functions (ADR 0102, `import_test.exs`).
 - Locale: cookie → `session[:preferred_locales]` → `Accept-Language` → `en`, all through
   `BaudrateWeb.Locale.known?/1`. Time zone per request (`TimeZone.shift/1`, never
   `DateTime.shift_zone!/2`; `datetime_attr/1` is UTC).

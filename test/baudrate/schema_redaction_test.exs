@@ -13,7 +13,11 @@ defmodule Baudrate.SchemaRedactionTest do
 
   @secret_name ~r/(password|_hash$|secret|encrypted|private_key|^auth$|token(?!_type))/
   # Fields whose name matches but which hold nothing secret.
-  @not_secret [{Baudrate.Content.LinkPreview, :url_hash}]
+  @not_secret [
+    {Baudrate.Content.LinkPreview, :url_hash},
+    # Whether an export is encrypted, not what is in it.
+    {Baudrate.DataPortability.ExportRequest, :encrypted}
+  ]
 
   test "every secret-named schema field is redacted" do
     {:ok, modules} = :application.get_key(:baudrate, :modules)

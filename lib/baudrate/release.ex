@@ -531,6 +531,9 @@ defmodule Baudrate.Release do
   `:reason` is required and logged together with the OS user
   (`$SUDO_USER`/`$USER`, or `:operator`). The user receives a notice.
 
+  With a verified OpenPGP key on the account the file is encrypted to it
+  (`.zip.pgp`). `encrypt: false` writes it in the clear, which is logged.
+
       bin/baudrate eval 'Baudrate.Release.export_user_data("alice", "/root/exports", reason: "ticket 42")'
   """
   def export_user_data(username, output_dir, opts \\ []) do
@@ -544,6 +547,7 @@ defmodule Baudrate.Release do
         Baudrate.DataPortability.sysop_export(username, output_dir,
           operator: operator,
           reason: Keyword.get(opts, :reason),
+          encrypt: Keyword.get(opts, :encrypt, true),
           base_url: base_url_from_config()
         )
       end)

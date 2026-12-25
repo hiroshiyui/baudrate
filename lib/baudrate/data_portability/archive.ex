@@ -23,8 +23,11 @@ defmodule Baudrate.DataPortability.Archive do
     * **Private files.** Staging directory `0700`, archive `0600`, both under
       `System.tmp_dir!/0`, never under `priv/static` or `shared/uploads`.
     * **Safe entry names.** Built from record ids and fixed names only, never
-      titles or client filenames. JSON only: no CSV (formula injection) and no
-      HTML (script execution when opened locally).
+      titles or client filenames. JSON and Markdown, and CSV only for values
+      that cannot start a spreadsheet formula (ADR 0101). No HTML files (script
+      execution when opened locally).
+    * **Encrypted, or not built.** With `:encrypt_to` the ZIP is encrypted and
+      then removed, before the caller sees either file (ADR 0103).
     * **Content** comes from `Baudrate.DataPortability.Collector` (allow-list
       serializers, visibility rules), and **media paths** from
       `Baudrate.DataPortability.Files` (confinement).
@@ -34,7 +37,7 @@ defmodule Baudrate.DataPortability.Archive do
   use Gettext, backend: BaudrateWeb.Gettext
 
   alias Baudrate.Repo
-  alias Baudrate.DataPortability.Collector
+  alias Baudrate.DataPortability.{Collector, PGP, Portable}
   alias Baudrate.Setup.User
 
   # Arbitrary, stable key for the instance-wide build slot.
@@ -50,9 +53,11 @@ defmodule Baudrate.DataPortability.Archive do
     * `:base_url` — instance base URL for URIs (required)
     * `:timeout_ms` — build deadline (default #{@default_timeout_ms})
     * `:max_bytes` — size cap for staged content (default #{@default_max_bytes})
+    * `:encrypt_to` — armored OpenPGP keys to encrypt the ZIP to
     * `:generated_at` — timestamp written to README (default now)
 
-  Returns `{:ok, %{path: zip_path, size: bytes, dir: temp_dir}}`, or
+  Returns `{:ok, %{path: path, size: bytes, dir: temp_dir, extension: _,
+  content_type: _}}`, or
   `{:error, :busy | :timeout | :too_large | term}`. On success the caller must
   call `cleanup/1` after sending the file.
   """
@@ -156,17 +161,19 @@ defmodule Baudrate.DataPortability.Archive do
     try do
       with :ok <- check_deadline(deadline),
            {documents, media} = Collector.collect(user, base_url),
+           {portable, left_out} = Portable.files(documents, base_url),
            :ok <- check_deadline(deadline),
            staging = Path.join(dir, "export"),
            :ok <- File.mkdir(staging),
-           {:ok, names, bytes} <- stage_documents(staging, documents, user, opts),
+           {:ok, names, bytes} <-
+             stage_documents(staging, documents, portable, readme(user, left_out, opts)),
            :ok <- check_size(bytes, max_bytes),
            {:ok, names, _bytes} <- stage_media(staging, media, names, bytes, max_bytes, deadline),
            :ok <- check_deadline(deadline),
-           {:ok, zip} <- zip(dir, staging, names) do
-        File.chmod!(zip, 0o600)
+           {:ok, zip} <- zip(dir, staging, names),
+           {:ok, info} <- finish(zip, Keyword.get(opts, :encrypt_to, [])) do
         File.rm_rf(staging)
-        {:ok, %{path: zip, size: File.stat!(zip).size, dir: dir}}
+        {:ok, Map.merge(info, %{size: File.stat!(info.path).size, dir: dir})}
       else
         {:error, _} = error ->
           File.rm_rf(dir)
@@ -189,17 +196,17 @@ defmodule Baudrate.DataPortability.Archive do
   end
 
   # sobelow_skip ["Traversal.FileModule"]
-  defp stage_documents(staging, documents, user, opts) do
-    readme = readme(user, Keyword.get(opts, :generated_at, DateTime.utc_now()))
-
+  defp stage_documents(staging, documents, portable, readme) do
     entries =
       [{"README.txt", readme}] ++
         Enum.map(Enum.sort(documents), fn {name, data} ->
           {name, Jason.encode_to_iodata!(data, pretty: true)}
-        end)
+        end) ++ portable
 
     Enum.reduce(entries, {:ok, [], 0}, fn {name, content}, {:ok, names, bytes} ->
-      File.write!(Path.join(staging, name), content)
+      target = Path.join(staging, name)
+      File.mkdir_p!(Path.dirname(target))
+      File.write!(target, content)
       {:ok, [name | names], bytes + IO.iodata_length(content)}
     end)
   end
@@ -235,6 +242,23 @@ defmodule Baudrate.DataPortability.Archive do
     end
   end
 
+  # sobelow_skip ["Traversal.FileModule"]
+  defp finish(zip, []) do
+    File.chmod!(zip, 0o600)
+    {:ok, %{path: zip, extension: ".zip", content_type: "application/zip"}}
+  end
+
+  # sobelow_skip ["Traversal.FileModule"]
+  defp finish(zip, keys) do
+    encrypted = zip <> ".pgp"
+
+    with :ok <- PGP.encrypt_file(keys, zip, encrypted, System.os_time(:second)) do
+      File.rm!(zip)
+
+      {:ok, %{path: encrypted, extension: ".zip.pgp", content_type: "application/octet-stream"}}
+    end
+  end
+
   defp check_deadline(deadline) do
     if System.monotonic_time(:millisecond) <= deadline, do: :ok, else: {:error, :timeout}
   end
@@ -243,7 +267,8 @@ defmodule Baudrate.DataPortability.Archive do
     if bytes <= max_bytes, do: :ok, else: {:error, :too_large}
   end
 
-  defp readme(user, generated_at) do
+  defp readme(user, left_out, opts) do
+    generated_at = Keyword.get(opts, :generated_at, DateTime.utc_now())
     locale = BaudrateWeb.Locale.resolve_from_preferences(user.preferred_locales) || "en"
 
     Gettext.with_locale(BaudrateWeb.Gettext, locale, fn ->
@@ -273,7 +298,17 @@ defmodule Baudrate.DataPortability.Archive do
         gettext("- invites.json: invite codes you created (active codes are not included)"),
         "\n",
         gettext("- media/: your avatar and the images you uploaded"),
-        "\n\n",
+        "\n",
+        gettext("- posts/: your articles and comments as Markdown files, to read"),
+        "\n",
+        gettext("- activitystreams/: your profile and posts in the ActivityStreams format"),
+        "\n",
+        gettext(
+          "- mastodon/, lemmy/: who you follow, block and mute, and your bookmarks, as files that Mastodon, Lemmy and other Baudrate sites can import"
+        ),
+        "\n",
+        left_out_line(left_out),
+        "\n",
         gettext("Not included:"),
         "\n",
         gettext(
@@ -288,5 +323,19 @@ defmodule Baudrate.DataPortability.Archive do
         "\n"
       ]
     end)
+  end
+
+  defp left_out_line(0), do: []
+
+  defp left_out_line(count) do
+    [
+      ngettext(
+        "%{count} entry is in the JSON files but not in mastodon/ or lemmy/, because it has no address those files can hold.",
+        "%{count} entries are in the JSON files but not in mastodon/ or lemmy/, because they have no address those files can hold.",
+        count,
+        count: count
+      ),
+      "\n"
+    ]
   end
 end

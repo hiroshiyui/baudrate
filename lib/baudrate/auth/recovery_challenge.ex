@@ -5,7 +5,7 @@ defmodule Baudrate.Auth.RecoveryChallenge do
   refining [ADR 0058](../../../doc/adr/0058-account-recovery-is-anchored-outside-the-instance.md)).
 
   The instance issues it; **the admin still verifies the signature in their own
-  client**, because nothing here parses OpenPGP. What the row adds is
+  client**, because nothing here checks signatures. What the row adds is
   freshness: a signature over a message the member composed cannot be told
   from one they signed last year, and a replayed request is the cheapest
   attack on this whole path.

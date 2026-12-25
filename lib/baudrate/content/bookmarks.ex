@@ -74,6 +74,30 @@ defmodule Baudrate.Content.Bookmarks do
   end
 
   @doc """
+  Bookmarks an article or a comment and never removes a bookmark, for an import
+  (ADR 0102). The same view gate as the toggles applies.
+
+  Returns `:created`, `:exists` or `{:error, :not_found}`.
+  """
+  @spec add_bookmark(integer(), {:article | :comment, integer()}) ::
+          :created | :exists | {:error, :not_found}
+  def add_bookmark(user_id, {kind, id}) do
+    {authorized, attrs} =
+      case kind do
+        :article -> {authorize_article(user_id, id), %{user_id: user_id, article_id: id}}
+        :comment -> {authorize_comment(user_id, id), %{user_id: user_id, comment_id: id}}
+      end
+
+    with :ok <- authorized do
+      case %Bookmark{} |> Bookmark.changeset(attrs) |> Repo.insert() do
+        {:ok, _} -> :created
+        # The unique index: it is there already.
+        {:error, _changeset} -> :exists
+      end
+    end
+  end
+
+  @doc """
   Toggles an article bookmark — creates if not exists, deletes if exists.
 
   Returns `{:ok, bookmark}` when created, `{:ok, :removed}` when deleted, or

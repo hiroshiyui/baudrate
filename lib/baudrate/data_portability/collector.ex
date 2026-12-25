@@ -266,6 +266,13 @@ defmodule Baudrate.DataPortability.Collector do
     }
   end
 
+  # Alt text is the member's own writing (ADR 0061).
+  defp image_descriptions(images, dir) do
+    for {id, alt} <- images, is_binary(alt) and alt != "", into: %{} do
+      {"media/#{dir}/#{id}.webp", alt}
+    end
+  end
+
   defp article(a, user, base_url) do
     roles = Filters.allowed_view_roles(user)
 
@@ -284,12 +291,12 @@ defmodule Baudrate.DataPortability.Collector do
         do: Repo.all(from(o in PollOption, where: o.poll_id == ^poll.id, order_by: o.position)),
         else: []
 
-    image_ids =
+    images =
       Repo.all(
         from(i in ArticleImage,
           where: i.article_id == ^a.id and i.user_id == ^user.id,
           order_by: i.id,
-          select: i.id
+          select: {i.id, i.alt}
         )
       )
 
@@ -300,7 +307,13 @@ defmodule Baudrate.DataPortability.Collector do
       "slug" => a.slug,
       "title" => a.title,
       "body" => a.body,
+      "summary" => a.summary,
+      "sensitive" => a.sensitive,
       "visibility" => a.visibility,
+      # Whether a guest could open it. `visibility` alone does not say: an
+      # article in a members' board is "public" there.
+      "open_to_guests" =>
+        a.boards == [] or Enum.any?(a.boards, &(&1.min_role_to_view == "guest")),
       "forwardable" => a.forwardable,
       "created_at" => iso(a.inserted_at),
       "updated_at" => iso(a.updated_at),
@@ -319,7 +332,8 @@ defmodule Baudrate.DataPortability.Collector do
             "closes_at" => iso(poll.closes_at),
             "options" => Enum.map(options, & &1.text)
           },
-      "images" => Enum.map(image_ids, &"media/article_images/#{&1}.webp")
+      "images" => for({id, _alt} <- images, do: "media/article_images/#{id}.webp"),
+      "image_descriptions" => image_descriptions(images, "article_images")
     }
   end
 
@@ -334,7 +348,7 @@ defmodule Baudrate.DataPortability.Collector do
     |> where_viewable(user)
     |> where_publicly_servable()
     |> Repo.all()
-    |> Repo.preload(:parent)
+    |> Repo.preload([:parent, article: :boards])
   end
 
   defp comment(c, base_url) do
@@ -351,12 +365,12 @@ defmodule Baudrate.DataPortability.Collector do
         )
       )
 
-    image_ids =
+    images =
       Repo.all(
         from(i in CommentImage,
           where: i.comment_id == ^c.id and i.user_id == ^c.user_id,
           order_by: i.id,
-          select: i.id
+          select: {i.id, i.alt}
         )
       )
 
@@ -364,7 +378,11 @@ defmodule Baudrate.DataPortability.Collector do
       "id" => c.id,
       "uri" => c.ap_id,
       "body" => c.body,
+      "summary" => c.summary,
+      "sensitive" => c.sensitive,
       "visibility" => c.visibility,
+      "open_to_guests" =>
+        c.article.boards == [] or Enum.any?(c.article.boards, &(&1.min_role_to_view == "guest")),
       "created_at" => iso(c.inserted_at),
       "updated_at" => iso(c.updated_at),
       "article_uri" => article_uri(c.article, base_url),
@@ -382,7 +400,8 @@ defmodule Baudrate.DataPortability.Collector do
             "created_at" => iso(r.inserted_at)
           }
         end),
-      "images" => Enum.map(image_ids, &"media/comment_images/#{&1}.webp")
+      "images" => for({id, _alt} <- images, do: "media/comment_images/#{id}.webp"),
+      "image_descriptions" => image_descriptions(images, "comment_images")
     }
   end
 
@@ -621,7 +640,8 @@ defmodule Baudrate.DataPortability.Collector do
           preload: [:blocked_user]
         )
       )
-      |> Enum.map(&block_ref(&1.blocked_user, &1.blocked_actor_ap_id, base_url))
+      |> Enum.map(&{&1.blocked_user, &1.blocked_actor_ap_id})
+      |> block_refs(base_url)
 
     mutes =
       Repo.all(
@@ -631,7 +651,8 @@ defmodule Baudrate.DataPortability.Collector do
           preload: [:muted_user]
         )
       )
-      |> Enum.map(&block_ref(&1.muted_user, &1.muted_actor_ap_id, base_url))
+      |> Enum.map(&{&1.muted_user, &1.muted_actor_ap_id})
+      |> block_refs(base_url)
 
     %{
       "following" => following,
@@ -647,13 +668,30 @@ defmodule Baudrate.DataPortability.Collector do
     do: %{"handle" => username, "uri" => actor_uri(username, base_url)}
 
   defp account_ref(_local, %RemoteActor{} = actor, _base_url),
-    do: %{"handle" => "#{actor.username}@#{actor.domain}", "uri" => actor.ap_id}
+    do: %{
+      "handle" => "#{actor.username}@#{actor.domain}",
+      "uri" => actor.ap_id,
+      "type" => actor.actor_type
+    }
 
   defp account_ref(_local, _remote, _base_url), do: %{}
 
-  defp block_ref(%User{} = user, _ap_id, base_url), do: account_ref(user, nil, base_url)
-  defp block_ref(_user, ap_id, _base_url) when is_binary(ap_id), do: %{"uri" => ap_id}
-  defp block_ref(_user, _ap_id, _base_url), do: %{}
+  # A block names a remote account by its URI only; its handle is known when the
+  # account is.
+  defp block_refs(pairs, base_url) do
+    uris = for {nil, uri} <- pairs, is_binary(uri), do: uri
+
+    known =
+      from(a in RemoteActor, where: a.ap_id in ^uris) |> Repo.all() |> Map.new(&{&1.ap_id, &1})
+
+    Enum.map(pairs, fn
+      {nil, uri} when is_binary(uri) ->
+        if actor = known[uri], do: account_ref(nil, actor, base_url), else: %{"uri" => uri}
+
+      {user, _uri} ->
+        account_ref(user, nil, base_url)
+    end)
+  end
 
   # ---------------------------------------------------------------------------
   # Messages: the user's own messages, counterpart by handle only

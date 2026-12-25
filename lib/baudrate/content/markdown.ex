@@ -79,6 +79,17 @@ defmodule Baudrate.Content.Markdown do
     |> linkify_mentions()
   end
 
+  @doc """
+  Renders Markdown to sanitized HTML that means the same on another server: no
+  media proxy addresses, and no links to this site's tags and members.
+  """
+  @spec to_portable_html(String.t() | nil) :: String.t()
+  def to_portable_html(text) when text in [nil, ""], do: ""
+
+  def to_portable_html(text) do
+    text |> normalize_html_blocks() |> MDEx.to_html!(@mdex_opts) |> sanitize_html()
+  end
+
   defp sanitize_html(html) do
     Baudrate.Sanitizer.Native.sanitize_markdown(html)
   end

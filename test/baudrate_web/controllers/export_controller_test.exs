@@ -119,6 +119,31 @@ defmodule BaudrateWeb.ExportControllerTest do
     assert Repo.reload!(request).download_count == 1
   end
 
+  test "an encrypted export is sent as .zip.pgp, and refused when its key is gone",
+       %{conn: conn, user: user, request: request, session_id: session_id} do
+    contact = Baudrate.PGPKeys.contact!(user, Baudrate.PGPKeys.fixture("good"))
+
+    Repo.update_all(from(r in ExportRequest, where: r.id == ^request.id), set: [encrypted: true])
+
+    before = temp_dirs()
+    resp = conn |> navigate() |> download(request.id, token(user, request, session_id))
+
+    assert resp.status == 200
+    assert resp |> get_resp_header("content-type") |> hd() =~ "application/octet-stream"
+    assert [disposition] = get_resp_header(resp, "content-disposition")
+    assert disposition =~ ~s(.zip.pgp")
+    refute resp.resp_body =~ "profile.json"
+    refute match?(<<"PK", _::binary>>, resp.resp_body)
+    assert temp_dirs() == before
+
+    Repo.delete!(contact)
+    refused = conn |> navigate() |> download(request.id, token(user, request, session_id))
+    assert refused.status in [404, 500]
+    refute refused.resp_body =~ "PK"
+    assert Repo.reload!(request).download_count == 1
+    assert temp_dirs() == before
+  end
+
   test "downloads are rate limited per IP before any other check",
        %{conn: conn, user: user, request: request, session_id: session_id} do
     BaudrateWeb.RateLimiter.Sandbox.set_fun(fn bucket, _scale, _limit ->

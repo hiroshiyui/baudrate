@@ -25,6 +25,8 @@ defmodule Baudrate.DataPortability.ExportRequest do
       that session ends)
     * `requested_user_agent_family` — coarse browser/OS family for the banner.
       No IP address or full user agent is stored.
+    * `encrypted` — decided when the export is asked for: the archive is
+      encrypted to the member's verified OpenPGP keys, or not sent (ADR 0103)
     * `operator` — OS user who ran a SysOp export
     * `cancelled_at`, `cancel_reason` — `user`, `password_changed`,
       `totp_changed`, `banned`, or `signed_out_everywhere`
@@ -50,6 +52,7 @@ defmodule Baudrate.DataPortability.ExportRequest do
     field :download_count, :integer, default: 0
     field :requested_user_agent_family, :string
     field :operator, :string
+    field :encrypted, :boolean, default: false
     field :cancelled_at, :utc_datetime
     field :cancel_reason, :string
 
@@ -87,7 +90,8 @@ defmodule Baudrate.DataPortability.ExportRequest do
       :download_count,
       :requested_session_id,
       :requested_user_agent_family,
-      :operator
+      :operator,
+      :encrypted
     ])
     |> validate_required([:user_id, :status, :source, :requested_at, :ready_at, :expires_at])
     |> validate_inclusion(:status, @statuses)

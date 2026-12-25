@@ -117,8 +117,8 @@ defmodule Baudrate.Auth.RecoveryContact do
   defp normalize_email(nil), do: nil
   defp normalize_email(value), do: value |> String.trim() |> String.downcase()
 
-  # Baudrate parses no OpenPGP and depends on no library for it (ADR 0058):
-  # every signature check happens in the admin's own client. This is a shape
+  # Every signature check happens in the admin's own client (ADR 0058), and the
+  # key is parsed only to encrypt an export to it (ADR 0103). This is a shape
   # check, so a member notices they pasted the wrong thing while they are
   # still looking at the form — not a claim that the key is valid.
   defp validate_armored_key(changeset) do

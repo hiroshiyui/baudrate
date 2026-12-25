@@ -1,0 +1,228 @@
+<section
+  id="data-import-page"
+  class="data-import-page mx-auto max-w-2xl space-y-6"
+  aria-labelledby="data-import-heading"
+>
+  <h1 id="data-import-heading" tabindex="-1" class="data-import-heading text-2xl font-bold">
+    {gettext("Import Your Lists")}
+  </h1>
+
+  <p id="data-import-live-status" class="data-import-live-status sr-only" role="status">
+    {@status_message}
+  </p>
+
+  <div id="data-import-intro" class="data-import-intro space-y-2 text-sm text-base-content/80">
+    <p>
+      {gettext(
+        "Bring your follows, blocks, mutes and bookmarks from another site. This page reads the CSV files Mastodon exports, the settings file Lemmy exports, and relationships.json and interactions.json from a Baudrate export."
+      )}
+    </p>
+    <p>
+      {gettext(
+        "An import only adds: nothing you have here is removed or changed. Posts cannot be imported. The file is not kept, and the list of results is deleted after seven days."
+      )}
+    </p>
+  </div>
+
+  <p
+    :if={@error}
+    id="data-import-error"
+    class="data-import-error alert alert-error text-sm"
+    role="alert"
+  >
+    {@error}
+  </p>
+
+  <%!-- Choose a file --%>
+  <form
+    :if={is_nil(@parsed) and (is_nil(@import) or @import.status != "running")}
+    id="data-import-form"
+    phx-change="validate"
+    phx-submit="check"
+    class="data-import-form space-y-4"
+  >
+    <div class="data-import-field" phx-drop-target={@uploads.list.ref}>
+      <label for={@uploads.list.ref} class="data-import-field-label label label-text">
+        {gettext("File")}
+      </label>
+      <.live_file_input
+        upload={@uploads.list}
+        aria-describedby="data-import-file-help"
+        class="data-import-file file-input file-input-bordered w-full"
+      />
+      <p
+        id="data-import-file-help"
+        class="data-import-file-help text-xs text-base-content/70 mt-1"
+      >
+        {gettext("A .csv or .json file of up to 1 MB and %{max} entries.",
+          max: Baudrate.DataPortability.Import.Parser.max_rows()
+        )}
+      </p>
+      <p
+        :for={
+          error <-
+            upload_errors(@uploads.list) ++
+              Enum.flat_map(@uploads.list.entries, &upload_errors(@uploads.list, &1))
+        }
+        class="data-import-file-error text-error text-sm mt-1"
+        role="alert"
+      >
+        {upload_error_to_string(error, max_size: "1 MB")}
+      </p>
+    </div>
+
+    <div class="data-import-field">
+      <label for="data-import-kind" class="data-import-field-label label label-text">
+        {gettext("What the file lists")}
+      </label>
+      <select
+        id="data-import-kind"
+        name="import[kind]"
+        class="data-import-kind select select-bordered w-full"
+      >
+        <option value="" selected={@kind == ""}>{gettext("Work it out from the file")}</option>
+        <option :for={kind <- ~w(follow block mute)} value={kind} selected={@kind == kind}>
+          {kind_label(kind)}
+        </option>
+      </select>
+    </div>
+
+    <button
+      type="submit"
+      id="data-import-check"
+      class="data-import-check btn btn-primary"
+      phx-disable-with={gettext("Reading...")}
+    >
+      {gettext("Check the file")}
+    </button>
+  </form>
+
+  <%!-- What was found --%>
+  <section
+    :if={@parsed}
+    id="data-import-preview"
+    class="data-import-preview card bg-base-100 border border-base-300"
+    aria-labelledby="data-import-preview-heading"
+  >
+    <div class="card-body space-y-3">
+      <h2
+        id="data-import-preview-heading"
+        tabindex="-1"
+        class="data-import-preview-heading text-lg font-semibold"
+      >
+        {gettext("Found in this file")}
+      </h2>
+      <dl class="data-import-summary grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
+        <%= for {kind, count} <- summary(@parsed.entries) do %>
+          <dt class="data-import-summary-label">{kind_label(kind)}</dt>
+          <dd id={"data-import-summary-#{kind}"} class="data-import-summary-count text-right">
+            {count}
+          </dd>
+        <% end %>
+      </dl>
+      <p :if={@parsed.invalid > 0} id="data-import-invalid" class="data-import-invalid text-sm">
+        {ngettext(
+          "%{count} line is not an account, server or post address and will be left out.",
+          "%{count} lines are not account, server or post addresses and will be left out.",
+          @parsed.invalid
+        )}
+      </p>
+      <p id="data-import-pace" class="data-import-pace text-sm text-base-content/70">
+        {gettext(
+          "Entries that need another server are done one every 30 seconds, so a long list takes hours."
+        )}
+      </p>
+      <div class="data-import-actions flex flex-wrap gap-2">
+        <button
+          type="button"
+          id="data-import-start"
+          phx-click="start"
+          phx-disable-with={gettext("Starting...")}
+          class="data-import-start btn btn-primary"
+        >
+          {gettext("Start the import")}
+        </button>
+        <button
+          type="button"
+          id="data-import-discard"
+          phx-click="discard"
+          class="data-import-discard btn btn-ghost"
+        >
+          {gettext("Choose another file")}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <%!-- Progress and results --%>
+  <section
+    :if={@import}
+    id="data-import-progress"
+    class="data-import-progress space-y-4"
+    aria-labelledby="data-import-progress-heading"
+  >
+    <h2
+      id="data-import-progress-heading"
+      tabindex="-1"
+      class="data-import-progress-heading text-lg font-semibold"
+    >
+      {gettext("Latest import")}
+    </h2>
+    <dl class="data-import-progress-details grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dt class="data-import-detail-label opacity-70">{gettext("Status")}</dt>
+      <dd id="data-import-status" class="data-import-detail-value">
+        {import_status_label(@import.status)}
+      </dd>
+      <dt class="data-import-detail-label opacity-70">{gettext("Started")}</dt>
+      <dd class="data-import-detail-value">
+        <time datetime={datetime_attr(@import.started_at)}>
+          {format_datetime(@import.started_at)}
+        </time>
+      </dd>
+      <dt class="data-import-detail-label opacity-70">{gettext("Added")}</dt>
+      <dd id="data-import-count-done" class="data-import-detail-value">{@counts["done"]}</dd>
+      <dt class="data-import-detail-label opacity-70">{gettext("Skipped")}</dt>
+      <dd id="data-import-count-skipped" class="data-import-detail-value">
+        {@counts["skipped"]}
+      </dd>
+      <dt class="data-import-detail-label opacity-70">{gettext("Not added")}</dt>
+      <dd id="data-import-count-failed" class="data-import-detail-value">{@counts["failed"]}</dd>
+      <dt class="data-import-detail-label opacity-70">{gettext("Waiting")}</dt>
+      <dd id="data-import-count-waiting" class="data-import-detail-value">
+        {@counts["pending"] + @counts["waiting"]}
+      </dd>
+    </dl>
+    <button
+      :if={@import.status == "running"}
+      type="button"
+      id="data-import-cancel"
+      phx-click="cancel"
+      data-confirm={gettext("Cancel this import? What it already added stays.")}
+      class="data-import-cancel btn btn-sm btn-outline btn-error"
+    >
+      {gettext("Cancel the import")}
+    </button>
+
+    <ul id="data-import-rows" class="data-import-rows list-none pl-0 divide-y divide-base-300">
+      <li
+        :for={row <- @rows}
+        :key={row.id}
+        id={"data-import-row-#{row.id}"}
+        class="data-import-row py-2 text-sm"
+      >
+        <p class="data-import-row-target break-words min-w-0">{row.target}</p>
+        <p class="data-import-row-result text-xs text-base-content/70">
+          {kind_label(row.kind)} &middot; {row_status_label(row.status)}<span :if={row.reason}>: {reason_label(
+            row.reason
+          )}</span>
+        </p>
+      </li>
+    </ul>
+    <.pagination
+      page={@page}
+      total_pages={@total_pages}
+      path={~p"/profile/import"}
+      scroll_target="data-import-progress-heading"
+    />
+  </section>
+</section>
