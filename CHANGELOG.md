@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [2.7.2] — 2026-12-25
+
+Older known bugs, the first of them about privacy. There is **no migration** and
+nothing to run by hand.
+
+### Security
+
+- An article taken out of the only federated board it was in, while it stays in
+  a board that does not federate, is now withdrawn from other servers with
+  `Delete`. They used to keep it. Emptying a board does the same. Articles that
+  left a board before this release are not withdrawn retroactively.
+- Two processes that need an account's, a board's or the site's first signing key
+  at the same moment no longer each make one, which left other servers with a key
+  we had replaced.
+
+### Changed
+
+- `mix backup.db --format sql` writes a dump that drops what it replaces. Restore
+  a `.sql` file made by an earlier version into an empty database.
+
+### Fixed
+
+- Restoring a `.sql` backup reported success even when every statement failed. It
+  is now one transaction: at the first error nothing changes and it fails.
+- One member's rate limit no longer marks a link's preview as failed for everyone
+  for a day.
+- When an account moves here from another server, followers who are silenced keep
+  following it.
+- Deleting a bot while its feed is being fetched no longer raises.
+- A data export or account move cancelled by a suspension or an account recovery
+  says so.
+- A SysOp export with a very long operator name is recorded instead of failing.
+- The signature preview renders only text that could be saved.
+- The Debian upgrade guide described a last step the playbook refuses.
+- `setup-server.yml` can set up a new Debian 13 server again: it asked for a
+  package Debian has dropped, and could not create the database where the server's
+  own locale is not `en_US.UTF-8`.
+
 ## [2.7.1] — 2026-12-25
 
 The findings of an audit of the code no earlier audit had read. Deploy promptly.
