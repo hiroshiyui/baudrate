@@ -71,7 +71,7 @@ defmodule BaudrateWeb.CommentComponents do
       <p
         :if={@deleted?}
         id={"comment-deleted-#{@comment.id}"}
-        class="comment-deleted py-2 text-sm italic text-base-content/60"
+        class="comment-deleted py-2 text-sm italic text-base-content/70"
       >
         {gettext("This comment was deleted.")}
       </p>

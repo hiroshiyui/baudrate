@@ -72,7 +72,7 @@
         "notification card shadow-sm transition-colors",
         group.count > 1 && "notification-group",
         if(!group.unread,
-          do: "bg-base-200 opacity-75",
+          do: "notification-read bg-base-200",
           else: "bg-base-200 border-l-4 border-primary"
         )
       ]}

@@ -16,6 +16,16 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
   lines up. An admin can choose them in the settings; the default is unchanged
   ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
+### Fixed
+
+- **Accessibility:** the edges of form fields, checkboxes and switches, hint text
+  in fields, field labels and other small grey text are now easy enough to see
+  (WCAG AA) in the default themes, Light and Dark. The content warning field has
+  a visible frame. The current page is underlined in the desktop menu.
+- Warning text was dark brown on dark grey in every dark theme.
+- The end of a long unbroken title was cut off in lists, and a long field label
+  could make a page scroll sideways on a phone.
+
 ## [2.8.0] — 2026-12-25
 
 Members can bring their lists from Mastodon, Lemmy or another Baudrate site, and

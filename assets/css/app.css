@@ -263,6 +263,103 @@ a:focus-visible {
   color: var(--color-warning-fg, var(--color-warning));
 }
 
+/* Readable foregrounds. `light` and `dark` choose their semantic colours as
+   fills, and several are too faint as text (light's mint primary is 1.4:1 on
+   base-100). `--color-*-fg` is the same hue moved until it passes 4.5:1 on all
+   three base surfaces; a theme without one uses the fill. The Aqua pair needs
+   none: its fills were chosen to read as text, and its outline buttons set
+   their own colour. */
+[data-theme="light"] {
+  --color-primary-fg: oklch(46% 0.138 181.071);
+  --color-error-fg: oklch(49% 0.246 16.439);
+  --color-success-fg: oklch(46% 0.17 162.48);
+  --color-warning-fg: oklch(49.5% 0.184 86.047);
+  --color-info-fg: oklch(47.5% 0.169 237.323);
+}
+
+[data-theme="dark"] {
+  --color-primary-fg: oklch(63.2% 0.099 251.473);
+  --color-error-fg: oklch(65.1% 0.146 29.674);
+}
+
+:is([data-theme="light"], [data-theme="dark"], [data-theme="textmode"], [data-theme="textmodedark"]) {
+  .text-primary,
+  .link-primary,
+  .btn-outline.btn-primary:not(:hover, :active, :focus-visible, :disabled) {
+    color: var(--color-primary-fg, var(--color-primary));
+  }
+
+  .text-error,
+  .btn-outline.btn-error:not(:hover, :active, :focus-visible, :disabled) {
+    color: var(--color-error-fg, var(--color-error));
+  }
+
+  .text-success {
+    color: var(--color-success-fg, var(--color-success));
+  }
+
+  .text-info {
+    color: var(--color-info-fg, var(--color-info));
+  }
+
+  .text-warning,
+  .btn-outline.btn-warning:not(:hover, :active, :focus-visible, :disabled) {
+    color: var(--color-warning-fg, var(--color-warning));
+  }
+}
+
+/* daisyUI draws these at 50-60% of the text colour, under 4.5:1 in the Aqua
+   light theme and others. In the utilities layer with no specificity, so a
+   colour utility on the same element still wins. */
+@layer utilities {
+  :where(.label, .stat-title, .stat-desc, .table :is(thead, tfoot)) {
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  }
+
+  :where(.tab:not(.tab-active, [aria-selected="true"], :hover)) {
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  }
+
+  /* daisyUI never wraps a label, so one long sentence widens the whole page on
+     a phone, at a large font size or in a fixed-width font. */
+  :where(.label) {
+    white-space: normal;
+  }
+}
+
+:is(input, textarea)::placeholder {
+  color: color-mix(in oklab, currentColor 70%, transparent);
+  opacity: 1;
+}
+
+/* The edge of a form control has to be seen to be found (WCAG 1.4.11, 3:1).
+   daisyUI draws it at 20% of the text colour, about 1.5:1. Error states and
+   focus keep their own colours. */
+:is(.input, .select, .textarea, .file-input):not(
+    .input-error,
+    .select-error,
+    .textarea-error,
+    :focus,
+    :focus-within,
+    :disabled
+  ),
+:is(.checkbox, .radio, .toggle):not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}
+
+/* A long unbroken title wraps inside its card. The Aqua themes clip their
+   cards, so there the end of such a title was simply missing. */
+.card-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The current page in the desktop menu, by shape and not only by a slightly
+   darker fill. */
+.nav-desktop-menu .nav-link[aria-current="page"]:not(:focus-visible) {
+  box-shadow: inset 0 -3px 0 0 currentColor;
+}
+
 /* Touch/tap feedback for interactive cards (mirrors focus-visible highlight).
    On release the shadow blurs outward and fades to transparent.
 

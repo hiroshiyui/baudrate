@@ -136,7 +136,7 @@ defmodule BaudrateWeb.ModerationComponents do
       <%!-- Reported Content --%>
       <div
         :if={@report.article}
-        class="moderation-report-article mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-article mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Article:")}</p>
         <.link
@@ -174,7 +174,7 @@ defmodule BaudrateWeb.ModerationComponents do
 
       <div
         :if={@report.comment}
-        class="moderation-report-comment mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-comment mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Comment:")}</p>
         <p class="moderation-report-comment-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
@@ -214,7 +214,7 @@ defmodule BaudrateWeb.ModerationComponents do
       <div
         :if={@report.timeline_item}
         id={"#{@prefix}-report-feed-item-#{@report.id}"}
-        class="moderation-report-feed-item mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-feed-item mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Timeline Item:")}</p>
         <p
@@ -241,7 +241,7 @@ defmodule BaudrateWeb.ModerationComponents do
       <div
         :if={@report.message_id || @report.message_body}
         id={"#{@prefix}-report-message-#{@report.id}"}
-        class="moderation-report-message mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-message mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Direct Message:")}</p>
         <p class="moderation-report-message-body text-sm whitespace-pre-wrap break-words">
@@ -254,7 +254,7 @@ defmodule BaudrateWeb.ModerationComponents do
 
       <div
         :if={@report.remote_actor}
-        class="moderation-report-actor mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-actor mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Actor:")}</p>
         <a
@@ -284,7 +284,7 @@ defmodule BaudrateWeb.ModerationComponents do
 
       <div
         :if={@report.reported_user}
-        class="moderation-report-user mt-2 p-3 bg-base-300 rounded-lg"
+        class="moderation-report-user mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported User:")}</p>
         <p>

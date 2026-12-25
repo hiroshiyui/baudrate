@@ -248,7 +248,7 @@
                   <div class="admin-bots-row-display-name font-semibold">
                     {display_name(bot.user)}
                   </div>
-                  <div class="admin-bots-row-username text-xs text-base-content/60">
+                  <div class="admin-bots-row-username text-xs text-base-content/70">
                     @{bot.user.username}
                   </div>
                   <span class="badge badge-sm badge-ghost">{gettext("Bot")}</span>
@@ -292,7 +292,7 @@
             >
               <%= cond do %>
                 <% not bot.active -> %>
-                  <span class="text-base-content/40">—</span>
+                  <span class="text-base-content/70">—</span>
                 <% bot.next_fetch_at -> %>
                   <time datetime={datetime_attr(bot.next_fetch_at)}>
                     {format_datetime(bot.next_fetch_at)}
@@ -315,7 +315,7 @@
                   )}
                 </span>
               <% else %>
-                <span class="text-base-content/40">—</span>
+                <span class="text-base-content/70">—</span>
               <% end %>
             </td>
           </tr>
@@ -527,7 +527,7 @@
           <time
             :if={entry.published_at}
             datetime={datetime_attr(entry.published_at)}
-            class="admin-bots-preview-date text-xs text-base-content/60"
+            class="admin-bots-preview-date text-xs text-base-content/70"
           >
             {format_datetime(entry.published_at)}
           </time>

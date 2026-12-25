@@ -30,7 +30,7 @@
             <.link
               id={"bookmark-article-link-#{bookmark.id}"}
               navigate={bookmark_target_link(bookmark, @current_user)}
-              class="bookmark-title font-semibold link link-hover"
+              class="bookmark-title font-semibold break-words link link-hover"
             >
               {bookmark.article.title}
             </.link>
@@ -79,7 +79,7 @@
               :if={bookmark_target_link(bookmark, @current_user)}
               id={"bookmark-comment-link-#{bookmark.id}"}
               navigate={bookmark_target_link(bookmark, @current_user)}
-              class="bookmark-title font-semibold link link-hover"
+              class="bookmark-title font-semibold break-words link link-hover"
             >
               {if bookmark.comment.article,
                 do: bookmark.comment.article.title,

@@ -134,10 +134,7 @@
       :for={conv <- @conversations}
       id={"conversation-#{conv.id}"}
       navigate={~p"/messages/#{conv.id}"}
-      class={[
-        "conversation card bg-base-200 shadow-sm hover:bg-base-300 transition-colors cursor-pointer block",
-        Map.get(@muted_conversations, conv.id, false) && "opacity-50"
-      ]}
+      class="conversation card bg-base-200 shadow-sm hover:bg-base-300 transition-colors cursor-pointer block"
     >
       <div class="card-body p-4 flex flex-row items-center gap-3">
         <% other = other_participant(conv, @current_user) %>

@@ -298,7 +298,7 @@
         <.link
           :if={Map.get(@comment_counts, article.id, 0) > 0}
           navigate={~p"/articles/#{article.slug}"}
-          class="board-article-comment-link inline-flex items-center gap-1 text-base-content/60 hover:text-base-content"
+          class="board-article-comment-link inline-flex items-center gap-1 text-base-content/70 hover:text-base-content"
           aria-label={
             ngettext("1 comment", "%{count} comments", Map.get(@comment_counts, article.id, 0))
           }
@@ -318,7 +318,7 @@
           id={"board-article-like-#{article.id}"}
           phx-click="toggle_article_like"
           phx-value-id={article.id}
-          class="board-article-like relative z-10 inline-flex items-center gap-1 text-base-content/60 hover:text-error cursor-pointer"
+          class="board-article-like relative z-10 inline-flex items-center gap-1 text-base-content/70 hover:text-error cursor-pointer"
           aria-pressed={to_string(MapSet.member?(@article_liked_ids, article.id))}
           aria-label={
             ngettext(
@@ -357,7 +357,7 @@
           id={"board-article-boost-#{article.id}"}
           phx-click="toggle_article_boost"
           phx-value-id={article.id}
-          class="board-article-boost relative z-10 inline-flex items-center gap-1 text-base-content/60 hover:text-success cursor-pointer"
+          class="board-article-boost relative z-10 inline-flex items-center gap-1 text-base-content/70 hover:text-success cursor-pointer"
           aria-pressed={to_string(MapSet.member?(@article_boosted_ids, article.id))}
           aria-label={
             ngettext(

@@ -1,8 +1,9 @@
 defmodule BaudrateWeb.Features.LayoutTest do
   @moduledoc """
-  Checks rendered layout in both default themes (Aqua light and dark) at a
-  narrow and a desktop width: no page scrolls sideways, and every dropdown
-  menu opens inside the viewport with each item reachable.
+  Checks rendered layout in the default themes (Aqua light and dark) and the
+  text mode pair (ADR 0105) at a narrow and a desktop width: no page scrolls
+  sideways, every dropdown menu opens inside the viewport with each item
+  reachable, and text and form controls have WCAG AA contrast.
 
   The narrow width is Firefox's minimum window, 500 px (a 488 px viewport):
   Firefox refuses anything smaller, whatever the window size, pixel ratio or
@@ -21,13 +22,15 @@ defmodule BaudrateWeb.Features.LayoutTest do
   use BaudrateWeb.FeatureCase, async: false
 
   @moduletag :feature
-  # Each feature checks every page in two themes at two widths.
+  # Each crawl checks every page in two themes at two widths. The pairs are
+  # separate features so that they can run side by side in two partitions.
   @moduletag timeout: 600_000
 
   alias Baudrate.{Content, Federation, Messaging, Repo}
   alias Baudrate.Federation.RemoteActor
 
-  @themes [{"light", "aquaosx"}, {"dark", "aquaosxdark"}]
+  @aqua [{"light", "aquaosx"}, {"dark", "aquaosxdark"}]
+  @textmode [{"light", "textmode"}, {"dark", "textmodedark"}]
   @sizes [narrow: {500, 844}, desktop: {1280, 900}]
 
   # Returns the page's horizontal overflow, naming the innermost elements that
@@ -55,6 +58,95 @@ defmodule BaudrateWeb.Features.LayoutTest do
   const innermost = sticksOut.filter((el) => !sticksOut.some((o) => o !== el && el.contains(o)));
   return ["page is " + document.documentElement.scrollWidth + "px wide in a " + vw + "px window: " +
     innermost.slice(0, 4).map(describe).join(", ")];
+  """
+
+  # WCAG contrast as rendered: text (1.4.3), placeholders, and the edge of each
+  # form control (1.4.11). Colours go through a canvas, which resolves oklch and
+  # color-mix. Text over a gradient is skipped; the Aqua gel buttons have their
+  # ratios worked out in the stylesheet.
+  @contrast """
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const pen = canvas.getContext("2d", {willReadFrequently: true});
+  const seen = {};
+  const rgba = (colour) => {
+    if (!seen[colour]) {
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = colour;
+      pen.fillRect(0, 0, 1, 1);
+      const d = pen.getImageData(0, 0, 1, 1).data;
+      seen[colour] = [d[0], d[1], d[2], d[3] / 255];
+    }
+    return seen[colour];
+  };
+  const blend = (top, under, alpha) => [0, 1, 2].map((i) => top[i] * alpha + under[i] * (1 - alpha));
+  const luminance = (c) => {
+    const [r, g, b] = c.map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // The colour behind an element's text, or null over a gradient.
+  const behind = (el) => {
+    const layers = [];
+    for (let p = el; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.backgroundImage.includes("gradient") && !p.matches("select")) return null;
+      const c = rgba(s.backgroundColor);
+      if (c[3] > 0) layers.push(c);
+      if (c[3] === 1) break;
+    }
+    return layers.reverse().reduce((under, c) => blend(c, under, c[3]), [255, 255, 255]);
+  };
+  const opacity = (el) => {
+    let o = 1;
+    for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+    return o;
+  };
+  // More than 2px each way leaves out sr-only text.
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== "hidden" && opacity(el) > 0;
+  };
+  const describe = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + "." +
+    (el.getAttribute("class") || "").trim().split(/\\s+/).slice(0, 3).join(".");
+  const problems = new Set();
+  const check = (what, el, measured, wanted) => {
+    if (measured < wanted - 0.02) problems.add(what + " " + measured.toFixed(2) + ":1 on " + describe(el));
+  };
+
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const el = texts.currentNode.parentElement;
+    if (!texts.currentNode.textContent.trim() || !visible(el)) continue;
+    if (el.closest(":disabled, [aria-disabled=true], script, style, svg")) continue;
+    const under = behind(el);
+    if (!under) continue;
+    const s = getComputedStyle(el);
+    const colour = rgba(s.color);
+    const size = parseFloat(s.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+    check("text", el, ratio(blend(colour, under, colour[3] * opacity(el)), under), large ? 3 : 4.5);
+  }
+
+  for (const el of document.querySelectorAll("input:not([type=hidden]), select, textarea")) {
+    if (el.disabled || !visible(el)) continue;
+    const outside = behind(el.parentElement);
+    const inside = behind(el);
+    if (!outside || !inside) continue;
+    const s = getComputedStyle(el);
+    const line = rgba(s.borderTopColor);
+    const edge = parseFloat(s.borderTopWidth) > 0 ? ratio(blend(line, outside, line[3]), outside) : 1;
+    check("control edge", el, Math.max(edge, ratio(inside, outside)), 3);
+    if (el.placeholder && !el.value) {
+      const p = getComputedStyle(el, "::placeholder");
+      const colour = rgba(p.color);
+      check("placeholder", el, ratio(blend(colour, inside, colour[3] * Number(p.opacity)), inside), 4.5);
+    }
+  }
+  return [...problems];
   """
 
   # Each visible header control must lie inside the window, on one row.
@@ -238,13 +330,24 @@ defmodule BaudrateWeb.Features.LayoutTest do
     }
   end
 
-  feature "member pages fit the screen and their menus open fully, in both themes", %{
+  @tag theme_pair: :aqua
+  feature "member pages fit the screen and their menus open fully, Aqua themes", %{
     session: session,
     user: user,
     paths: paths
   } do
     session = log_in_via_browser(session, user)
-    assert check_layout(session, paths) == []
+    assert check_layout(session, paths, @aqua) == []
+  end
+
+  @tag theme_pair: :textmode
+  feature "member pages fit the screen and their menus open fully, text mode themes", %{
+    session: session,
+    user: user,
+    paths: paths
+  } do
+    session = log_in_via_browser(session, user)
+    assert check_layout(session, paths, @textmode) == []
   end
 
   # The desktop menu starts at 1024 px, where a member's name used to push the
@@ -272,6 +375,52 @@ defmodule BaudrateWeb.Features.LayoutTest do
       end
 
     assert problems == []
+  end
+
+  # One CJK character is two letters wide in the text mode themes (ADR 0105), in
+  # either weight, with neither a gap where the scripts meet nor full-width
+  # punctuation squeezed together. The CJK half needs a CJK font on the machine,
+  # which the CI image has not: there only the letters are measured.
+  feature "CJK characters and letters share one grid in the text mode themes", %{
+    session: session
+  } do
+    for {pref, theme} <- @textmode, do: Baudrate.Setup.set_setting("theme_#{pref}", theme)
+    session = visit(session, "/")
+
+    execute_script(session, """
+    window.__widths = null;
+    (async () => {
+      await Promise.all(["16px", "bold 16px"].map((f) => document.fonts.load(f + " 'Iosevka Fixed'", "a")));
+      const width = (text, weight, lang) => {
+        const span = document.createElement("span");
+        span.lang = lang;
+        span.style.cssText = "position:absolute;white-space:pre;font-size:16px;font-weight:" + weight;
+        span.textContent = text;
+        document.getElementById("main-content").append(span);
+        const w = span.getBoundingClientRect().width;
+        span.remove();
+        return Math.round(w * 10) / 10;
+      };
+      const found = {};
+      for (const text of ["abcdefgh", "iiiiWWWW", "台灣漢語", "ひらカナ", "漢a語b文", "「（漢）」"])
+        for (const weight of [400, 700])
+          for (const lang of ["zh-TW", "ja-JP"]) found[[text, weight, lang].join(" ")] = width(text, weight, lang);
+      window.__widths = found;
+    })();
+    """)
+
+    widths = wait_for_value(session, "return window.__widths", 50)
+
+    # 8 px a cell at 16 px.
+    cells = %{"漢a語b文" => 8, "「（漢）」" => 10}
+
+    {cjk_fonts, 0} = System.cmd("fc-list", [":lang=zh-tw:lang=ja", "family"])
+
+    for {key, width} <- widths,
+        [text | _] = String.split(key, " "),
+        cjk_fonts != "" or text =~ ~r/^[a-zA-Z]+$/ do
+      assert {key, width} == {key, Map.get(cells, text, 8) * 8}
+    end
   end
 
   # A link whose first child is an icon must not ride a pixel higher than one
@@ -307,9 +456,21 @@ defmodule BaudrateWeb.Features.LayoutTest do
              "#{Float.round(abs(atom - rss) / 1, 2)}px"
   end
 
-  feature "admin pages fit the screen and their menus open fully, in both themes", %{
+  @tag theme_pair: :aqua
+  feature "admin pages fit the screen and their menus open fully, Aqua themes", %{
     session: session
   } do
+    assert check_admin_layout(session, @aqua) == []
+  end
+
+  @tag theme_pair: :textmode
+  feature "admin pages fit the screen and their menus open fully, text mode themes", %{
+    session: session
+  } do
+    assert check_admin_layout(session, @textmode) == []
+  end
+
+  defp check_admin_layout(session, themes) do
     {session, admin, secret} = log_in_admin_via_browser(session)
     session = visit_admin(session, "/admin/settings", {admin, secret})
 
@@ -341,7 +502,7 @@ defmodule BaudrateWeb.Features.LayoutTest do
       "/moderation/held"
     ]
 
-    assert check_layout(session, paths) == []
+    check_layout(session, paths, themes)
   end
 
   # The crawl above allows a table to scroll inside its own container. These
@@ -495,8 +656,11 @@ defmodule BaudrateWeb.Features.LayoutTest do
     member
   end
 
-  defp check_layout(session, paths) do
-    for {pref, theme} <- @themes,
+  defp check_layout(session, paths, themes) do
+    # The site's own setting, so that the pages name the pair being checked.
+    for {pref, theme} <- themes, do: Baudrate.Setup.set_setting("theme_#{pref}", theme)
+
+    for {pref, theme} <- themes,
         # The theme preference is per browser (localStorage), set once per theme.
         session = session |> visit(hd(paths)) |> execute_script(set_theme(pref)),
         {size_name, {width, height}} <- @sizes,
@@ -516,7 +680,7 @@ defmodule BaudrateWeb.Features.LayoutTest do
     assert js_value(session, "return document.documentElement.getAttribute('data-theme')") ==
              theme
 
-    js_value(session, @overflow) ++ menu_problems(session)
+    js_value(session, @overflow) ++ js_value(session, @contrast) ++ menu_problems(session)
   end
 
   defp menu_problems(session) do
@@ -530,6 +694,15 @@ defmodule BaudrateWeb.Features.LayoutTest do
     case js_value(session, "return window.__menuProblems") do
       nil -> Process.sleep(200) && wait_for_menu_problems(session, tries - 1)
       problems -> problems
+    end
+  end
+
+  defp wait_for_value(_session, script, 0), do: raise("no value from: #{script}")
+
+  defp wait_for_value(session, script, tries) do
+    case js_value(session, script) do
+      nil -> Process.sleep(100) && wait_for_value(session, script, tries - 1)
+      value -> value
     end
   end
 

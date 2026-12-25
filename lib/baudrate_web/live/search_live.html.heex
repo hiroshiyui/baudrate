@@ -374,7 +374,7 @@
             <.link
               id="search-remote-object-title"
               navigate={~p"/articles/#{article.slug}"}
-              class="search-remote-object-title font-bold text-base link link-hover"
+              class="search-remote-object-title font-bold text-base break-words link link-hover"
             >
               {article.title}
             </.link>
@@ -453,7 +453,9 @@
                 @{preview.remote_actor.username}@{preview.remote_actor.domain}
               </span>
             </div>
-            <h3 class="search-remote-object-title font-bold text-base">{preview.title}</h3>
+            <h2 class="search-remote-object-title font-bold text-base break-words">
+              {preview.title}
+            </h2>
             <p class="text-sm mt-1 line-clamp-3">{post_excerpt(preview)}</p>
             <div class="flex items-center gap-2 mt-2 text-xs text-base-content/70">
               <span class="badge badge-outline badge-xs">{gettext("Remote post")}</span>

@@ -171,12 +171,12 @@
         id={"security-key-#{cred.id}"}
         class="security-key flex items-center gap-3 p-2 bg-base-200 rounded-lg"
       >
-        <.icon name="hero-key" class="w-5 h-5 text-base-content/60 shrink-0" />
+        <.icon name="hero-key" class="w-5 h-5 text-base-content/70 shrink-0" />
         <div class="flex-1 min-w-0">
           <div class="security-key-label font-semibold text-sm truncate">
             {if cred.label != "", do: cred.label, else: gettext("Unnamed Key")}
           </div>
-          <div class="security-key-meta text-xs text-base-content/60">
+          <div class="security-key-meta text-xs text-base-content/70">
             {gettext("Added %{date}",
               date: format_date(cred.inserted_at)
             )}

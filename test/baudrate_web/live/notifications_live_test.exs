@@ -347,7 +347,7 @@ defmodule BaudrateWeb.NotificationsLiveTest do
 
       {:ok, _lv, html} = live(conn, "/notifications")
 
-      assert html =~ "opacity-75"
+      assert html =~ "notification-read"
       refute html =~ "border-primary"
     end
   end
@@ -375,7 +375,7 @@ defmodule BaudrateWeb.NotificationsLiveTest do
       assert_push_event(lv, "focus", %{id: "notifications-heading"})
 
       html = render(lv)
-      assert html =~ "opacity-75"
+      assert html =~ "notification-read"
     end
 
     test "mark_all_read event marks all notifications as read", %{conn: conn, user: user} do

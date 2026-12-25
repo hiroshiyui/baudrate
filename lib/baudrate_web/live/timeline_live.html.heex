@@ -404,7 +404,7 @@
               item.timeline_item.activity_type == "Announce" &&
                 item.timeline_item.boosted_by_actor
             }
-            class="flex items-center gap-1.5 text-xs text-base-content/60 mb-2"
+            class="flex items-center gap-1.5 text-xs text-base-content/70 mb-2"
           >
             <.icon name="hero-arrow-path-rounded-square" class="size-3.5" />
             <a
@@ -453,7 +453,7 @@
                   {item.timeline_item.remote_actor.display_name ||
                     item.timeline_item.remote_actor.username}
                 </div>
-                <div class="text-xs text-base-content/60 truncate">
+                <div class="text-xs text-base-content/70 truncate">
                   @{item.timeline_item.remote_actor.username}@{item.timeline_item.remote_actor.domain}
                 </div>
               </a>
@@ -742,7 +742,7 @@
                 <.avatar user={reply.user} size={24} />
                 <div class="flex-1 min-w-0">
                   <span class="font-semibold text-xs">{display_name(reply.user)}</span>
-                  <span class="text-xs text-base-content/60 ml-1">
+                  <span class="text-xs text-base-content/70 ml-1">
                     {format_datetime(reply.inserted_at)}
                   </span>
                   <.muted_collapse
@@ -794,7 +794,7 @@
                 type="text"
                 placeholder={gettext("Content warning (optional)")}
                 maxlength="512"
-                class="input-sm content-warning-input"
+                class="input input-sm content-warning-input"
                 aria-label={gettext("Content warning")}
               />
               <%!-- Image upload for reply --%>
@@ -833,7 +833,7 @@
               >
                 {display_name(item.article.user)}
               </.author_link>
-              <div class="text-xs text-base-content/60">
+              <div class="text-xs text-base-content/70">
                 <.icon
                   name="hero-home-solid"
                   class="size-3.5 text-gray-400"
@@ -890,7 +890,7 @@
             <.link
               :if={item.comment_count > 0}
               navigate={~p"/articles/#{item.article.slug}"}
-              class="timeline-item-comments inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-base-content"
+              class="timeline-item-comments inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-base-content"
               aria-label={ngettext("1 comment", "%{count} comments", item.comment_count)}
             >
               <.icon name="hero-chat-bubble-left-ellipsis" class="size-4" />
@@ -907,7 +907,7 @@
               }
               phx-click="toggle_article_like"
               phx-value-id={item.article.id}
-              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-error cursor-pointer"
+              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-error cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@article_liked_ids, item.article.id))}
               aria-label={
                 ngettext(
@@ -944,7 +944,7 @@
               }
               phx-click="toggle_article_boost"
               phx-value-id={item.article.id}
-              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-success cursor-pointer"
+              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-success cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@article_boosted_ids, item.article.id))}
               aria-label={
                 ngettext(
@@ -984,7 +984,7 @@
               >
                 {display_name(item.comment.user)}
               </.author_link>
-              <div class="text-xs text-base-content/60">
+              <div class="text-xs text-base-content/70">
                 <.icon
                   name="hero-home-solid"
                   class="size-3.5 text-gray-400"
@@ -1003,7 +1003,7 @@
             </div>
           </div>
 
-          <div class="text-sm text-base-content/60 mb-1">
+          <div class="text-sm text-base-content/70 mb-1">
             {gettext("commented on")}
             <.link
               navigate={~p"/articles/#{item.comment.article.slug}"}
@@ -1041,7 +1041,7 @@
               }
               phx-click="toggle_comment_like"
               phx-value-id={item.comment.id}
-              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-error cursor-pointer"
+              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-error cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@comment_liked_ids, item.comment.id))}
               aria-label={
                 ngettext(
@@ -1077,7 +1077,7 @@
               }
               phx-click="toggle_comment_boost"
               phx-value-id={item.comment.id}
-              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-success cursor-pointer"
+              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-success cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@comment_boosted_ids, item.comment.id))}
               aria-label={
                 ngettext(
@@ -1111,7 +1111,7 @@
               phx-click="toggle_forward_search"
               phx-value-id={item.comment.id}
               phx-value-type="comment"
-              class="timeline-item-forward inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-primary cursor-pointer"
+              class="timeline-item-forward inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-primary cursor-pointer"
               aria-label={gettext("Forward to Board")}
               title={gettext("Forward to Board")}
             >
@@ -1229,7 +1229,7 @@
                 <div class="font-bold text-sm truncate">
                   {item.comment.remote_actor.display_name || item.comment.remote_actor.username}
                 </div>
-                <div class="text-xs text-base-content/60 truncate">
+                <div class="text-xs text-base-content/70 truncate">
                   @{item.comment.remote_actor.username}@{item.comment.remote_actor.domain}
                 </div>
               </a>
@@ -1248,7 +1248,7 @@
             </div>
           </div>
 
-          <div class="text-sm text-base-content/60 mb-1">
+          <div class="text-sm text-base-content/70 mb-1">
             {gettext("commented on")}
             <.link
               navigate={~p"/articles/#{item.comment.article.slug}"}
@@ -1283,7 +1283,7 @@
               }
               phx-click="toggle_comment_like"
               phx-value-id={item.comment.id}
-              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-error cursor-pointer"
+              class="timeline-item-like inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-error cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@comment_liked_ids, item.comment.id))}
               aria-label={
                 ngettext(
@@ -1319,7 +1319,7 @@
               }
               phx-click="toggle_comment_boost"
               phx-value-id={item.comment.id}
-              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-success cursor-pointer"
+              class="timeline-item-boost inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-success cursor-pointer"
               aria-pressed={to_string(MapSet.member?(@comment_boosted_ids, item.comment.id))}
               aria-label={
                 ngettext(
@@ -1353,7 +1353,7 @@
               phx-click="toggle_forward_search"
               phx-value-id={item.comment.id}
               phx-value-type="comment"
-              class="timeline-item-forward inline-flex items-center gap-1 text-xs text-base-content/60 hover:text-primary cursor-pointer"
+              class="timeline-item-forward inline-flex items-center gap-1 text-xs text-base-content/70 hover:text-primary cursor-pointer"
               aria-label={gettext("Forward to Board")}
               title={gettext("Forward to Board")}
             >

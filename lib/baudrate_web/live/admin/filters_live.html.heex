@@ -141,7 +141,7 @@
           <tr
             :for={filter <- @filters}
             id={"content-filter-#{filter.id}"}
-            class={["content-filter", !filter.enabled && "opacity-60"]}
+            class="content-filter"
           >
             <td class="content-filter-pattern font-mono text-sm break-all">
               {filter.pattern}

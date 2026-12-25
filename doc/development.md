@@ -2934,6 +2934,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 - Links (`<a>`) get a 2px `focus-visible` inset ring in `base-content` (≥3:1 in every theme) plus a transparent `outline`, so the ring still shows under Windows `forced-colors`
 - **Server-driven focus:** `push_event(socket, "focus", %{id: "…"})` is handled by a global `phx:focus` listener in `app.js` (adds `tabindex="-1"` to non-focusable targets). Use it when an action removes the focused control — destructive admin row actions, setup wizard step changes — so focus lands on the page/section heading instead of `<body>`
 - LiveView patches strip attributes JS set on server-rendered elements; `app.js` passes a `dom.onBeforeElUpdated` callback that carries over the theme buttons' `aria-pressed`, dropdown `aria-expanded`, the textarea autocomplete attributes, and the Markdown preview's `aria-live`/`aria-busy`
+- Contrast is measured as rendered by `layout_test.exs`, in the Aqua and text mode pairs. A semantic colour chosen as a fill gets a `--color-*-fg` twin in `app.css` when it is too faint as text (`light`, `dark`). Set such a token in a `[data-theme]` block, never in the `aquaosx` `@plugin` block: that theme is the default, so its tokens also land on `:root` and every other theme inherits them
 - `prefers-reduced-motion: reduce` disables the card, scroll-to-top, and theme-indicator transitions in `app.css`, and JS scrolling uses `behavior: "auto"`
 
 **Auth hooks:**
@@ -3947,7 +3948,7 @@ hook names: `js_hooks_registered_test.exs` fails when a template's `phx-hook`
 is not registered in `app.js`.
 
 `layout_test.exs` checks rendered layout without screenshots. For member and
-admin pages, in the Aqua light and dark themes, at Firefox's minimum window
+admin pages, in the Aqua and text mode themes, light and dark, at Firefox's minimum window
 width (500 px; Firefox allows nothing narrower, and it is below Tailwind's
 `sm` breakpoint) and at desktop width, it fails when the page is wider than
 the window, naming the innermost element that sticks out (including text
@@ -4025,7 +4026,7 @@ to `tmp/wallaby_downloads` without a prompt.
 | `home_page_test.exs` | 4 | Guest welcome, board listing, personalized greeting, board navigation |
 | `invites_test.exs` | 3 | Invites page, generate button, generate a code and copy its link |
 | `js_errors_test.exs` | 3 | Member, guest and admin page crawls with no JS errors, LiveView crashes, or form fields erased by a re-render |
-| `layout_test.exs` | 2 | Member and admin pages in both Aqua themes at narrow and desktop width: no sideways scrolling, every dropdown item reachable |
+| `layout_test.exs` | 2 | Member and admin pages in the Aqua and text mode themes at narrow and desktop width: no sideways scrolling, every dropdown item reachable, WCAG AA contrast of text, placeholders and form control edges |
 | `login_test.exs` | 4 | Successful login, failed login, registration link, redirect if authenticated |
 | `logout_test.exs` | 1 | Sign out redirects to login |
 | `messages_test.exs` | 4 | Messages page, empty state, new message page, send a message that arrives on the recipient's open inbox |
