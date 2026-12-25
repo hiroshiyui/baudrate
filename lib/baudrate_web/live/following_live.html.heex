@@ -34,14 +34,14 @@
     </div>
   </div>
 
-  <div :if={@follows != []} id="follows" class="space-y-2">
+  <div :if={@follows != []} id="follows" class="follows row-list">
     <div
       :for={follow <- @follows}
       id={"follow-#{follow.id}"}
-      class="follow card bg-base-200 shadow-sm"
+      class="follow row-list-item"
     >
       <%!-- Local user follow --%>
-      <div :if={follow.followed_user} class="card-body p-4 flex flex-row items-center gap-4">
+      <div :if={follow.followed_user} class="follow-body flex flex-row items-center gap-4">
         <.avatar user={follow.followed_user} size={48} />
         <div class="flex-1 min-w-0">
           <.link
@@ -72,7 +72,7 @@
         </div>
       </div>
       <%!-- Remote actor follow --%>
-      <div :if={follow.remote_actor} class="card-body p-4 flex flex-row items-center gap-4">
+      <div :if={follow.remote_actor} class="follow-body flex flex-row items-center gap-4">
         <div class="avatar">
           <div class="w-12 h-12 rounded-full bg-base-300 flex items-center justify-center">
             <img

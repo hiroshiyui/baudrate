@@ -19,18 +19,18 @@
   <div
     :if={@content_type == :articles}
     id="articles"
-    class="space-y-2"
+    class="user-content-articles row-list"
     data-focus-target
   >
     <article
       :for={article <- @articles}
       id={"article-#{article.slug}"}
-      class="article card bg-base-200 shadow-sm"
+      class="article row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="user-content-article-body">
         <.link
           navigate={~p"/articles/#{article.slug}"}
-          class="article-title card-title text-base link link-hover"
+          class="article-title row-list-title link link-hover"
         >
           {article.title}
         </.link>
@@ -62,15 +62,15 @@
   <div
     :if={@content_type == :comments}
     id="comments"
-    class="space-y-2"
+    class="user-content-comments row-list"
     data-focus-target
   >
     <div
       :for={comment <- @comments}
       id={"comment-#{comment.id}"}
-      class="comment card bg-base-200 shadow-sm"
+      class="comment row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="user-content-comment-body">
         <.muted_collapse
           id={"user-content-comment-#{comment.id}-muted"}
           matchers={@muted_matchers}

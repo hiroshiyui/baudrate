@@ -30,39 +30,45 @@
       )}
     </p>
     <div
-      :for={{watch, visible?} <- @board_watches}
-      id={"watching-board-#{watch.id}"}
-      class="watching-board watch card bg-base-200 shadow-sm"
+      :if={@board_watches != []}
+      id="watching-boards-list"
+      class="watching-boards-list row-list"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-4">
-        <span
-          :if={!visible?}
-          class="watching-board-name watching-unavailable flex-1 min-w-0 italic"
-        >
-          {gettext("A board you can no longer open")}
-        </span>
-        <.link
-          :if={visible?}
-          id={"watching-board-link-#{watch.id}"}
-          navigate={~p"/boards/#{watch.board.slug}"}
-          class="watching-board-name flex-1 min-w-0 font-bold truncate link link-hover"
-        >
-          {watch.board.name}
-        </.link>
-        <button
-          id={"watching-board-unwatch-#{watch.id}"}
-          type="button"
-          phx-click="unwatch"
-          phx-value-id={watch.id}
-          class="watching-unwatch btn btn-sm btn-ghost"
-          aria-label={
-            if visible?,
-              do: gettext("Stop watching %{name}", name: watch.board.name),
-              else: gettext("Stop watching")
-          }
-        >
-          {gettext("Stop watching")}
-        </button>
+      <div
+        :for={{watch, visible?} <- @board_watches}
+        id={"watching-board-#{watch.id}"}
+        class="watching-board watch row-list-item"
+      >
+        <div class="watch-body flex flex-row items-center gap-4">
+          <span
+            :if={!visible?}
+            class="watching-board-name watching-unavailable flex-1 min-w-0 italic"
+          >
+            {gettext("A board you can no longer open")}
+          </span>
+          <.link
+            :if={visible?}
+            id={"watching-board-link-#{watch.id}"}
+            navigate={~p"/boards/#{watch.board.slug}"}
+            class="watching-board-name flex-1 min-w-0 font-bold truncate link link-hover"
+          >
+            {watch.board.name}
+          </.link>
+          <button
+            id={"watching-board-unwatch-#{watch.id}"}
+            type="button"
+            phx-click="unwatch"
+            phx-value-id={watch.id}
+            class="watching-unwatch btn btn-sm btn-ghost"
+            aria-label={
+              if visible?,
+                do: gettext("Stop watching %{name}", name: watch.board.name),
+                else: gettext("Stop watching")
+            }
+          >
+            {gettext("Stop watching")}
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -85,39 +91,45 @@
       )}
     </p>
     <div
-      :for={{watch, visible?} <- @article_watches}
-      id={"watching-article-#{watch.id}"}
-      class="watching-article watch card bg-base-200 shadow-sm"
+      :if={@article_watches != []}
+      id="watching-threads-list"
+      class="watching-threads-list row-list"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-4">
-        <span
-          :if={!visible?}
-          class="watching-article-title watching-unavailable flex-1 min-w-0 italic"
-        >
-          {gettext("A thread you can no longer open")}
-        </span>
-        <.link
-          :if={visible?}
-          id={"watching-article-link-#{watch.id}"}
-          navigate={~p"/articles/#{watch.article.slug}"}
-          class="watching-article-title flex-1 min-w-0 font-bold break-words link link-hover"
-        >
-          {watch.article.title}
-        </.link>
-        <button
-          id={"watching-article-unwatch-#{watch.id}"}
-          type="button"
-          phx-click="unwatch"
-          phx-value-id={watch.id}
-          class="watching-unwatch btn btn-sm btn-ghost"
-          aria-label={
-            if visible?,
-              do: gettext("Stop watching %{title}", title: watch.article.title),
-              else: gettext("Stop watching")
-          }
-        >
-          {gettext("Stop watching")}
-        </button>
+      <div
+        :for={{watch, visible?} <- @article_watches}
+        id={"watching-article-#{watch.id}"}
+        class="watching-article watch row-list-item"
+      >
+        <div class="watch-body flex flex-row items-center gap-4">
+          <span
+            :if={!visible?}
+            class="watching-article-title watching-unavailable flex-1 min-w-0 italic"
+          >
+            {gettext("A thread you can no longer open")}
+          </span>
+          <.link
+            :if={visible?}
+            id={"watching-article-link-#{watch.id}"}
+            navigate={~p"/articles/#{watch.article.slug}"}
+            class="watching-article-title flex-1 min-w-0 font-bold break-words link link-hover"
+          >
+            {watch.article.title}
+          </.link>
+          <button
+            id={"watching-article-unwatch-#{watch.id}"}
+            type="button"
+            phx-click="unwatch"
+            phx-value-id={watch.id}
+            class="watching-unwatch btn btn-sm btn-ghost"
+            aria-label={
+              if visible?,
+                do: gettext("Stop watching %{title}", title: watch.article.title),
+                else: gettext("Stop watching")
+            }
+          >
+            {gettext("Stop watching")}
+          </button>
+        </div>
       </div>
     </div>
   </section>

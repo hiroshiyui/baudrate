@@ -16,6 +16,13 @@ const ROW_LINK = [
   "a.timeline-item-comment-article",
   "a.notification-target",
   "a.messages-search-link",
+  "a.bookmark-title",
+  "a.watching-board-name",
+  "a.watching-article-title",
+  "a.draft-resume",
+  // Not the profiles on other servers, which open in a new tab.
+  "a.follow-name:not([target])",
+  "a.follower-name:not([target])",
   // A row collapsed by a muted word: its link is hidden until this is opened.
   "summary",
 ].join(", ")

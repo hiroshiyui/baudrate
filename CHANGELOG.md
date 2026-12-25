@@ -22,8 +22,9 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
   status line along the bottom shows the page, what is unread, your account and
   the clock the page uses. Phones keep the bottom dock.
 - **Lists are one frame with ruled rows** instead of a card for each item: boards,
-  articles, search, tags, the timeline, messages and notifications. Excerpts and
-  thumbnails stay. Boards on the home page are now one column on a desktop.
+  articles, search, tags, the timeline, messages, notifications, bookmarks, drafts,
+  watching, following, followers and profile pages. Excerpts and thumbnails stay.
+  Boards on the home page are now one column on a desktop.
 - **Lists work from the keyboard**, as on a BBS: arrows or `j`/`k` move, `→` or
   Enter opens, `←` goes back, `/` searches and `?` shows the help, which also
   turns the keys off. `j` and `k` step through comments too.

@@ -296,18 +296,18 @@
       <h2 id="recent-activity-heading" class="text-lg font-semibold mb-3">
         {gettext("Recent Articles & Comments")}
       </h2>
-      <div id="recent-activity" class="space-y-2" data-focus-target>
+      <div id="recent-activity" class="recent-activity row-list" data-focus-target>
         <%= for entry <- @recent_activity do %>
           <%= case entry do %>
             <% {:article, article} -> %>
               <article
                 id={"article-#{article.slug}"}
-                class="article card bg-base-200 shadow-sm"
+                class="article row-list-item"
               >
-                <div class="card-body p-4">
+                <div class="activity-body">
                   <.link
                     navigate={~p"/articles/#{article.slug}"}
-                    class="article-title card-title text-base link link-hover"
+                    class="article-title row-list-title link link-hover"
                   >
                     {article.title}
                   </.link>
@@ -347,9 +347,9 @@
             <% {:comment, comment} -> %>
               <article
                 id={"comment-#{comment.id}"}
-                class="article card bg-base-200 shadow-sm"
+                class="article row-list-item"
               >
-                <div class="card-body p-4">
+                <div class="activity-body">
                   <div class="flex items-center gap-2">
                     <span class="badge badge-sm badge-outline gap-1">
                       <.icon name="hero-chat-bubble-left" class="size-3" />
@@ -358,7 +358,7 @@
                     <.link
                       :if={comment.article}
                       navigate={~p"/articles/#{comment.article.slug}"}
-                      class="card-title text-base link link-hover"
+                      class="article-title row-list-title link link-hover"
                     >
                       {comment.article.title}
                     </.link>
@@ -414,15 +414,15 @@
       <h2 id="boosted-activity-heading" class="text-lg font-semibold mb-3">
         {gettext("Boosted Articles & Comments")}
       </h2>
-      <div id="boosted-activity" class="space-y-2">
+      <div id="boosted-activity" class="boosted-activity row-list">
         <%= for entry <- @boosted_activity do %>
           <%= case entry do %>
             <% {:article, boosted_at, article} -> %>
               <article
                 id={"boosted-article-#{article.id}"}
-                class="article card bg-base-200 shadow-sm"
+                class="article row-list-item"
               >
-                <div class="card-body p-4">
+                <div class="activity-body">
                   <div class="flex items-center gap-2">
                     <span class="badge badge-sm badge-outline gap-1">
                       <.icon name="hero-arrow-path" class="size-3" />
@@ -430,7 +430,7 @@
                     </span>
                     <.link
                       navigate={~p"/articles/#{article.slug}"}
-                      class="card-title text-base link link-hover"
+                      class="article-title row-list-title link link-hover"
                     >
                       {article.title}
                     </.link>
@@ -468,9 +468,9 @@
             <% {:comment, boosted_at, comment} -> %>
               <article
                 id={"boosted-comment-#{comment.id}"}
-                class="article card bg-base-200 shadow-sm"
+                class="article row-list-item"
               >
-                <div class="card-body p-4">
+                <div class="activity-body">
                   <div class="flex items-center gap-2">
                     <span class="badge badge-sm badge-outline gap-1">
                       <.icon name="hero-arrow-path" class="size-3" />
@@ -483,7 +483,7 @@
                     <.link
                       :if={comment.article}
                       navigate={~p"/articles/#{comment.article.slug}"}
-                      class="card-title text-base link link-hover"
+                      class="article-title row-list-title link link-hover"
                     >
                       {comment.article.title}
                     </.link>

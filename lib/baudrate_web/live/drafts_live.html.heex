@@ -21,13 +21,13 @@
     {gettext("You have no drafts. Anything you start writing will appear here.")}
   </div>
 
-  <ul :if={@drafts != []} id="drafts-list" class="drafts-list space-y-3 list-none pl-0">
+  <ul :if={@drafts != []} id="drafts-list" class="drafts-list row-list list-none">
     <li
       :for={draft <- @drafts}
       id={"draft-#{draft.id}"}
-      class="draft-item card bg-base-100 border border-base-300"
+      class="draft-item row-list-item"
     >
-      <div class="card-body p-4 gap-2">
+      <div class="draft-item-body space-y-1">
         <h2 class="draft-item-heading font-semibold break-words">
           {BaudrateWeb.DraftsLive.draft_heading(draft)}
         </h2>
@@ -93,13 +93,13 @@
       )}
     </p>
 
-    <ul id="drafts-held-list" class="drafts-held-list space-y-3 list-none pl-0">
+    <ul id="drafts-held-list" class="drafts-held-list row-list list-none">
       <li
         :for={held <- @held_posts}
         id={"held-#{held.id}"}
-        class="drafts-held-item card bg-base-100 border border-base-300"
+        class="drafts-held-item row-list-item"
       >
-        <div class="card-body p-4 gap-2">
+        <div class="draft-item-body space-y-1">
           <h3 class="drafts-held-item-heading font-semibold break-words">
             {BaudrateWeb.DraftsLive.held_heading(held)}
           </h3>

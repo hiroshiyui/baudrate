@@ -37,11 +37,11 @@
         {@requests_count}
       </span>
     </h2>
-    <ul id="follow-requests-list" class="follow-requests-list space-y-2">
+    <ul id="follow-requests-list" class="follow-requests-list row-list">
       <li
         :for={user <- @local_requests}
         id={"follow-request-local-#{user.id}"}
-        class="follow-request flex flex-wrap items-center gap-3 bg-base-200 rounded p-3 min-w-0"
+        class="follow-request row-list-item flex flex-wrap items-center gap-3 min-w-0"
       >
         <.avatar user={user} size={36} />
         <span class="follow-request-name font-semibold break-words min-w-0 flex-1">
@@ -72,7 +72,7 @@
       <li
         :for={row <- @remote_requests}
         id={"follow-request-remote-#{row.id}"}
-        class="follow-request flex flex-wrap items-center gap-3 bg-base-200 rounded p-3 min-w-0"
+        class="follow-request row-list-item flex flex-wrap items-center gap-3 min-w-0"
       >
         <span class="follow-request-name font-semibold break-all min-w-0 flex-1">
           {if row.remote_actor, do: display_name(row.remote_actor), else: row.follower_uri}
@@ -121,33 +121,41 @@
       {gettext("No member of this site follows you.")}
     </p>
     <div
-      :for={follower <- @local_followers}
-      id={"follower-local-#{follower.id}"}
-      class="follower follower-local card bg-base-200 shadow-sm"
+      :if={@local_followers != []}
+      id="followers-local-list"
+      class="followers-local-list row-list"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-4">
-        <.avatar user={follower} size={48} />
-        <div class="flex-1 min-w-0">
-          <.link
-            id={"follower-local-link-#{follower.id}"}
-            navigate={BaudrateWeb.Helpers.author_path(follower)}
-            class="follower-name font-bold truncate link link-hover block"
+      <div
+        :for={follower <- @local_followers}
+        id={"follower-local-#{follower.id}"}
+        class="follower follower-local row-list-item"
+      >
+        <div class="follower-body flex flex-row items-center gap-4">
+          <.avatar user={follower} size={48} />
+          <div class="flex-1 min-w-0">
+            <.link
+              id={"follower-local-link-#{follower.id}"}
+              navigate={BaudrateWeb.Helpers.author_path(follower)}
+              class="follower-name font-bold truncate link link-hover block"
+            >
+              {display_name(follower)}
+            </.link>
+            <span class="badge badge-outline badge-xs">{translate_role(follower.role.name)}</span>
+          </div>
+          <button
+            id={"follower-local-remove-#{follower.id}"}
+            type="button"
+            phx-click="remove_local"
+            phx-value-id={follower.id}
+            data-confirm={gettext("Remove this follower?")}
+            class="follower-remove btn btn-sm btn-ghost text-error"
+            aria-label={
+              gettext("Remove %{name} from your followers", name: display_name(follower))
+            }
           >
-            {display_name(follower)}
-          </.link>
-          <span class="badge badge-outline badge-xs">{translate_role(follower.role.name)}</span>
+            {gettext("Remove")}
+          </button>
         </div>
-        <button
-          id={"follower-local-remove-#{follower.id}"}
-          type="button"
-          phx-click="remove_local"
-          phx-value-id={follower.id}
-          data-confirm={gettext("Remove this follower?")}
-          class="follower-remove btn btn-sm btn-ghost text-error"
-          aria-label={gettext("Remove %{name} from your followers", name: display_name(follower))}
-        >
-          {gettext("Remove")}
-        </button>
       </div>
     </div>
   </section>
@@ -169,48 +177,54 @@
       {gettext("No account on another server follows you.")}
     </p>
     <div
-      :for={follower <- @remote_followers}
-      id={"follower-remote-#{follower.id}"}
-      class="follower follower-remote card bg-base-200 shadow-sm"
+      :if={@remote_followers != []}
+      id="followers-remote-list"
+      class="followers-remote-list row-list"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-4">
-        <div class="flex-1 min-w-0">
-          <a
-            :if={follower.remote_actor}
-            id={"follower-remote-link-#{follower.id}"}
-            href={remote_actor_profile_url(follower.remote_actor)}
-            target="_blank"
-            rel="nofollow noopener noreferrer"
-            class="follower-name link link-hover block min-w-0"
-          >
-            <span class="font-bold truncate block">{display_name(follower.remote_actor)}</span>
-            <span class="text-sm text-base-content/70 truncate block break-all">
-              @{follower.remote_actor.username}@{follower.remote_actor.domain}
+      <div
+        :for={follower <- @remote_followers}
+        id={"follower-remote-#{follower.id}"}
+        class="follower follower-remote row-list-item"
+      >
+        <div class="follower-body flex flex-row items-center gap-4">
+          <div class="flex-1 min-w-0">
+            <a
+              :if={follower.remote_actor}
+              id={"follower-remote-link-#{follower.id}"}
+              href={remote_actor_profile_url(follower.remote_actor)}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              class="follower-name link link-hover block min-w-0"
+            >
+              <span class="font-bold truncate block">{display_name(follower.remote_actor)}</span>
+              <span class="text-sm text-base-content/70 truncate block break-all">
+                @{follower.remote_actor.username}@{follower.remote_actor.domain}
+              </span>
+            </a>
+            <span :if={!follower.remote_actor} class="follower-name break-all">
+              {follower.follower_uri}
             </span>
-          </a>
-          <span :if={!follower.remote_actor} class="follower-name break-all">
-            {follower.follower_uri}
-          </span>
+          </div>
+          <button
+            id={"follower-remote-remove-#{follower.id}"}
+            type="button"
+            phx-click="remove_remote"
+            phx-value-id={follower.id}
+            data-confirm={gettext("Remove this follower?")}
+            class="follower-remove btn btn-sm btn-ghost text-error"
+            aria-label={
+              gettext("Remove %{name} from your followers",
+                name:
+                  if(follower.remote_actor,
+                    do: "@#{follower.remote_actor.username}@#{follower.remote_actor.domain}",
+                    else: follower.follower_uri
+                  )
+              )
+            }
+          >
+            {gettext("Remove")}
+          </button>
         </div>
-        <button
-          id={"follower-remote-remove-#{follower.id}"}
-          type="button"
-          phx-click="remove_remote"
-          phx-value-id={follower.id}
-          data-confirm={gettext("Remove this follower?")}
-          class="follower-remove btn btn-sm btn-ghost text-error"
-          aria-label={
-            gettext("Remove %{name} from your followers",
-              name:
-                if(follower.remote_actor,
-                  do: "@#{follower.remote_actor.username}@#{follower.remote_actor.domain}",
-                  else: follower.follower_uri
-                )
-            )
-          }
-        >
-          {gettext("Remove")}
-        </button>
       </div>
     </div>
   </section>
