@@ -32,11 +32,9 @@ Recorded so a later reader can tell a decision from an oversight.
   operator: a drop-in sets `PermitRootLogin yes`, and sshd keeps the first
   value it reads, so the `common` role's `no` has no effect. The fix is for
   the role to manage the drop-ins and assert the effective value.
-- **No restore rehearsal onto a fresh host, and no always-on puller**
-  (2026-09-18). The rehearsal restored into a scratch database on the same
-  machine, so rebuilding from nothing — including the key set a restore needs
-  (ADR 0038) — is untested; off-host copies arrive only while the workstation
-  runs.
+- **No always-on puller**: off-host copies arrive only while the workstation
+  runs. The rebuild from nothing was rehearsed on 2026-12-25 without nginx,
+  the certificate and DNS (`doc/sysop.md`).
 - **Publishing releases to a registry** stays open under ADR 0037; worth it
   only if the artifact must reach the server again.
 - **An `Undo` names what it undoes, slug included**, when an article has since

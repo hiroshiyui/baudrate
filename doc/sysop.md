@@ -2212,10 +2212,49 @@ f -print | wc -l`), and `sha256sum` a few saved files against their live copies.
 restore took 70 s, every row count matched (101,369 articles, 28 users,
 4,085 comments, 5,371 remote actors, schema version 20260914200000), all
 11,861 saved upload files were present and the sampled checksums matched.
-That restored into a scratch database on the same host, so what it proves is
-that the dump and the uploads come back — not that this host could be rebuilt
-from nothing, and not that the encryption keys a restore needs (ADR 0038)
-exist anywhere but the machine that holds them.
+That called `pg_restore` by hand, so it did not show that the documented
+`restore_snapshot/1` failed on a server Ansible set up; versions before v2.8.0
+do.
+
+#### Rebuild from nothing
+
+What you need, none of it from the lost server: a checkout of this repository, a
+copy of a backup (`~/Backups/baudrate/daily/…`), and
+`ansible/inventory/group_vars/all.sops.yml` **with the OpenPGP key that decrypts
+it**. The backup holds no encryption keys. Without `auth_keys`, `signing_keys`
+and `secret_key_base`, the site comes back but its two-factor secrets, recovery
+codes and signing keys are lost.
+
+1. Install Debian (`debian_version` in the inventory), point the domain at the
+   new host, and put its address in `inventory/hosts.yml`.
+2. `ansible-playbook playbooks/setup-server.yml`
+3. `ansible-playbook playbooks/deploy-baudrate.yml -e release_tag=<tag>`, at the
+   backup's version (`version` in its `MANIFEST.json`) or later, and at v2.8.0 or
+   later. The deploy starts an empty site: **stop it at once**
+   (`systemctl stop baudrate`), before anyone finds the setup page.
+4. Copy the backup to the server, readable by `baudrate`, and check it:
+   `sha256sum -c --quiet CHECKSUMS.sha256`.
+5. Restore it with `restore_snapshot/1`, as above.
+6. Run the migrations the backup's version did not have:
+
+   ```bash
+   sudo -u baudrate /usr/local/libexec/baudrate-with-env \
+     /opt/baudrate/env/baudrate.env /opt/baudrate/current/bin/migrate
+   ```
+
+7. `systemctl start baudrate`, then check `/health`, sign in, and look at
+   `/admin` for the encryption-key check.
+
+To rehearse it, do the same on a machine that **cannot reach the network once
+the data is in**: the copy holds the real signing keys and queued deliveries, and
+would speak as your site.
+
+**Last rehearsed: 2026-12-25**, in an offline container on another machine, from
+the off-host copy of 2026-12-24: about ten minutes to provision and build, and one
+to restore. All 151,520 articles, 34 accounts and 16,242 files came back, every
+file matched its checksum, and all 119 stored secrets decrypted. Not covered:
+nginx and its certificate, the DNS change, and the last steps of the deploy, which
+were done by hand because that machine was short of disk.
 
 ### Manual backups
 
@@ -2228,9 +2267,11 @@ sudo -u baudrate sh -c 'set -a; . /opt/baudrate/env/baudrate.env; set +a;
 #   format: "sql" writes plain SQL instead of pg_restore's custom format
 ```
 
-A `.sql` restore is one transaction: at the first error it changes nothing and
-fails. A `.sql` file made before v2.7.2 does not drop the tables it replaces, so
-restore it into an empty database.
+A restore empties the database first, whichever version filled it, and leaves
+its extensions alone. A `.sql` restore is one transaction: an error changes
+nothing. A `.sql` file made before v2.8.0 also comments on `pg_trgm`, which only
+the extension's owner may do: delete that `COMMENT ON EXTENSION` line if the
+restore refuses it.
 
 Restore those with `Baudrate.Release.restore("…dump", "…tar.gz")`.
 From a source checkout:

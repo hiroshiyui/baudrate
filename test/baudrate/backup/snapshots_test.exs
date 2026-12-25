@@ -352,8 +352,48 @@ defmodule Baudrate.Backup.SnapshotsTest do
       :ok = Ecto.Adapters.Postgres.storage_up(scratch)
       on_exit(fn -> Ecto.Adapters.Postgres.storage_down(scratch) end)
 
+      query = fn sql ->
+        {output, 0} =
+          System.cmd("psql", ["-At", "-c", sql] ++ psql_args(scratch),
+            env: [{"PGPASSWORD", to_string(scratch[:password])}]
+          )
+
+        String.trim(output)
+      end
+
+      extension = "select oid from pg_extension where extname = 'pg_trgm'"
+
       with_repo_config([database: scratch[:database]], fn ->
         assert {:ok, %{files: 2}} = Snapshots.restore(backup.path, uploads_dir: uploads)
+        before = query.(extension)
+        assert before != ""
+
+        # As after an upgrade: a newer table holds on to one the backup has.
+        newer =
+          "create table newer (user_id bigint references users); create view newest as select 1"
+
+        query.(newer)
+
+        # Over an existing database, whose extensions are left alone: `postgres`
+        # owns them on a server Ansible set up, and dropping one was refused.
+        assert {:ok, _} = Snapshots.restore(backup.path, uploads_dir: uploads)
+        assert query.(extension) == before
+
+        assert query.("select to_regclass('newer')") == ""
+
+        sql = Path.join(root, "plain.sql")
+        assert {:ok, ^sql} = Backup.dump_db_to(sql, "sql")
+        refute File.read!(sql) =~ "EXTENSION"
+        assert {:ok, ^sql} = Backup.restore_db(sql)
+        assert query.(extension) == before
+
+        # At the first error nothing has changed.
+        File.write!(sql, "CREATE TABLE probe (id int);\nSELECT no_such_function();\n")
+        assert {:error, message} = Backup.restore_db(sql)
+        assert message =~ "no_such_function"
+
+        assert query.("select to_regclass('probe') is null and to_regclass('users') is not null") ==
+                 "t"
       end)
 
       assert File.read!(Path.join(uploads, "avatars/abc/48.webp")) == "avatar"
@@ -361,14 +401,7 @@ defmodule Baudrate.Backup.SnapshotsTest do
       assert File.read!(Path.join(uploads, "article_images/after.webp")) ==
                "added after the backup"
 
-      {output, 0} =
-        System.cmd(
-          "psql",
-          ["-At", "-c", "select count(*) from schema_migrations"] ++ psql_args(scratch),
-          env: [{"PGPASSWORD", to_string(scratch[:password])}]
-        )
-
-      assert String.to_integer(String.trim(output)) > 0
+      assert String.to_integer(query.("select count(*) from schema_migrations")) > 0
     end
 
     test "refuses a folder that is not a complete backup", %{base: base} do
