@@ -15,7 +15,7 @@ Read `CLAUDE.md` (LiveView and templates, Project Conventions), ADR 0018/0019, a
 Layout System / LiveView JS Hooks sections of `doc/development.md`. Surfaces: `root.html.heex`
 (`<html lang>`, `<.live_title>`, `#root-skip-link` → `#main-content`), `layouts.ex`,
 `core_components.ex`, `comment_components.ex`, every `live/**/*.heex`, controller
-pages, the hooks in `assets/js/`, `app.css` and the Aqua themes.
+pages, the hooks in `assets/js/`, `app.css` and the text mode and Aqua themes.
 
 ## 2. Semantics and ADR 0018
 - Every region, interactive element, `:for` item (record-derived id + shared class)
@@ -70,12 +70,12 @@ pages, the hooks in `assets/js/`, `app.css` and the Aqua themes.
 - Dropdowns reachable by Tab, closable by Esc. After a destructive action, focus lands
   somewhere meaningful (`push_event(socket, "focus", …)`), never `<body>`.
 - Avatar upload works without the cropper.
-- Visible focus ≥ 3:1 under the Aqua pair; never `outline: none` without a replacement;
+- Visible focus ≥ 3:1 under the text mode and Aqua pairs; never `outline: none` without a replacement;
   pair box-shadow rings with a transparent outline for `forced-colors`.
 - DOM order = visual order.
 
 ## 6. Colour, themes, motion
-- The Aqua pair and `light`/`dark` must pass AA (4.5:1 text; 3:1 large text, UI
+- The text mode pair (the default), the Aqua pair and `light`/`dark` must pass AA (4.5:1 text; 3:1 large text, UI
   boundaries, focus); upstream daisyUI themes are reported as Minor. Theme tokens only.
 - The `dark` custom variant in `app.css` lists every dark theme.
 - Never colour alone: unread, pinned/locked/deleted, visibility, follow state, roles,
@@ -94,7 +94,7 @@ declares one. Every new msgid is translated in zh_TW and ja_JP.
 - **Critical:** blocks a task for AT or keyboard users (unlabelled control on reading,
   auth, composing or DMs; keyboard trap; unfocusable `phx-click`; unnamed field;
   dialog not closable by keyboard; missing skip link or `main`; colour-only state).
-- **Major:** broken landmarks/headings; Aqua or light/dark contrast below AA;
+- **Major:** broken landmarks/headings; text mode, Aqua or light/dark contrast below AA;
   invisible focus; no focus restore; unlinked error; silent async update;
   unlocalized name; combobox without the pattern; missing `page_title`.
 - **Minor:** redundant ARIA, ADR 0018 gaps on static nodes, decorative image without

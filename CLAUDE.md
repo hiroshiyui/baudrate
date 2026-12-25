@@ -67,6 +67,10 @@ that kind goes in it.
 - CSS: arbitrary grid tracks use `minmax(0,1fr)` + `min-w-0` + `break-words` on
   user/remote text. Make the *container* flex, never an `inline-flex` link or a `<td>`
   (baseline shift; put a `<div class="flex">` inside the cell).
+- Text mode (ADR 0105): frames are CSS borders, never box-drawing characters; a list is
+  `row-list` > `row-list-item` with its link in `keyboard.js`'s `ROW_LINK`; keys only move
+  focus and follow links, never send an event. The default theme is set in
+  `Setup` **and** `textmode.css` (`text_mode_theme_test.exs`, `keyboard_test.exs`).
 - Patched-in-place lists are keyed (`:key={item.id}`); streams only for unbounded lists.
 - A comment link names its page: build with `Helpers.comment_link/3` / `comment_path/3`.
 - Link authors with `<.author_link>` / `Helpers.author_path/1`, never

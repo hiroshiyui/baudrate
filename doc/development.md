@@ -2905,7 +2905,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 
 - Use `<section>` (not `<div>`) for major content areas that have headings; connect via `aria-labelledby`
 - Use `<article>` for self-contained content items in lists (article rows in boards, search results, tag pages, user content)
-- Lists of posts, boards, conversations and notifications are one frame with ruled rows: `row-list` on the container, `row-list-item` on each row, `row-list-title` on its title, and `tappable-card` where the whole row is one link. Rows keep their excerpts and thumbnails
+- Lists of posts, boards, conversations, notifications, bookmarks, drafts, watches, follows and profile activity are one frame with ruled rows: `row-list` on the container, `row-list-item` on each row, `row-list-title` on its title, and `tappable-card` where the whole row is one link. Rows keep their excerpts and thumbnails
 - An article's author, boards and date are a `<dl class="post-header">`. `dialog-title` (a dialog's heading), `field-group` / `field-group-title` (a `<fieldset>` and its `<legend>`) and `md-toolbar` are hooks the text mode themes style as window parts; there a `field-group-title` is visible even where other themes keep it `sr-only`
 - Use `<aside>` for supplementary content (sidebar, moderator info)
 - Use `<nav>` for navigation blocks (breadcrumbs, pagination)
@@ -2944,7 +2944,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 - Links (`<a>`) get a 2px `focus-visible` inset ring in `base-content` (≥3:1 in every theme) plus a transparent `outline`, so the ring still shows under Windows `forced-colors`
 - **Server-driven focus:** `push_event(socket, "focus", %{id: "…"})` is handled by a global `phx:focus` listener in `app.js` (adds `tabindex="-1"` to non-focusable targets). Use it when an action removes the focused control — destructive admin row actions, setup wizard step changes — so focus lands on the page/section heading instead of `<body>`
 - LiveView patches strip attributes JS set on server-rendered elements; `app.js` passes a `dom.onBeforeElUpdated` callback that carries over the theme buttons' `aria-pressed`, dropdown `aria-expanded`, the textarea autocomplete attributes, and the Markdown preview's `aria-live`/`aria-busy`
-- Contrast is measured as rendered by `layout_test.exs`, in the Aqua and text mode pairs. A semantic colour chosen as a fill gets a `--color-*-fg` twin in `app.css` when it is too faint as text (`light`, `dark`). Set such a token in a `[data-theme]` block, never in the `aquaosx` `@plugin` block: that theme is the default, so its tokens also land on `:root` and every other theme inherits them
+- Contrast is measured as rendered by `layout_test.exs`, in the Aqua and text mode pairs. A semantic colour chosen as a fill gets a `--color-*-fg` twin in `app.css` when it is too faint as text (`light`, `dark`). Set such a token in a `[data-theme]` block, never in the `textmode` `@plugin` block: that theme is the stylesheet's default (what a browser without JavaScript shows), so its tokens also land on `:root` and every other theme inherits them. `text_mode_theme_test.exs` keeps that default equal to `Setup.default_light_theme/0`
 - `prefers-reduced-motion: reduce` disables the card, scroll-to-top, and theme-indicator transitions in `app.css`, and JS scrolling uses `behavior: "auto"`
 
 **Auth hooks:**
@@ -3958,14 +3958,15 @@ fails if a page redirects instead of rendering. The regular suite still guards
 hook names: `js_hooks_registered_test.exs` fails when a template's `phx-hook`
 is not registered in `app.js`.
 
-`layout_test.exs` checks rendered layout without screenshots. For member and
-admin pages, in the Aqua and text mode themes, light and dark, at Firefox's minimum window
+`layout_test.exs` checks rendered layout without screenshots. For member, admin,
+sign-in, setup, offline and 404 pages, in the Aqua and text mode themes, light and dark, at Firefox's minimum window
 width (500 px; Firefox allows nothing narrower, and it is below Tailwind's
 `sm` breakpoint) and at desktop width, it fails when the page is wider than
 the window, naming the innermost element that sticks out (including text
 overflowing its box), or when a dropdown menu leaves the viewport or one of
 its items is not the topmost element at its centre (clipped by a card or
-covered by the mobile dock). The test data includes long unbreakable tokens
+covered by the mobile dock). It also measures contrast, in open dialogs too. The
+test data includes long unbreakable tokens
 and a one-line feed post, the shapes behind earlier layout bugs.
 
 #### Architecture
@@ -4021,37 +4022,46 @@ to `tmp/wallaby_downloads` without a prompt.
 
 | Test File | Tests | Coverage |
 |-----------|-------|----------|
+| `account_recovery_test.exs` | 2 | First-visit step, recovery-contact form keeps a pasted key |
 | `admin_login_test.exs` | 1 | Admin signs in with TOTP and passes sudo verification |
+| `announcement_notice_test.exs` | 1 | A guest's dismissal holds from page to page |
 | `article_bookmark_test.exs` | 3 | Bookmark, remove bookmark, no button for guests |
 | `article_creation_test.exs` | 2 | Create article via form, new article link from board |
 | `article_deletion_test.exs` | 3 | Delete button for author only, not for others or guests |
 | `article_editing_test.exs` | 2 | Author edits, non-author cannot open the edit page |
 | `article_likes_test.exs` | 3 | Like, unlike, cannot like own article |
+| `avatar_crop_test.exs` | 2 | Crop and save an avatar, and save when the cropper cannot load |
 | `bookmarks_test.exs` | 2 | Bookmarks page and empty state |
 | `browsing_test.exs` | 3 | Home→board→article flow, empty board, article with author/comments |
-| `comments_test.exs` | 2 | Member posts a comment, guest cannot |
-| `composer_test.exs` | 4 | Markdown preview, draft kept and restored then cleared on posting, posting and voting on a poll, image upload attached to the article |
+| `comments_test.exs` | 3 | Member posts a comment, guest cannot, the jump to the first new comment lands on its page |
+| `composer_test.exs` | 5 | Markdown preview, draft kept and restored then cleared on posting, posting and voting on a poll, image upload attached to the article, hashtag suggestions survive a page update |
 | `data_export_test.exs` | 1 | Request an export, download the archive through the Fetch Metadata check once ready |
-| `timeline_pagination_test.exs` | 3 | Pager (including from `?page=2`), scroll back to the list, `@mention` autocomplete |
+| `data_import_test.exs` | 1 | Import a file from another site |
 | `following_test.exs` | 2 | Following page and empty state |
 | `home_page_test.exs` | 4 | Guest welcome, board listing, personalized greeting, board navigation |
 | `invites_test.exs` | 3 | Invites page, generate button, generate a code and copy its link |
 | `js_errors_test.exs` | 3 | Member, guest and admin page crawls with no JS errors, LiveView crashes, or form fields erased by a re-render |
-| `layout_test.exs` | 2 | Member and admin pages in the Aqua and text mode themes at narrow and desktop width: no sideways scrolling, every dropdown item reachable, WCAG AA contrast of text, placeholders and form control edges |
+| `keyboard_test.exs` | 4 | Keys in a list and an article, ignored while typing, in an IME and in menus, help and the off switch |
+| `layout_test.exs` | 13 | Member, admin, signed-out, setup, offline and 404 pages in the Aqua and text mode themes at narrow and desktop width: no sideways scrolling, every dropdown item reachable, WCAG AA contrast of text, placeholders and form control edges. Contrast in open dialogs, the header at 1024 px, the CJK grid, wide tables, `theme-color` |
 | `login_test.exs` | 4 | Successful login, failed login, registration link, redirect if authenticated |
 | `logout_test.exs` | 1 | Sign out redirects to login |
-| `messages_test.exs` | 4 | Messages page, empty state, new message page, send a message that arrives on the recipient's open inbox |
+| `messages_test.exs` | 5 | Messages page, empty state, new message page, send a message that arrives on the recipient's open inbox, an image sent and shown from the private route |
 | `moderation_queue_test.exs` | 3 | Report an article from its menu, resolve with a note; delete reported content and dismiss; bulk resolve |
 | `notifications_test.exs` | 2 | Notifications page and empty state |
 | `password_change_test.exs` | 1 | Change the password; the old one is refused and the new one signs in |
 | `password_reset_test.exs` | 3 | Reset page from login, full reset with a recovery code then sign-in, required-field validation |
+| `profile_settings_test.exs` | 4 | Time zone button, signing out one session, account deletion and its cancellation, a folded muted word |
+| `reconnect_test.exs` | 1 | A dropped page reconnects and keeps receiving updates |
+| `registration_challenge_test.exs` | 1 | The worker solves the proof of work and the visitor is registered |
 | `registration_test.exs` | 2 | Registration with recovery codes, acknowledging codes |
-| `security_keys_test.exs` | 1 | Register a security key on `/profile/security`, then pass admin sudo verification with it |
 | `safety_test.exs` | 3 | Block from a profile (stops comments) and unblock from Blocked Accounts; mute hides a member's articles until unmuted; report and mute from a remote post's menu |
-| `search_test.exs` | 3 | Keyword search, no results, `author:` operator |
-| `sign_out_everywhere_test.exs` | 1 | Signing out everywhere else disconnects another browser's open page |
-| `terms_accept_test.exs` | 1 | A member behind on the published terms can see and press the accept control on `/terms` |
+| `search_test.exs` | 6 | Keyword search, no results, `author:` operator, filter controls, filters kept after a submit, a search with no scope |
+| `security_keys_test.exs` | 2 | Register a security key on `/profile/security`, then pass admin sudo verification with it; a member with only a key signs in and confirms with it |
 | `setup_wizard_test.exs` | 1 | Full setup wizard flow (DB→Site Name→Admin→Recovery Codes) |
+| `sign_out_everywhere_test.exs` | 1 | Signing out everywhere else disconnects another browser's open page |
+| `syndicated_article_test.exs` | 1 | A bot article's rest opens and closes |
+| `terms_accept_test.exs` | 1 | A member behind on the published terms can see and press the accept control on `/terms` |
+| `timeline_pagination_test.exs` | 3 | Pager (including from `?page=2`), scroll back to the list, `@mention` autocomplete |
 | `two_factor_test.exs` | 3 | TOTP enrollment at first sign-in, wrong then right code, single-use recovery code |
 | `user_profile_test.exs` | 2 | Profile page with stats, author link navigates to profile |
 
