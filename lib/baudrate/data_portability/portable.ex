@@ -20,10 +20,12 @@ defmodule Baudrate.DataPortability.Portable do
 
   alias Baudrate.Content.Markdown
 
-  @host "[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\\.[a-z0-9-]*[a-z0-9]"
+  # Labels joined by dots, 253 characters at most: a longer or an empty host is
+  # no host, and `data_import_rows.host` could not hold it.
+  @host "(?=[^/:?#]{1,253}(?:[/:?#]|\\z))(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9-]*[a-z0-9]"
   @address Regex.compile!("\\A[A-Za-z0-9_][A-Za-z0-9_.-]*@#{@host}\\z")
   @domain Regex.compile!("\\A#{@host}\\z")
-  @https ~r/\Ahttps:\/\/[A-Za-z0-9][!#-+\--;=?-~]*\z/
+  @https Regex.compile!("\\Ahttps://(?i:#{@host})(?::[0-9]{1,5})?(?:[/?#][!#-+\\--;=?-~]*)?\\z")
   @public "https://www.w3.org/ns/activitystreams#Public"
 
   @doc "Whether `value` may be a CSV cell of `kind`."
@@ -59,7 +61,11 @@ defmodule Baudrate.DataPortability.Portable do
     blocks = relationships["blocks"]
     domains = relationships["muted_domains"]
     bookmarks = Enum.map(interactions["bookmarks"], & &1["target"])
-    comments = MapSet.new(documents["comments.json"], & &1["uri"])
+
+    comments =
+      for %{"type" => "comment", "target" => uri} <- interactions["bookmarks"],
+          into: MapSet.new(),
+          do: uri
 
     {follow_cells, a} = cells(:address, Enum.map(following, &address(&1, host)))
     {block_cells, b} = cells(:address, Enum.map(blocks, &address(&1, host)))

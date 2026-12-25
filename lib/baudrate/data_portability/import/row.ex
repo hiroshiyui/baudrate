@@ -12,7 +12,7 @@ defmodule Baudrate.DataPortability.Import.Row do
 
   @type t :: %__MODULE__{}
 
-  @reasons ~w(already_there yourself following not_found blocked domain_blocked moved too_many unreachable error)
+  @reasons ~w(already_there yourself following refused not_found blocked domain_blocked moved too_many unreachable error)
 
   schema "data_import_rows" do
     field :kind, :string

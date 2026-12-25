@@ -431,7 +431,7 @@ defmodule Baudrate.DataPortability.Collector do
       "uri" => r.ap_id,
       "body" => r.body,
       "created_at" => iso(r.inserted_at),
-      "in_reply_to" => r.timeline_item.ap_id,
+      "in_reply_to" => Baudrate.Federation.TimelineItem.object_uri(r.timeline_item),
       "images" => Enum.map(image_ids, &"media/timeline_reply_images/#{&1}.webp")
     }
   end
@@ -533,7 +533,7 @@ defmodule Baudrate.DataPortability.Collector do
         )
       )
       |> Enum.map(fn {at, id, ap_id, slug} ->
-        {at, id, ap_id || "#{base_url}/ap/articles/#{slug}"}
+        {at, id, ap_id || "#{base_url}/ap/articles/#{slug}", "article"}
       end)
 
     comments =
@@ -544,13 +544,15 @@ defmodule Baudrate.DataPortability.Collector do
           join: a in subquery(visible),
           on: a.id == c.article_id,
           where: b.user_id == ^user.id and is_nil(c.deleted_at),
-          select: {b.inserted_at, b.id, c.ap_id}
+          select: {b.inserted_at, b.id, c.ap_id, "comment"}
         )
       )
 
     (articles ++ comments)
-    |> Enum.sort_by(fn {at, id, _} -> {DateTime.to_unix(to_datetime(at)), id} end)
-    |> Enum.map(fn {at, _id, uri} -> %{"target" => uri, "created_at" => iso(at)} end)
+    |> Enum.sort_by(fn {at, id, _, _} -> {DateTime.to_unix(to_datetime(at)), id} end)
+    |> Enum.map(fn {at, _id, uri, type} ->
+      %{"target" => uri, "type" => type, "created_at" => iso(at)}
+    end)
   end
 
   # A watch is the member's own choice (ADR 0070), so it is their data. A

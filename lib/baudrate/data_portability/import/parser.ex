@@ -101,6 +101,11 @@ defmodule Baudrate.DataPortability.Import.Parser do
     value = normalize(first)
 
     cond do
+      # A list of accounts: title first, address second. Asked first, because a
+      # title can look like a domain.
+      rest != [] and Portable.cell?(:address, normalize(hd(rest))) ->
+        {:error, :lists_not_supported}
+
       Portable.cell?(:https, value) ->
         {:rows, "bookmark"}
 
@@ -112,10 +117,6 @@ defmodule Baudrate.DataPortability.Import.Parser do
 
       Portable.cell?(:domain, value) ->
         {:rows, "mute_domain"}
-
-      # A list of accounts: title first, address second.
-      rest != [] and Portable.cell?(:address, normalize(hd(rest))) ->
-        {:error, :lists_not_supported}
 
       true ->
         {:error, :unknown_format}
@@ -180,10 +181,13 @@ defmodule Baudrate.DataPortability.Import.Parser do
   end
 
   defp collect(json, keys) do
-    for {key, kind} <- keys, list = json[key], is_list(list), item <- list do
+    for {key, kind} <- keys, list = json[key], is_list(list), item <- list, not refused?(item) do
       {kind, json_target(item)}
     end
   end
+
+  # The account turned this follow down; asking again would pester it.
+  defp refused?(item), do: match?(%{"state" => "rejected"}, item)
 
   # An account's address is preferred to its URI only when there is no URI: the
   # URI names one account for good, the address may be given to another.

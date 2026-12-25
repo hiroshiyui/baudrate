@@ -101,6 +101,8 @@
   retries: 30
   delay: 2
   changed_when: false
+  # A dry run installs nothing, so there may be no service to wait for.
+  when: not ansible_check_mode
 
 - name: Enable and start fail2ban
   ansible.builtin.systemd:

@@ -123,8 +123,10 @@ defmodule Baudrate.DataPortability.PortableTest do
           ],
           "interactions.json" => %{
             "bookmarks" => [
-              %{"target" => "#{@base}/ap/articles/a"},
-              %{"target" => "#{@base}/comments/1"}
+              %{"type" => "article", "target" => "#{@base}/ap/articles/a"},
+              %{"type" => "comment", "target" => "#{@base}/comments/1"},
+              # Another member's, so in no list of this archive's own comments.
+              %{"type" => "comment", "target" => "#{@base}/comments/2"}
             ]
           }
         })
@@ -148,7 +150,7 @@ defmodule Baudrate.DataPortability.PortableTest do
     assert lemmy["blocked_users"] == ["https://gone.example/u/1"]
     assert lemmy["blocked_instances"] == ["noise.example"]
     assert lemmy["saved_posts"] == ["#{@base}/ap/articles/a"]
-    assert lemmy["saved_comments"] == ["#{@base}/comments/1"]
+    assert lemmy["saved_comments"] == ["#{@base}/comments/1", "#{@base}/comments/2"]
   end
 
   test "only what a guest could read is addressed to the public" do

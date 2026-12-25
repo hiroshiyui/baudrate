@@ -63,7 +63,7 @@ defmodule BaudrateWeb.DataExportLive do
           ip_address: socket.assigns.peer_ip,
           session_id: socket.assigns.session_id,
           user_agent: socket.assigns.user_agent,
-          encrypt: params["plain"] != "true"
+          encrypt: not match?(%{"plain" => "true"}, params)
         )
       end
 

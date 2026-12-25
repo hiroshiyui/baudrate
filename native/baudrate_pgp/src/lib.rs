@@ -70,9 +70,12 @@ fn elapsed(
     }
 }
 
-/// The primary key's newest valid self-signature, which carries its expiry and
-/// flags. Other people's certifications are common and are not self-signatures.
-fn self_signature(key: &SignedPublicKey, now: u32) -> Option<&Signature> {
+/// The primary key's newest valid user-ID certification and its newest valid
+/// direct-key signature, which carry its expiry and flags. Both are kept: adding
+/// a designated revoker makes a newer direct-key signature that names no expiry,
+/// and must not hide the one on the user ID. Other people's certifications are
+/// common and are not self-signatures.
+fn self_signatures(key: &SignedPublicKey, now: u32) -> Vec<&Signature> {
     let certifications = key.details.users.iter().filter_map(|user| {
         let own = user.signatures.iter().filter(|s| {
             s.verify_certification(&key.primary_key, Tag::UserId, &user.id)
@@ -87,7 +90,10 @@ fn self_signature(key: &SignedPublicKey, now: u32) -> Option<&Signature> {
         .iter()
         .filter(|s| s.verify_key(&key.primary_key).is_ok());
 
-    newest(certifications.chain(direct), now)
+    newest(certifications, now)
+        .into_iter()
+        .chain(newest(direct, now))
+        .collect()
 }
 
 fn encrypts(signature: &Signature) -> bool {
@@ -110,11 +116,19 @@ fn recipient(armored: &str, now: u32) -> Result<Recipient, KeyError> {
         return Err(KeyError::Revoked);
     }
 
-    let own = self_signature(&key, now).ok_or(KeyError::Invalid)?;
+    let own = self_signatures(&key, now);
+    if own.is_empty() {
+        return Err(KeyError::Invalid);
+    }
+
     let created = Some(key.primary_key.created_at());
-    if elapsed(created, own.key_expiration_time(), now) {
+    if own
+        .iter()
+        .any(|s| elapsed(created, s.key_expiration_time(), now))
+    {
         return Err(KeyError::Expired);
     }
+    let primary_encrypts = own.iter().any(|s| encrypts(s));
 
     let mut refused = KeyError::CannotEncrypt;
     let mut usable: Vec<&SignedPublicSubKey> = Vec::new();
@@ -155,7 +169,7 @@ fn recipient(armored: &str, now: u32) -> Result<Recipient, KeyError> {
         return Ok(Recipient::Subkey(Box::new(subkey.clone())));
     }
 
-    if encrypts(own) && supported(&key.primary_key) {
+    if primary_encrypts && supported(&key.primary_key) {
         return Ok(Recipient::Primary(Box::new(key)));
     }
 

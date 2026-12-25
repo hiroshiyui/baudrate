@@ -78,7 +78,7 @@ defmodule BaudrateWeb.DataImportLive do
       {:ok, _import} ->
         {:noreply,
          socket
-         |> assign(parsed: nil, error: nil, kind: "", page: 1)
+         |> assign(parsed: nil, error: nil, kind: "", page: 1, status_message: "")
          |> load()
          |> put_flash(:info, gettext("Import started. You can leave this page."))
          |> push_event("focus", %{id: "data-import-progress-heading"})}
@@ -225,6 +225,7 @@ defmodule BaudrateWeb.DataImportLive do
   def reason_label("following"),
     do: gettext("You follow this account, and blocking would end that")
 
+  def reason_label("refused"), do: gettext("The account refused your follow request")
   def reason_label("not_found"), do: gettext("It could not be found")
   def reason_label("blocked"), do: gettext("This is not allowed")
   def reason_label("domain_blocked"), do: gettext("This site blocks that server")

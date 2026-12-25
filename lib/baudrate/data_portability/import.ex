@@ -12,8 +12,9 @@ defmodule Baudrate.DataPortability.Import do
       (`Import.Parser`) and passes entries here. The rows are deleted
       seven days after the import ends, and at once with the account.
     * **It is paced**, because one file can aim this server at two thousand
-      others. A member sends at most one request every 30 seconds, one run
-      sends at most one to any server and five in all, and a server that does not
+      others, or at two thousand members. A member's import looks up at most
+      one account every 30 seconds, follows on this site included; one run
+      asks any server about at most one and five in all, and a server that does not
       answer is tried three times, ten minutes apart.
     * **The ordinary checks decide every row**: blocks, domain blocks, moved
       accounts, view rights. A sanction stops the import where it is.
@@ -164,7 +165,7 @@ defmodule Baudrate.DataPortability.Import do
       |> Enum.filter(&may_continue?/1)
 
     local = run_local(imports)
-    network = if Baudrate.Setup.federation_enabled?(), do: run_network(imports), else: 0
+    network = run_paced(imports)
     complete()
     local + network
   end
@@ -173,6 +174,10 @@ defmodule Baudrate.DataPortability.Import do
     case Auth.ensure_can_interact(import.user_id, moved: :allow) do
       :ok ->
         true
+
+      # New terms were published meanwhile. It goes on once they are accepted.
+      {:error, :terms_not_accepted} ->
+        false
 
       {:error, reason} ->
         Logger.info("data_import.stopped: import_id=#{import.id} reason=#{reason}")
@@ -194,28 +199,34 @@ defmodule Baudrate.DataPortability.Import do
     |> length()
   end
 
-  # The first due row of each member who may send one, at most one per server.
-  defp run_network(imports) do
+  # The first due row of each member whose turn it is, at most one per server. A
+  # follow of a member of this site waits its turn too, or an import would be a
+  # way round the hourly limit on follows; it asks no server, so several may run
+  # at once, also while federation is off.
+  defp run_paced(imports) do
     now = now()
+    federated? = Baudrate.Setup.federation_enabled?()
 
     due =
       for import <- imports,
           is_nil(import.next_fetch_at) or DateTime.compare(import.next_fetch_at, now) != :gt,
-          row = next_row(import, now),
+          row = next_row(import, now, federated?),
           do: {import, row}
 
     due
-    |> Enum.uniq_by(fn {_import, row} -> row.host end)
+    |> Enum.uniq_by(fn {import, row} -> if own_host?(row.host), do: import.id, else: row.host end)
     |> Enum.take(@network_batch)
-    |> Enum.map(fn {import, row} ->
+    |> Enum.flat_map(fn {import, row} ->
       # Before the request, so a crash costs an attempt and never the pace.
-      set(row, attempts: row.attempts + 1, next_attempt_at: DateTime.add(now, @retry_seconds))
+      {claimed, _} =
+        set(row, attempts: row.attempts + 1, next_attempt_at: DateTime.add(now, @retry_seconds))
 
       Repo.update_all(from(i in DataImport, where: i.id == ^import.id),
         set: [next_fetch_at: DateTime.add(now, @member_seconds)]
       )
 
-      {import, %{row | attempts: row.attempts + 1}}
+      # Nothing claimed: the member cancelled.
+      if claimed == 1, do: [{import, %{row | attempts: row.attempts + 1}}], else: []
     end)
     |> then(
       &Task.Supervisor.async_stream_nolink(
@@ -230,7 +241,9 @@ defmodule Baudrate.DataPortability.Import do
     |> Enum.count()
   end
 
-  defp next_row(import, now) do
+  defp next_row(import, now, federated?) do
+    own = own_host()
+
     # Rows already out of attempts were killed at the time limit.
     from(r in Row,
       where:
@@ -243,6 +256,7 @@ defmodule Baudrate.DataPortability.Import do
       from(r in Row,
         where: r.import_id == ^import.id and r.status == "waiting",
         where: is_nil(r.next_attempt_at) or r.next_attempt_at <= ^now,
+        where: ^federated? or r.host == ^own,
         order_by: [asc: r.attempts, asc: r.id],
         limit: 1
       )
@@ -251,6 +265,15 @@ defmodule Baudrate.DataPortability.Import do
 
   # An unforeseen error costs its own row and no other.
   defp settle(row, fun) do
+    # Asked for every row: a cancel must not wait for the rest of the batch.
+    if running?(row), do: do_settle(row, fun)
+  end
+
+  defp running?(row),
+    do:
+      Repo.exists?(from(i in DataImport, where: i.id == ^row.import_id and i.status == "running"))
+
+  defp do_settle(row, fun) do
     outcome =
       try do
         fun.()
@@ -265,27 +288,32 @@ defmodule Baudrate.DataPortability.Import do
 
     case outcome do
       :done ->
-        set(row, status: "done", reason: nil)
+        record(row, "done", nil)
 
       {:skipped, reason} ->
-        set(row, status: "skipped", reason: reason)
+        record(row, "skipped", reason)
 
       {:failed, reason} ->
-        set(row, status: "failed", reason: reason)
+        record(row, "failed", reason)
 
       :network ->
         set(row, status: "waiting")
 
       :retry when row.attempts >= @max_attempts ->
-        set(row, status: "failed", reason: "unreachable")
+        record(row, "failed", "unreachable")
 
       :retry ->
         :ok
     end
   end
 
-  # Only while the import is running: one cancelled meanwhile keeps its rows as
-  # they are.
+  # What was done is written down even when the import was cancelled during it.
+  defp record(row, status, reason) do
+    from(r in Row, where: r.id == ^row.id and r.status in @open)
+    |> Repo.update_all(set: [status: status, reason: reason])
+  end
+
+  # Only while the import is running.
   defp set(row, changes) do
     from(r in Row,
       join: i in assoc(r, :import),
@@ -337,9 +365,14 @@ defmodule Baudrate.DataPortability.Import do
       {:skipped, "already_there"}
     else
       case Auth.mute_domain(user, domain) do
-        {:ok, _} -> :done
-        {:error, :too_many} -> {:failed, "too_many"}
-        {:error, _changeset} -> {:skipped, "yourself"}
+        {:ok, _} ->
+          :done
+
+        {:error, :too_many} ->
+          {:failed, "too_many"}
+
+        {:error, _changeset} ->
+          if own_host?(domain), do: {:skipped, "yourself"}, else: {:failed, "error"}
       end
     end
   end
@@ -358,6 +391,7 @@ defmodule Baudrate.DataPortability.Import do
       case local_member(row.target) do
         nil -> {:failed, "not_found"}
         %{id: id} when id == user.id -> {:skipped, "yourself"}
+        _member when kind == "follow" -> :network
         member -> add(kind, user, member)
       end
     else
@@ -394,7 +428,18 @@ defmodule Baudrate.DataPortability.Import do
     end
   end
 
-  defp network(%{kind: kind, target: target}, user) do
+  defp network(%{kind: kind, target: target} = row, user) do
+    if own_host?(row.host) do
+      case local_member(target) do
+        nil -> gone()
+        member -> add(kind, user, member)
+      end
+    else
+      lookup(kind, target, user)
+    end
+  end
+
+  defp lookup(kind, target, user) do
     case Federation.lookup_remote_actor(target) do
       {:ok, actor} when kind == "follow" -> follow(user, actor)
       {:ok, actor} -> add(kind, user, actor.ap_id)
@@ -421,9 +466,11 @@ defmodule Baudrate.DataPortability.Import do
   # ---------------------------------------------------------------------------
 
   defp follow(user, %RemoteActor{} = actor) do
-    if Federation.get_user_follow(user.id, actor.id),
-      do: {:skipped, "already_there"},
-      else: user |> Federation.follow_remote_actor(actor) |> followed()
+    case Federation.get_user_follow(user.id, actor.id) do
+      nil -> user |> Federation.follow_remote_actor(actor) |> followed()
+      %{state: "rejected"} -> {:skipped, "refused"}
+      _follow -> {:skipped, "already_there"}
+    end
   end
 
   defp followed({:ok, _}), do: :done
@@ -434,9 +481,11 @@ defmodule Baudrate.DataPortability.Import do
   defp followed({:error, _}), do: {:failed, "error"}
 
   defp add("follow", user, %User{} = member) do
-    if Federation.local_follows?(user.id, member.id),
-      do: {:skipped, "already_there"},
-      else: user |> Federation.create_local_follow(member) |> followed()
+    case Federation.local_follow_state(user.id, member.id) do
+      nil -> user |> Federation.create_local_follow(member) |> followed()
+      "rejected" -> {:skipped, "refused"}
+      _state -> {:skipped, "already_there"}
+    end
   end
 
   defp add("block", user, target) do
@@ -459,12 +508,17 @@ defmodule Baudrate.DataPortability.Import do
   defp added({:ok, _}), do: :done
   defp added({:error, _changeset}), do: {:failed, "error"}
 
-  defp follows?(user, %User{id: id}), do: Federation.local_follows?(user.id, id)
+  # A follow the other side turned down is no reason to leave a block out.
+  defp follows?(user, %User{id: id}),
+    do: Federation.local_follow_state(user.id, id) in ["accepted", "pending"]
 
   defp follows?(user, uri) do
     case Federation.get_remote_actor_by_ap_id(uri) do
-      nil -> false
-      actor -> Federation.get_user_follow(user.id, actor.id) != nil
+      nil ->
+        false
+
+      actor ->
+        match?(%{state: s} when s != "rejected", Federation.get_user_follow(user.id, actor.id))
     end
   end
 
@@ -531,8 +585,10 @@ defmodule Baudrate.DataPortability.Import do
   defp host("https://" <> _ = uri), do: uri |> URI.parse() |> Map.get(:host) |> String.downcase()
   defp host(target), do: target |> String.split("@") |> List.last()
 
-  defp own_host?(host),
-    do: host == BaudrateWeb.Endpoint.url() |> URI.parse() |> Map.get(:host) |> String.downcase()
+  defp own_host?(host), do: host == own_host()
+
+  defp own_host,
+    do: BaudrateWeb.Endpoint.url() |> URI.parse() |> Map.get(:host) |> String.downcase()
 
   defp now, do: DateTime.utc_now(:second)
 end

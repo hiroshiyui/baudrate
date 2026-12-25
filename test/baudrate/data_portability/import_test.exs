@@ -38,6 +38,14 @@ defmodule Baudrate.DataPortability.ImportTest do
     )
   end
 
+  # Follows go one at a time per member, those of members of this site included.
+  defp run_all(times) do
+    for _ <- 1..times do
+      Import.run()
+      skip_pauses()
+    end
+  end
+
   # Answers WebFinger and actor requests for any name on any host, and tells
   # the test which hosts were asked.
   defp stub_actors(pem) do
@@ -113,7 +121,7 @@ defmodule Baudrate.DataPortability.ImportTest do
   end
 
   describe "rows that need no other server" do
-    test "members, mutes and servers are settled at once, with no request", %{
+    test "members, mutes and servers are settled with no request", %{
       user: user,
       pem: pem
     } do
@@ -131,7 +139,7 @@ defmodule Baudrate.DataPortability.ImportTest do
           {"mute_domain", "noise.example"}
         ])
 
-      Import.run()
+      run_all(4)
 
       assert Federation.local_follows?(user.id, other.id)
       assert Auth.muted?(user, known.ap_id)
@@ -203,6 +211,25 @@ defmodule Baudrate.DataPortability.ImportTest do
   end
 
   describe "pace" do
+    test "a follow of a member of this site waits its turn too", %{user: user} do
+      Req.Test.stub(HTTPClient, fn _ -> raise "nothing may be fetched" end)
+      [one, two] = [setup_user("user"), setup_user("user")]
+
+      start!(user, [
+        {"follow", "#{one.username}@#{host()}"},
+        {"follow", "#{two.username}@#{host()}"}
+      ])
+
+      Import.run()
+      Import.run()
+      assert Federation.local_follows?(user.id, one.id)
+      refute Federation.local_follows?(user.id, two.id)
+
+      skip_pauses()
+      Import.run()
+      assert Federation.local_follows?(user.id, two.id)
+    end
+
     test "one request per member every 30 seconds, one per server in a run", %{
       user: user,
       pem: pem

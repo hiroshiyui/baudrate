@@ -135,6 +135,8 @@ defmodule Baudrate.DataPortability.EncryptionTest do
     for {armored, reason} <- [
           {PGPKeys.fixture("signing"), :cannot_encrypt},
           {PGPKeys.fixture("expired"), :expired},
+          # A newer signature that only names a revoker does not lift the expiry.
+          {PGPKeys.fixture("expired_with_revoker"), :expired},
           {PGPKeys.fixture("revoked"), :revoked},
           {"-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAA\n-----END PGP PUBLIC KEY BLOCK-----",
            :invalid}
