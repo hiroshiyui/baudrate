@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [2.7.1] — 2026-12-25
+
+The findings of an audit of the code no earlier audit had read. Deploy promptly.
+There is **no migration** and nothing to run by hand.
+
+### Security
+
+- An edit history of a long article could take a server's memory: comparing two
+  unlike versions is now bounded, falling back from characters to lines to the
+  whole text.
+- A few kilobytes of crafted HTML could keep the parser busy for seconds or
+  minutes. It now refuses markup by the work it would cost, not only by size.
+- A page of comments loads a bounded number of replies, with "Show more
+  replies" for the rest
+  ([ADR 0100](doc/adr/0100-a-page-shows-a-bounded-number-of-replies.md)).
+- The moderation log no longer fails to open after an allowlist change or a
+  refused chain ban, and a moderator can no longer send the chain ban's events,
+  which filled it.
+- The name of a board a reader may not open no longer shows in a sub-board's
+  breadcrumb, in search, in page metadata or on the article edit page, and
+  `board:` in a search no longer answers for it.
+- A content warning now covers a post's images, link preview, excerpts, feed
+  entry and the metadata other sites build previews from. Edit histories record
+  it, as they were meant to.
+- A deleted account's old name is gone from article metadata.
+- `/articles/:slug` asked for as ActivityPub follows the rate limit and
+  authorized fetch of `/ap/`.
+- The setup wizard answers nothing but the installation key until it is given.
+- A crash report no longer prints a page's state.
+- Two updates at once can no longer drop a new IP ban or content filter from the
+  cache.
+- Recipient search in messages and account lookup for board follows are rate
+  limited. Guests no longer share one search allowance while a page loads.
+- Followers, follow requests, pending registrations, known instances and their
+  accounts are shown a page at a time.
+
+### Changed
+
+- An article's images stand directly below its text, above a poll.
+- Feeds answer conditional requests by `ETag` instead of `Last-Modified`.
+- Images in timeline posts may be 8 MB, as elsewhere.
+
+### Fixed
+
+- A report from another server without a comment can be closed.
+- A malformed parameter, a NUL or an impossible date in a search or registration
+  link is ignored instead of an error.
+- Feeds show edits and withdrawals to readers that ask only for changes, and an
+  empty Atom feed is valid.
+- The bot form keeps its boards and address when it is refused.
+- A subdomain of a blocked domain shows as blocked, and the blocklist audit no
+  longer lists it as missing or reports success when nothing was added.
+- A conversation started from a profile can be reported from at once, and leaves
+  nothing behind when the message is refused.
+- A follow another member has not answered shows as pending.
+- Locking an article takes the comment form off pages open on it, and unlocking
+  gives it back.
+- Likes and boosts show on timeline posts that arrive while the page is open.
+- A bookmarked comment and a comment found by search link to the comment.
+- Replies more than five levels deep are shown.
+- List images are described by their own description, not the article's title.
+- An image another server lists as a set of links is kept.
+- The page after the first in the moderation log keeps its filter, and a member's
+  sign-in attempts no longer include similar names.
+- Boards and settings no longer vanish for a moment while their cache refreshes.
+- The setup key form unlocks by itself after the wait.
+
 ## [2.7.0] — 2026-12-25
 
 The rest of the security audit that found the flaw fixed in v2.6.1. Deploy
