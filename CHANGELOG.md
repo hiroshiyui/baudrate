@@ -7,10 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
-## [2.7.2] — 2026-12-25
+## [2.8.0] — 2026-12-25
 
-Older known bugs, the first of them about privacy. There is **no migration** and
-nothing to run by hand.
+Members can bring their lists from Mastodon, Lemmy or another Baudrate site, and
+take them away in files those can read. A data export is encrypted to the
+member's OpenPGP key when an admin has verified one. This release also fixes
+restoring a backup, which a full rehearsal showed did not work on a server set
+up by Ansible.
+
+One migration, which adds two tables and a column. Nothing to run by hand.
+
+### Added
+
+- **Import your lists** at `/profile/import`: follows, blocks, mutes, muted servers and
+  bookmarks from Mastodon's CSV files, Lemmy's settings file or a Baudrate
+  archive. An import only adds and never removes. It runs in the background, one
+  request to another server every 30 seconds, and the file is not kept
+  ([ADR 0102](doc/adr/0102-an-import-only-adds-is-paced-and-keeps-no-file.md)).
+- **Exports hold files other sites can read**: lists for Mastodon and Lemmy,
+  posts in the ActivityStreams format, and Markdown copies to read
+  ([ADR 0101](doc/adr/0101-archives-hold-files-other-sites-can-read.md)). They
+  now also say which board readers could see a post, its content warning, and
+  the descriptions of its images.
+- **Encrypted exports.** With an OpenPGP key an admin has verified for account
+  recovery, the download can be opened only with its private key. The member
+  can turn this off for one export. If the key can no longer be used, the
+  download is refused, never sent unencrypted
+  ([ADR 0103](doc/adr/0103-exports-are-encrypted-to-the-members-verified-key.md)).
 
 ### Security
 
@@ -24,11 +47,19 @@ nothing to run by hand.
 
 ### Changed
 
-- `mix backup.db --format sql` writes a dump that drops what it replaces. Restore
-  a `.sql` file made by an earlier version into an empty database.
+- A restore empties the database first, so a backup from before an upgrade can
+  replace the database after it.
+- New servers keep their clock with `systemd-timesyncd` instead of a full time
+  server, and the setup stops when the clock is not synchronised.
+- The privacy policy template no longer says YouTube videos load by themselves, and
+  names the recovery contact, encrypted exports and imports. **If you published
+  the policy, paste the new text in at `/admin/settings`.**
 
 ### Fixed
 
+- **Restoring a backup failed on a server set up by Ansible.** It tried to replace
+  a database extension the application does not own, reported failure, and never
+  copied the uploaded files back.
 - Restoring a `.sql` backup reported success even when every statement failed. It
   is now one transaction: at the first error nothing changes and it fails.
 - One member's rate limit no longer marks a link's preview as failed for everyone
