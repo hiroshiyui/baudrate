@@ -12496,3 +12496,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "the address did not answer with a feed that can be read"
 msgstr ""
+
+#: lib/baudrate_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Status line"
+msgstr ""

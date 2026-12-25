@@ -188,11 +188,11 @@
   font-size: 1em;
 }
 
-/* The grey panels on the blue desktop: menu bar, dock, pull-down menus and
-   dialogs. The `textmode` palette again, by token, so every utility inside a
+/* The grey panels on the blue desktop: menu bar, status line, dock,
+   pull-down menus and dialogs. The `textmode` palette again, by token, so every utility inside a
    panel (text-base-content/70, link-primary, ...) follows. The theme test
    fails if a value here differs from the one above. */
-[data-theme="textmodedark"] :is(.navbar, .dock, .dropdown-content, .modal-box) {
+[data-theme="textmodedark"] :is(.navbar, .dock, .layout-status-line, .dropdown-content, .modal-box) {
   color-scheme: light;
   --color-base-100: #dcdcdc;
   --color-base-200: #cfcfcf;
@@ -252,6 +252,27 @@
 
 :is([data-theme="textmode"], [data-theme="textmodedark"]) .navbar {
   border-bottom: 1px solid var(--textmode-frame);
+}
+
+/* The bars along the bottom, and the current page in the dock in reverse video
+   instead of daisyUI's short bar under the icon. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.dock, .layout-status-line) {
+  border-top: 1px solid var(--textmode-frame);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .dock-link.dock-active {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .dock-link.dock-active::after {
+  display: none;
+}
+
+/* The letters are slim, so small buttons and menus keep the size of small text
+   (14px) instead of daisyUI's 12px. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .btn-sm {
+  font-size: 0.875rem;
 }
 
 /* Buttons: flat with a line around them; reverse video under the pointer.

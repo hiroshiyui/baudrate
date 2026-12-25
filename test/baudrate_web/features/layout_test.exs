@@ -165,6 +165,9 @@ defmodule BaudrateWeb.Features.LayoutTest do
   const nav = document.getElementById("desktop-nav").getBoundingClientRect();
   const logo = document.getElementById("nav-logo").getBoundingClientRect();
   if (logo.right > nav.left + 1) problems.push("the site name runs under the menu");
+  if (header.offsetHeight > 40) problems.push("the menu bar is " + header.offsetHeight + "px high, not one line");
+  const line = document.getElementById("status-line");
+  if (line.scrollWidth > line.clientWidth + 1 || line.offsetHeight > 30) problems.push("the status line does not fit");
   return problems;
   """
 
@@ -359,7 +362,10 @@ defmodule BaudrateWeb.Features.LayoutTest do
     session = log_in_via_browser(session, user)
 
     problems =
-      for locale <- ["en", "ja_JP"],
+      for theme <- ["aquaosx", "textmode"],
+          _ =
+            for(pref <- ["light", "dark"], do: Baudrate.Setup.set_setting("theme_#{pref}", theme)),
+          locale <- ["en", "ja_JP"],
           _ =
             user
             |> Repo.reload!()
@@ -371,7 +377,7 @@ defmodule BaudrateWeb.Features.LayoutTest do
           width <- [1024, 1280],
           session = resize_window(session, width, 900),
           problem <- session |> visit("/") |> js_value(@header_problems) do
-        "#{locale} #{width}px — #{problem}"
+        "#{theme} #{locale} #{width}px — #{problem}"
       end
 
     assert problems == []

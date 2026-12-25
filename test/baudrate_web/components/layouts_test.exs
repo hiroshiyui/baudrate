@@ -105,6 +105,60 @@ defmodule BaudrateWeb.LayoutsTest do
     end
   end
 
+  describe "status line" do
+    test "shows the page, the account and the clock, and no counts when all is read",
+         %{conn: conn, user: user} do
+      {:ok, lv, _html} = live(conn, "/search")
+
+      assert has_element?(lv, "aside#status-line[aria-label='Status line']")
+      assert has_element?(lv, "#status-line-page", "Search")
+      assert has_element?(lv, "#status-line-user", "#{user.username} (user)")
+      assert has_element?(lv, "#status-line-time-zone", "UTC+00:00")
+      refute has_element?(lv, ".status-line-unread")
+    end
+
+    test "links to unread notifications", %{conn: conn, user: user} do
+      {:ok, _} =
+        Baudrate.Notification.create_notification(%{
+          type: "new_follower",
+          user_id: user.id,
+          actor_user_id: setup_user("user").id
+        })
+
+      {:ok, lv, _html} = live(conn, "/search")
+
+      assert has_element?(
+               lv,
+               "#status-line-notifications[href='/notifications']",
+               "1 unread notification"
+             )
+    end
+
+    test "says guest to a visitor" do
+      {:ok, lv, _html} = live(build_conn(), "/search")
+      assert has_element?(lv, "#status-line-user", "guest")
+    end
+  end
+
+  describe "staff links" do
+    test "a moderator's menus list only the pages they may open" do
+      conn = log_in_user(build_conn(), setup_user("moderator"))
+      {:ok, lv, html} = live(conn, "/search")
+
+      for menu <- ["#nav-mobile-admin", "#nav-admin"] do
+        assert has_element?(lv, "#{menu} .nav-admin-link[href='/admin/moderation']")
+        refute has_element?(lv, "#{menu} .nav-admin-link[href='/admin/settings']")
+      end
+
+      assert length(Regex.scan(~r/class="nav-admin-link"/, html)) == 6
+    end
+
+    test "a member has none", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, "/search")
+      refute has_element?(lv, ".nav-admin-link")
+    end
+  end
+
   describe "flash group" do
     test "does not add a live region on top of role=alert flashes", %{conn: conn} do
       {:ok, _lv, html} = live(conn, "/profile")

@@ -15,7 +15,7 @@
     <li
       :for={{rule, number} <- Enum.with_index(@rules, 1)}
       id={"rule-#{number}"}
-      class="policy-rule scroll-mt-20"
+      class="policy-rule"
     >
       <h2 class="policy-rule-title text-lg font-semibold break-words">
         <.link

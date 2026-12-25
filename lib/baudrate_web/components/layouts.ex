@@ -26,6 +26,9 @@ defmodule BaudrateWeb.Layouts do
   The footer links the policy documents an admin has published (`/terms`,
   `/rules`, `/privacy`); it renders nothing while all three are unwritten.
 
+  On a desktop the header is a one-line menu bar, and a status line along the
+  bottom shows the page, unread counts, the account and the clock (ADR 0105).
+
   On mobile (below `lg` breakpoint), a fixed bottom dock provides quick
   one-tap navigation: Home, Timeline, Search, Messages, Notifications and the
   member's own profile (their avatar) for
@@ -78,80 +81,7 @@ defmodule BaudrateWeb.Layouts do
                 <details id="nav-mobile-admin" class="nav-admin-section">
                   <summary>{gettext("Admin")}</summary>
                   <ul>
-                    <li>
-                      <.link navigate="/admin" class="nav-admin-link">{gettext("Dashboard")}</.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/settings" class="nav-admin-link">{gettext("Settings")}</.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/announcements" class="nav-admin-link">
-                        {gettext("Announcements")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/pending-users" class="nav-admin-link">
-                        {gettext("Pending Users")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/federation" class="nav-admin-link">
-                        {gettext("Federation")}
-                      </.link>
-                    </li>
-                    <li>
-                      <.link navigate="/admin/moderation" class="nav-admin-link">
-                        {gettext("Moderation")}
-                      </.link>
-                    </li>
-                    <li>
-                      <.link navigate="/moderation/held" class="nav-admin-link">
-                        {gettext("Held Posts")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/boards" class="nav-admin-link">
-                        {gettext("Manage Boards")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/users" class="nav-admin-link">
-                        {gettext("Manage Users")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/moderation-log" class="nav-admin-link">
-                        {gettext("Moderation Log")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/invites" class="nav-admin-link">
-                        {gettext("Invite Codes")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/login-attempts" class="nav-admin-link">
-                        {gettext("Login Attempts")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/ip-bans" class="nav-admin-link">
-                        {gettext("IP Bans")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/filters" class="nav-admin-link">
-                        {gettext("Content Filters")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/data-exports" class="nav-admin-link">
-                        {gettext("Data Exports")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/bots" class="nav-admin-link">{gettext("Manage Bots")}</.link>
-                    </li>
+                    <.admin_menu_items role={@current_user.role.name} />
                   </ul>
                 </details>
               </li>
@@ -164,27 +94,7 @@ defmodule BaudrateWeb.Layouts do
                 <span class="truncate max-w-[10rem]">{display_name(@current_user)}</span>
                 ({translate_role(@current_user.role.name)})
               </li>
-              <li>
-                <.link navigate="/profile" class="nav-user-link">{gettext("Profile")}</.link>
-              </li>
-              <li>
-                <.link navigate="/bookmarks" class="nav-user-link">{gettext("Bookmarks")}</.link>
-              </li>
-              <li>
-                <.link navigate="/following" class="nav-user-link">{gettext("Following")}</.link>
-              </li>
-              <li>
-                <.link navigate="/watching" class="nav-user-link">{gettext("Watching")}</.link>
-              </li>
-              <li>
-                <.link navigate="/drafts" class="nav-user-link">{gettext("Drafts")}</.link>
-              </li>
-              <li>
-                <.link navigate="/invites" class="nav-user-link">{gettext("My Invites")}</.link>
-              </li>
-              <li>
-                <.link href="/logout" method="delete" class="nav-user-link">{gettext("Sign Out")}</.link>
-              </li>
+              <.member_menu_items />
             </ul>
           </nav>
         </div>
@@ -195,11 +105,11 @@ defmodule BaudrateWeb.Layouts do
       their mobile nav is the bottom dock, which carries icons and no name — so
       for a guest it stays visible at every width, or the site never says what
       it is called on a phone. --%>
-      <div class={["flex-1 min-w-0", if(@current_user, do: "hidden lg:block", else: "block")]}>
+      <div class={["min-w-0", if(@current_user, do: "hidden lg:block", else: "flex-1")]}>
         <.link
           navigate="/"
           id="nav-logo"
-          class="nav-logo btn btn-ghost text-xl site-name max-w-full justify-start"
+          class="nav-logo btn btn-ghost lg:btn-sm text-xl lg:text-base site-name max-w-full lg:max-w-60 justify-start lg:px-2"
         >
           <span class="nav-logo-text truncate">
             {Baudrate.Setup.get_setting("site_name") || "Baudrate"}
@@ -208,14 +118,14 @@ defmodule BaudrateWeb.Layouts do
       </div>
 
       <%!-- Desktop nav links (shown >= lg) --%>
-      <div :if={@current_user} id="desktop-nav" class="nav-desktop hidden lg:flex flex-none">
+      <div :if={@current_user} id="desktop-nav" class="nav-desktop hidden lg:flex flex-1">
         <nav id="nav-desktop-menu" class="nav-desktop-menu" aria-label={gettext("Main menu")}>
-          <ul class="menu menu-horizontal px-1 items-center">
+          <ul class="menu menu-horizontal p-0 items-center flex-nowrap">
             <li>
               <.link
                 navigate="/"
                 id="nav-home"
-                class="nav-link btn btn-ghost px-2 xl:px-4"
+                class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/"), do: "page"}
               >
                 {gettext("Home")}
@@ -225,7 +135,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/timeline"
                 id="nav-timeline"
-                class="nav-link btn btn-ghost px-2 xl:px-4"
+                class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/timeline"), do: "page"}
               >
                 {gettext("Timeline")}
@@ -235,7 +145,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/search"
                 id="nav-search"
-                class="nav-link btn btn-ghost px-2 xl:px-4"
+                class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/search"), do: "page"}
               >
                 {gettext("Search")}
@@ -245,7 +155,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/messages"
                 id="nav-messages"
-                class="nav-link btn btn-ghost px-2 xl:px-4"
+                class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/messages"), do: "page"}
               >
                 {gettext("Messages")}
@@ -273,7 +183,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate="/notifications"
                 id="nav-notifications"
-                class="nav-link btn btn-ghost px-2 xl:px-4"
+                class="nav-link btn btn-ghost btn-sm px-2 xl:px-3"
                 aria-current={if active_nav?(assigns[:current_path], "/notifications"), do: "page"}
               >
                 {gettext("Notifications")}
@@ -304,7 +214,7 @@ defmodule BaudrateWeb.Layouts do
               <.link
                 navigate={author_path(@current_user)}
                 id="nav-me"
-                class="nav-link nav-me btn btn-ghost px-2 xl:px-4"
+                class="nav-link nav-me btn btn-ghost btn-sm px-2"
                 title={gettext("My public profile")}
                 aria-current={if assigns[:current_path] == author_path(@current_user), do: "page"}
               >
@@ -358,10 +268,10 @@ defmodule BaudrateWeb.Layouts do
             tabindex="0"
             aria-haspopup="true"
             aria-expanded="false"
-            class="nav-menu-button btn btn-ghost gap-2 px-2 xl:px-4"
+            class="nav-menu-button btn btn-ghost btn-sm gap-2 px-2"
             title={display_name(@current_user)}
           >
-            <.avatar user={@current_user} size={36} decorative />
+            <.avatar user={@current_user} size={24} decorative />
             <%!-- The name has no room beside the menu until `xl`; it is still
             the button's name for a screen reader. --%>
             <span class="nav-user-name-hidden sr-only xl:hidden">{display_name(@current_user)}</span>
@@ -373,113 +283,20 @@ defmodule BaudrateWeb.Layouts do
           <nav id="nav-user-menu" class="nav-user-menu" aria-label={gettext("User menu")}>
             <ul
               tabindex="0"
-              class="menu dropdown-content bg-base-100 rounded-box z-10 mt-3 w-52 p-2 shadow"
+              class="menu dropdown-content bg-base-100 rounded-box z-10 mt-1 w-52 p-2 shadow"
             >
               <li :if={@current_user.role.name in ["admin", "moderator"]}>
                 <details id="nav-admin" class="nav-admin-section">
                   <summary>{gettext("Admin")}</summary>
                   <ul>
-                    <li>
-                      <.link navigate="/admin" class="nav-admin-link">{gettext("Dashboard")}</.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/settings" class="nav-admin-link">{gettext("Settings")}</.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/announcements" class="nav-admin-link">
-                        {gettext("Announcements")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/pending-users" class="nav-admin-link">
-                        {gettext("Pending Users")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/federation" class="nav-admin-link">
-                        {gettext("Federation")}
-                      </.link>
-                    </li>
-                    <li>
-                      <.link navigate="/admin/moderation" class="nav-admin-link">
-                        {gettext("Moderation")}
-                      </.link>
-                    </li>
-                    <li>
-                      <.link navigate="/moderation/held" class="nav-admin-link">
-                        {gettext("Held Posts")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/boards" class="nav-admin-link">
-                        {gettext("Manage Boards")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/users" class="nav-admin-link">
-                        {gettext("Manage Users")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/moderation-log" class="nav-admin-link">
-                        {gettext("Moderation Log")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/invites" class="nav-admin-link">
-                        {gettext("Invite Codes")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/login-attempts" class="nav-admin-link">
-                        {gettext("Login Attempts")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/ip-bans" class="nav-admin-link">
-                        {gettext("IP Bans")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/filters" class="nav-admin-link">
-                        {gettext("Content Filters")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/data-exports" class="nav-admin-link">
-                        {gettext("Data Exports")}
-                      </.link>
-                    </li>
-                    <li :if={@current_user.role.name == "admin"}>
-                      <.link navigate="/admin/bots" class="nav-admin-link">{gettext("Manage Bots")}</.link>
-                    </li>
+                    <.admin_menu_items role={@current_user.role.name} />
                   </ul>
                 </details>
               </li>
               <li :if={@current_user.role.name in ["admin", "moderator"]}>
                 <hr />
               </li>
-              <li>
-                <.link navigate="/profile" class="nav-user-link">{gettext("Profile")}</.link>
-              </li>
-              <li>
-                <.link navigate="/bookmarks" class="nav-user-link">{gettext("Bookmarks")}</.link>
-              </li>
-              <li>
-                <.link navigate="/following" class="nav-user-link">{gettext("Following")}</.link>
-              </li>
-              <li>
-                <.link navigate="/watching" class="nav-user-link">{gettext("Watching")}</.link>
-              </li>
-              <li>
-                <.link navigate="/drafts" class="nav-user-link">{gettext("Drafts")}</.link>
-              </li>
-              <li>
-                <.link navigate="/invites" class="nav-user-link">{gettext("My Invites")}</.link>
-              </li>
-              <li>
-                <.link href="/logout" method="delete" class="nav-user-link">{gettext("Sign Out")}</.link>
-              </li>
+              <.member_menu_items />
             </ul>
           </nav>
         </div>
@@ -509,7 +326,7 @@ defmodule BaudrateWeb.Layouts do
 
     <%!-- Below `lg` the dock is fixed over the bottom of the viewport, so the
     footer needs its own clearance: `main`'s padding does not cover a sibling. --%>
-    <footer id="site-footer" class="layout-footer pt-6 pb-24 lg:pb-6">
+    <footer id="site-footer" class="layout-footer pt-6 pb-24 lg:pb-14">
       <nav
         :if={@published_policies != []}
         id="site-footer-policies"
@@ -579,15 +396,136 @@ defmodule BaudrateWeb.Layouts do
       unread_notification_count={assigns[:unread_notification_count] || 0}
     />
 
+    <.status_line
+      current_user={@current_user}
+      page_title={assigns[:page_title]}
+      unread_dm_count={assigns[:unread_dm_count] || 0}
+      unread_notification_count={assigns[:unread_notification_count] || 0}
+    />
+
     <.flash_group flash={@flash} />
 
     <button
       id="scroll-to-top-btn"
       aria-label={gettext("Scroll to top")}
-      class="layout-scroll-top fixed bottom-20 right-4 lg:bottom-10 lg:right-10 z-40 btn btn-circle btn-primary size-14 shadow-2xl"
+      class="layout-scroll-top fixed bottom-20 right-4 lg:bottom-12 lg:right-10 z-40 btn btn-circle btn-primary size-14 shadow-2xl"
     >
       <.icon name="hero-arrow-up-solid" class="size-6" />
     </button>
+    """
+  end
+
+  # The staff links, for the mobile and the desktop menu alike. Moderators see
+  # only the pages they may open.
+  attr :role, :string, required: true
+
+  defp admin_menu_items(assigns) do
+    assigns = assign(assigns, :links, admin_links(assigns.role))
+
+    ~H"""
+    <li :for={{path, label} <- @links} class="nav-admin-item">
+      <.link navigate={path} class="nav-admin-link">{label}</.link>
+    </li>
+    """
+  end
+
+  defp admin_links("admin") do
+    [
+      {~p"/admin", gettext("Dashboard")},
+      {~p"/admin/settings", gettext("Settings")},
+      {~p"/admin/announcements", gettext("Announcements")},
+      {~p"/admin/pending-users", gettext("Pending Users")},
+      {~p"/admin/federation", gettext("Federation")},
+      {~p"/admin/moderation", gettext("Moderation")},
+      {~p"/moderation/held", gettext("Held Posts")},
+      {~p"/admin/boards", gettext("Manage Boards")},
+      {~p"/admin/users", gettext("Manage Users")},
+      {~p"/admin/moderation-log", gettext("Moderation Log")},
+      {~p"/admin/invites", gettext("Invite Codes")},
+      {~p"/admin/login-attempts", gettext("Login Attempts")},
+      {~p"/admin/ip-bans", gettext("IP Bans")},
+      {~p"/admin/filters", gettext("Content Filters")},
+      {~p"/admin/data-exports", gettext("Data Exports")},
+      {~p"/admin/bots", gettext("Manage Bots")}
+    ]
+  end
+
+  defp admin_links("moderator") do
+    [
+      {~p"/admin", gettext("Dashboard")},
+      {~p"/admin/moderation", gettext("Moderation")},
+      {~p"/moderation/held", gettext("Held Posts")}
+    ]
+  end
+
+  # The member's own links, for both menus.
+  defp member_menu_items(assigns) do
+    ~H"""
+    <li><.link navigate="/profile" class="nav-user-link">{gettext("Profile")}</.link></li>
+    <li><.link navigate="/bookmarks" class="nav-user-link">{gettext("Bookmarks")}</.link></li>
+    <li><.link navigate="/following" class="nav-user-link">{gettext("Following")}</.link></li>
+    <li><.link navigate="/watching" class="nav-user-link">{gettext("Watching")}</.link></li>
+    <li><.link navigate="/drafts" class="nav-user-link">{gettext("Drafts")}</.link></li>
+    <li><.link navigate="/invites" class="nav-user-link">{gettext("My Invites")}</.link></li>
+    <li>
+      <.link href="/logout" method="delete" class="nav-user-link">{gettext("Sign Out")}</.link>
+    </li>
+    """
+  end
+
+  attr :current_user, :map, default: nil
+  attr :page_title, :string, default: nil
+  attr :unread_dm_count, :integer, default: 0
+  attr :unread_notification_count, :integer, default: 0
+
+  # The line along the bottom of a desktop window: where the reader is, what is
+  # unread, who they are and which clock the page uses. Below `lg` the dock is
+  # there instead.
+  defp status_line(assigns) do
+    {_zone, offset} = BaudrateWeb.TimeZone.label()
+    assigns = assign(assigns, :offset, offset)
+
+    ~H"""
+    <aside
+      id="status-line"
+      aria-label={gettext("Status line")}
+      class="layout-status-line hidden lg:flex fixed bottom-0 inset-x-0 z-40 items-center gap-4 px-8 text-sm bg-base-200 text-base-content border-t border-base-300"
+    >
+      <span id="status-line-page" class="status-line-page flex-1 min-w-0 truncate">
+        {@page_title}
+      </span>
+      <.link
+        :if={@current_user && @unread_dm_count > 0}
+        id="status-line-messages"
+        navigate="/messages"
+        class="status-line-unread link link-hover shrink-0"
+      >
+        {ngettext("%{count} unread message", "%{count} unread messages", @unread_dm_count,
+          count: @unread_dm_count
+        )}
+      </.link>
+      <.link
+        :if={@current_user && @unread_notification_count > 0}
+        id="status-line-notifications"
+        navigate="/notifications"
+        class="status-line-unread link link-hover shrink-0"
+      >
+        {ngettext(
+          "%{count} unread notification",
+          "%{count} unread notifications",
+          @unread_notification_count,
+          count: @unread_notification_count
+        )}
+      </.link>
+      <span id="status-line-user" class="status-line-user max-w-64 truncate">
+        <%= if @current_user do %>
+          {display_name(@current_user)} ({translate_role(@current_user.role.name)})
+        <% else %>
+          {translate_role("guest")}
+        <% end %>
+      </span>
+      <span id="status-line-time-zone" class="status-line-time-zone shrink-0">UTC{@offset}</span>
+    </aside>
     """
   end
 
@@ -967,7 +905,7 @@ defmodule BaudrateWeb.Layouts do
     >
       <button
         id="font-size-decrease"
-        class="toolbar-font-size-button flex p-2 cursor-pointer"
+        class="toolbar-font-size-button flex p-2 lg:p-1 cursor-pointer"
         phx-click={JS.dispatch("phx:font-size-decrease")}
         aria-label={gettext("Decrease font size")}
       >
@@ -976,7 +914,7 @@ defmodule BaudrateWeb.Layouts do
 
       <button
         id="font-size-increase"
-        class="toolbar-font-size-button flex p-2 cursor-pointer"
+        class="toolbar-font-size-button flex p-2 lg:p-1 cursor-pointer"
         phx-click={JS.dispatch("phx:font-size-increase")}
         aria-label={gettext("Increase font size")}
       >
@@ -1172,7 +1110,7 @@ defmodule BaudrateWeb.Layouts do
 
       <button
         id="theme-toggle-system"
-        class="theme-option flex p-2 cursor-pointer w-1/3"
+        class="theme-option flex p-2 lg:p-1 lg:justify-center cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="system"
         aria-pressed="false"
@@ -1183,7 +1121,7 @@ defmodule BaudrateWeb.Layouts do
 
       <button
         id="theme-toggle-light"
-        class="theme-option flex p-2 cursor-pointer w-1/3"
+        class="theme-option flex p-2 lg:p-1 lg:justify-center cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="light"
         aria-pressed="false"
@@ -1194,7 +1132,7 @@ defmodule BaudrateWeb.Layouts do
 
       <button
         id="theme-toggle-dark"
-        class="theme-option flex p-2 cursor-pointer w-1/3"
+        class="theme-option flex p-2 lg:p-1 lg:justify-center cursor-pointer w-1/3"
         phx-click={JS.dispatch("phx:set-theme")}
         data-phx-theme="dark"
         aria-pressed="false"

@@ -16,6 +16,12 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
   lines up. An admin can choose them in the settings; the default is unchanged
   ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
+### Changed
+
+- **On a desktop the header is one line high**, with the menus on the left, and a
+  status line along the bottom shows the page, what is unread, your account and
+  the clock the page uses. Phones keep the bottom dock.
+
 ### Fixed
 
 - **Accessibility:** the edges of form fields, checkboxes and switches, hint text

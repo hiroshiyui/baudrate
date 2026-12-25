@@ -2914,6 +2914,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 
 **Mobile Bottom Navigation:**
 
+- From `lg` up the header (`#site-header`) is a one-line menu bar and a fixed status line (`#status-line`) runs along the bottom: page title, unread counts, account and role, UTC offset (ADR 0105). `html` has `scroll-padding-block` so nothing scrolled to or focused ends up under either bar. The staff and member links are one component each (`admin_menu_items`, `member_menu_items`), used by the mobile and desktop menus
 - A fixed DaisyUI `dock` component (`id="mobile-bottom-nav"`) appears below `lg` breakpoint (< 1024px), hidden on desktop via `lg:hidden`; background matches the top navbar (`bg-base-200 border-t border-base-300`)
 - Icon-only items with `aria-label` for accessibility (no text labels)
 - Authenticated users see 6 items: Home (`hero-home`), Timeline (`hero-rss`), Search (`hero-magnifying-glass`), Messages (`hero-chat-bubble-left-right` + unread badge), Notifications (`hero-bell` + unread badge), and their own profile as their avatar (`#dock-me`; active only on their own profile)
