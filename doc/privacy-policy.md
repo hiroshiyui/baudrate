@@ -20,8 +20,7 @@
   Every factual claim was checked against the code at v1.28.0 — the retention
   periods, what federates, what the export omits, and the two third parties a
   visitor's browser can reach. **Re-check them when that behaviour changes**,
-  particularly: the YouTube embed auto-loads (4F would add a click-to-play
-  gate), uploads are served with no access check, poll votes are attributable
+  particularly: the YouTube player loads only when pressed (ADR 0045), uploads are served with no access check, poll votes are attributable
   in the database, and that self-service deletion keeps posts under "deleted
   account" unless the member withdraws them (ADR 0072).
 
@@ -73,10 +72,11 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 ### 您主動提供的
 
-- **帳號**：使用者名稱與密碼。密碼僅以 bcrypt 雜湊儲存。本站沒有電子郵件欄位，不會向您索取。
+- **帳號**：使用者名稱與密碼。密碼僅以 bcrypt 雜湊儲存。註冊時不會向您索取電子郵件地址。
 - **個人檔案**：顯示名稱、自我介紹、簽名檔、頭像、個人檔案欄位與語言偏好。皆為選填，且皆為公開。
 - **內容**：文章、留言、回覆、按讚、轉發、書籤、投票，以及您上傳的圖片。
 - **私訊**：您收發的訊息，以純文字形式存放於資料庫。
+- **救援聯絡方式**，若您登記：一個電子郵件地址（加密儲存）與您的 OpenPGP 公鑰，用來在您無法登入時確認您的身分。公鑰經管理員驗證後，也會用來加密您的資料匯出檔。
 - **兩階段驗證**：若您啟用，會存放 TOTP 金鑰（加密儲存）或已註冊的安全金鑰。
 - **隱私設定**：靜音的站台與字詞、是否手動核准追蹤者、是否允許搜尋引擎與成員搜尋找到您。靜音只影響您自己看到的內容，不會通知任何人；關閉「允許被找到」時，您的個人檔案與文章會要求搜尋引擎不要索引，但仍對所有人公開。
 
@@ -114,7 +114,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 有兩個例外：
 
-- **YouTube。** 當文章中含有 YouTube 影片連結時，頁面會嵌入來自 `youtube-nocookie.com` 的播放器，而且**在您開啟該文章時就會自動載入**。該網域在您按下播放前不會設定追蹤 Cookie，但播放器載入時 Google 仍會取得您的 IP 位址與瀏覽器識別資訊。若您不希望被 Google 看見，請不要開啟顯示 YouTube 播放器的文章。**私訊中同樣適用**：您收到的訊息若含有 YouTube 連結，開啟該對話時就會載入同樣的播放器。訊息內容本身仍然私密，但 Google 會得知有人從您的位址、在何時開啟了含有該影片的頁面。
+- **YouTube。** 當文章或私訊中含有 YouTube 影片連結時，頁面會在該處顯示一個播放按鈕。**在您按下之前，不會從 YouTube 載入任何內容。** 按下後，播放器會從 `youtube-nocookie.com` 載入，Google 會取得您的 IP 位址與瀏覽器識別資訊。
 - **推播通知。** 若您開啟瀏覽器通知，您的瀏覽器會向其廠商的推播服務註冊——依瀏覽器而定為 Google、Mozilla 或 Apple，並非由本站選擇——並提供一個位址讓本站發送。通知內容在交付前**已先加密**，推播服務無法讀取，只有您的裝置能解密。但該服務仍會得知有通知在何時送給您，長期累積可以推測出您的活躍時段。關閉通知即可終止。
 
 當您張貼連結時，是**本伺服器**（而非您的瀏覽器）去抓取該頁面一次以產生預覽卡片。被連結的網站看到的是來自本伺服器的請求，不是來自您。**私訊中的連結同樣會觸發此行為**，因此在訊息中貼上私密或未公開的網址，會導致本伺服器去造訪它。
@@ -132,6 +132,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 | 待送出的聯邦投遞佇列（內含待投遞的訊息內容） | 已送達 7 天；放棄投遞 30 天 |
 | 遠端圖片的本機快取 | 30 天未被存取 |
 | 已完成的資料匯出申請 | 365 天 |
+| 您匯入的清單及其結果（檔案本身不會保留） | 匯入結束後 7 天 |
 | 您刪除的文章與留言，連同其圖片與舊版本 | 刪除後 90 天 |
 | 來自您在其他站台追蹤帳號的貼文，若無人按讚、轉發或回覆 | 90 天 |
 | 遠端帳號曾轉發某內容的紀錄 | 180 天 |
@@ -171,7 +172,8 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 在本站的具體行使方式：
 
-- **立即取得複製本：** 於 `/profile/account` →「匯出您的資料」可產生一份壓縮檔，包含您的個人檔案、文章、留言、回覆、互動、關係、您自己的私訊與邀請碼。此功能要求已啟用兩階段驗證滿七天，因為這份壓縮檔包含關於您的一切，不能讓被竊取的登入狀態就能取走。
+- **立即取得複製本：** 於 `/profile/account` →「匯出您的資料」可產生一份壓縮檔，包含您的個人檔案、文章、留言、回覆、互動、關係、您自己的私訊與邀請碼。此功能要求已啟用兩階段驗證滿七天，因為這份壓縮檔包含關於您的一切，不能讓被竊取的登入狀態就能取走。若管理員已驗證您的 OpenPGP 公鑰，壓縮檔會以該公鑰加密，除非您選擇不加密。檔案中也包含 Mastodon 與 Lemmy 可匯入的清單。
+- **帶來您的清單：** 於 `/profile/account` →「匯入您的清單」可從其他站台匯入追蹤、封鎖、靜音與書籤。追蹤其他站台的帳號時，對方站台會得知是您在追蹤。
 - **更正：** 直接編輯您的個人檔案與文章。
 - **搬家：** 於 `/profile/account` →「帳號遷移」可將您的追蹤者導向其他站台的帳號。
 - **匯出檔未包含的部分**——您的登入紀錄與 IP 位址、通知、檢舉、管理日誌、閱讀紀錄與推播註冊資料。請洽 **[CONTACT]** 索取。
@@ -247,7 +249,7 @@ to other servers.
 ### What you give it
 
 - **Account**: username and password. The password is stored only as a bcrypt
-  hash. There is no email address field — this site does not ask for one.
+  hash. Registering does not ask for an email address.
 - **Profile**: display name, biography, signature, avatar, profile fields and
   language preference. All optional, all public.
 - **Content**: articles, comments, replies, likes, boosts, bookmarks, poll
@@ -256,6 +258,10 @@ to other servers.
   database, and any images attached to them. Those images are shown only to
   the two people in the conversation (and to a moderator if one of you
   reports that message), and are never sent to another server.
+- **A recovery contact**, if you register one: an email address (encrypted at
+  rest) and your OpenPGP public key, used to confirm who you are when you cannot
+  sign in. Once an administrator has verified the key, your data exports are
+  encrypted to it as well.
 - **Two-factor authentication**, if you enable it: a TOTP secret (encrypted at
   rest) or a registered security key.
 - **Privacy settings**: the servers and words you mute, whether you approve new
@@ -325,15 +331,10 @@ third-party images, fonts, scripts and stylesheets outright.
 
 Two exceptions:
 
-- **YouTube.** When a post links to a YouTube video, the page embeds a player
-  from `youtube-nocookie.com`, and **it loads as soon as you open the post**.
-  That domain sets no tracking cookies before you press play, but Google
-  receives your IP address and browser identification when the player loads. If
-  you would rather Google did not see you, do not open posts showing a YouTube
-  player. **This applies inside direct messages as well:** a YouTube link in a
-  message you receive loads the same player when you open the conversation.
-  The message itself stays private, but Google learns that someone at your
-  address opened a page containing that video, and when.
+- **YouTube.** When a post or a message links to a YouTube video, the page
+  shows a button in its place. **Nothing is loaded from YouTube until you press
+  it.** The player then comes from `youtube-nocookie.com`, and Google receives
+  your IP address and browser identification.
 - **Push notifications.** If you turn on browser notifications, your browser
   registers with its own vendor's push service — Google, Mozilla or Apple,
   depending on your browser, not chosen by this site — and gives this site an
@@ -362,6 +363,7 @@ Cleared automatically:
 | Queued federation deliveries, which contain the message being delivered | 7 days delivered, 30 days abandoned |
 | Cached copies of remote images | 30 days untouched |
 | Completed data export requests | 365 days |
+| Lists you imported, with their results (the file itself is not kept) | 7 days after the import ends |
 | Posts and comments you deleted, and their images and earlier versions | 90 days after deletion |
 | Posts from accounts you follow elsewhere, if nobody liked, boosted or replied to them | 90 days |
 | The record that a remote account shared something | 180 days |
@@ -419,7 +421,13 @@ How to exercise them here:
   your profile, posts, comments, replies, interactions, relationships, your own
   direct messages and your invites. It requires two-factor authentication
   enabled for at least seven days, because the archive is everything about you
-  in one file and a stolen session must not be able to take it.
+  in one file and a stolen session must not be able to take it. If an
+  administrator has verified your OpenPGP key, the archive is encrypted to it
+  unless you choose otherwise. It also holds your lists as files Mastodon and
+  Lemmy can import.
+- **Bringing your lists here:** `/profile/account` → Import your lists takes
+  follows, blocks, mutes and bookmarks from another site. When you follow an
+  account elsewhere, its server learns that you do.
 - **Correction:** edit your profile and your posts directly.
 - **Moving on:** `/profile/account` → Move account redirects your followers elsewhere.
 - **What the export does not include** — your sign-in history and IP addresses,
