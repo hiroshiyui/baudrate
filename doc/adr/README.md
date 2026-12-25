@@ -124,6 +124,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0102](0102-an-import-only-adds-is-paced-and-keeps-no-file.md) | An import only adds, is paced, and keeps no file | Accepted |
 | [0103](0103-exports-are-encrypted-to-the-members-verified-key.md) | Exports are encrypted to the member's verified key | Accepted |
 | [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md) | A deleted bot leaves a tombstone too | Accepted |
+| [0105](0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | A text-mode interface is a look, not a terminal | Accepted |
 
 ## Writing a new ADR
 

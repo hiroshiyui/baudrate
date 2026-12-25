@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [Unreleased]
+
+### Added
+
+- **Two new themes, Text Mode and Text Mode Dark**, look like a 1990s BBS or DOS
+  program. One CJK character is exactly as wide as two letters, so mixed text
+  lines up. An admin can choose them in the settings; the default is unchanged
+  ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
+
 ## [2.8.0] — 2026-12-25
 
 Members can bring their lists from Mastodon, Lemmy or another Baudrate site, and

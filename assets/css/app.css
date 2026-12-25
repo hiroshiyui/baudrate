@@ -167,7 +167,7 @@
    this file: the upstream `dark` fallback, the built-in daisyUI dark themes, and
    the instance-default Aqua dark theme `aquaosxdark` (themes/aquaosx-dark.css).
    When registering a new dark theme, add it here too. */
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=synthwave], [data-theme=synthwave] *, [data-theme=halloween], [data-theme=halloween] *, [data-theme=forest], [data-theme=forest] *, [data-theme=aqua], [data-theme=aqua] *, [data-theme=black], [data-theme=black] *, [data-theme=luxury], [data-theme=luxury] *, [data-theme=dracula], [data-theme=dracula] *, [data-theme=night], [data-theme=night] *, [data-theme=coffee], [data-theme=coffee] *, [data-theme=business], [data-theme=business] *, [data-theme=dim], [data-theme=dim] *, [data-theme=sunset], [data-theme=sunset] *, [data-theme=abyss], [data-theme=abyss] *, [data-theme=aquaosxdark], [data-theme=aquaosxdark] *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=synthwave], [data-theme=synthwave] *, [data-theme=halloween], [data-theme=halloween] *, [data-theme=forest], [data-theme=forest] *, [data-theme=aqua], [data-theme=aqua] *, [data-theme=black], [data-theme=black] *, [data-theme=luxury], [data-theme=luxury] *, [data-theme=dracula], [data-theme=dracula] *, [data-theme=night], [data-theme=night] *, [data-theme=coffee], [data-theme=coffee] *, [data-theme=business], [data-theme=business] *, [data-theme=dim], [data-theme=dim] *, [data-theme=sunset], [data-theme=sunset] *, [data-theme=abyss], [data-theme=abyss] *, [data-theme=aquaosxdark], [data-theme=aquaosxdark] *, [data-theme=textmodedark], [data-theme=textmodedark] *));
 
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
@@ -387,6 +387,8 @@ a:focus-visible {
 @import "./themes/aquaosx.css";
 /* Its dark-scheme sibling, "Mac OS X (Aqua) Dark" (aquaosxdark). */
 @import "./themes/aquaosx-dark.css";
+/* The text mode pair, "textmode" and "textmodedark" (ADR 0105). */
+@import "./themes/textmode.css";
 
 /* This file is for your main application CSS */
 

@@ -236,8 +236,8 @@ Configure at `/admin/settings`:
 | `ap_domain_allowlist` | text | `""` | Comma-separated allowed domains |
 | `ap_authorized_fetch` | boolean | `"false"` | Require HTTP Signatures on AP GET requests |
 | `ap_blocklist_audit_url` | string | `""` | External known-bad-actor list URL |
-| `theme_light` | enum | `"aquaosx"` | DaisyUI theme for light mode (22 options; default "Mac OS X (Aqua)") |
-| `theme_dark` | enum | `"aquaosxdark"` | DaisyUI theme for dark mode (15 options; default "Mac OS X (Aqua) Dark") |
+| `theme_light` | enum | `"aquaosx"` | DaisyUI theme for light mode (23 options; default "Mac OS X (Aqua)") |
+| `theme_dark` | enum | `"aquaosxdark"` | DaisyUI theme for dark mode (16 options; default "Mac OS X (Aqua) Dark") |
 
 The **Mac OS X (Aqua)** light theme (`aquaosx`) reproduces the Aqua look: glossy
 gel buttons, the iconic blue "default" button with a soft focus glow, hairline
@@ -259,6 +259,13 @@ other can be chosen under *Admin → Settings → Theme (dark)*. Instances that
 already saved a theme choice keep it. It lives in `assets/css/themes/aquaosx-dark.css`;
 the two files mirror each other rule for rule, so a chrome change in one should
 be made in both.
+
+**Text Mode** (`textmode`) and **Text Mode Dark** (`textmodedark`) look like a
+1990s BBS or DOS program: a fixed-width font in which one CJK character is as
+wide as two letters, square corners and line frames, on
+paper grey or on DOS blue with grey menus and dialogs. Choose them together under
+*Admin → Settings*. Both live in `assets/css/themes/textmode.css`
+([ADR 0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
 ---
 

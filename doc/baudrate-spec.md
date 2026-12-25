@@ -416,6 +416,8 @@ The rendered page: accessibility, localisation, and the CSP.
 | The member list is paged but never enumerated: the Users tab stops at five pages | [0057](adr/0057-a-sitemap-invites-only-what-a-guest-sees.md) | `Baudrate.Auth.Users.search_users_page/2` | [`auth_test.exs`](../test/baudrate/auth_test.exs) |
 | An unknown or banned account answers 404 at /users/:name and /@handle, never a redirect | [0057](adr/0057-a-sitemap-invites-only-what-a-guest-sees.md) | `BaudrateWeb.HandleRedirectController.show/2` | [`crawler_surface_test.exs`](../test/baudrate_web/crawler_surface_test.exs) |
 | CSP frame-src admits exactly one origin, www.youtube-nocookie.com | [0045](adr/0045-the-video-player-loads-on-a-click.md) | `BaudrateWeb.Router` | [`no_hotlink_test.exs`](../test/baudrate_web/no_hotlink_test.exs) |
+| Text colours in both text mode themes reach 4.5:1 on every base surface | [0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | — | [`text_mode_theme_test.exs`](../test/baudrate_web/text_mode_theme_test.exs) |
+| Every page fits the screen in the text mode themes, with every menu item reachable | [0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | — | [`layout_test.exs`](../test/baudrate_web/features/layout_test.exs) |
 
 ## Process
 
@@ -463,4 +465,4 @@ place where drift would be silent.
 
 ---
 
-309 gated rows across 104 records, 167 distinct gates, 21 ungated. Counted 2026-12-25.
+311 gated rows across 105 records, 169 distinct gates, 21 ungated. Counted 2026-12-25.

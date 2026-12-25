@@ -151,6 +151,7 @@ defmodule Baudrate.Setup do
     {"silk", "Silk", :light},
     {"nord", "Nord", :light},
     {"aquaosx", "Mac OS X (Aqua) (Default)", :light},
+    {"textmode", "Text Mode", :light},
     # Dark themes
     {"dark", "Dark", :dark},
     {"synthwave", "Synthwave", :dark},
@@ -166,7 +167,8 @@ defmodule Baudrate.Setup do
     {"dim", "Dim", :dark},
     {"sunset", "Sunset", :dark},
     {"abyss", "Abyss", :dark},
-    {"aquaosxdark", "Mac OS X (Aqua) Dark (Default)", :dark}
+    {"aquaosxdark", "Mac OS X (Aqua) Dark (Default)", :dark},
+    {"textmodedark", "Text Mode Dark", :dark}
   ]
 
   @daisyui_theme_names Enum.map(@daisyui_themes, fn {name, _, _} -> name end)

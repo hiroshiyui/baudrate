@@ -1,0 +1,313 @@
+/* ============================================================================
+   Text mode theme pair (textmode, textmodedark) — ADR 0105
+   ----------------------------------------------------------------------------
+   The look of a 1990s BBS or DOS program: a fixed-width font, square corners,
+   flat fills, line frames and reverse video. `textmode` is black on paper grey;
+   `textmodedark` is the DOS blue desktop with grey menu bars and dialogs.
+
+   Imported by app.css after the Aqua pair. Both palettes and one shared set of
+   chrome rules live here: the chrome reads colour tokens only, so the two
+   schemes cannot drift apart. Frames are CSS borders, never box-drawing
+   characters, which a screen reader would read out and CJK text would misalign.
+
+   Every colour is a VGA colour, or one moved just far enough to pass WCAG AA as
+   text on all three base surfaces; text_mode_theme_test.exs computes the ratios.
+   ============================================================================ */
+
+/* Iosevka Fixed 34.9.2 (SIL OFL 1.1, priv/static/fonts/iosevka-fixed-OFL.txt),
+   cut to the ranges below. Chosen for one number: every letter is exactly half
+   an em wide, so two of them are as wide as one CJK character and both sit on
+   the same grid. Most fixed-width fonts are 0.6em and cannot do that. The CJK
+   glyphs come from the reader's own fonts: a CJK webfont is megabytes. */
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-regular-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193,
+    U+2212, U+2215, U+FFFD;
+}
+
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-regular-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0370-03FF, U+0400-052F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-regular-lines.woff2") format("woff2");
+  unicode-range: U+2500-259F;
+}
+
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-bold-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193,
+    U+2212, U+2215, U+FFFD;
+}
+
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-bold-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0370-03FF, U+0400-052F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: "Iosevka Fixed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/iosevka-fixed-bold-lines.woff2") format("woff2");
+  unicode-range: U+2500-259F;
+}
+
+@plugin "../../vendor/daisyui-theme" {
+  name: "textmode";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: #dcdcdc;
+  --color-base-200: #cfcfcf;
+  --color-base-300: #c0c0c0;
+  --color-base-content: #000000;
+  --color-primary: #0000aa;
+  --color-primary-content: #ffffff;
+  --color-secondary: #404040;
+  --color-secondary-content: #ffffff;
+  --color-accent: #7a007a;
+  --color-accent-content: #ffffff;
+  --color-neutral: #303030;
+  --color-neutral-content: #ffffff;
+  --color-info: #00507a;
+  --color-info-content: #ffffff;
+  --color-success: #005a00;
+  --color-success-content: #ffffff;
+  /* A fill only; warning-coloured text takes --color-warning-fg. */
+  --color-warning: #ffff55;
+  --color-warning-content: #000000;
+  --color-warning-fg: #6b3a00;
+  --color-error: #a00000;
+  --color-error-content: #ffffff;
+  --radius-selector: 0rem;
+  --radius-field: 0rem;
+  --radius-box: 0rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "../../vendor/daisyui-theme" {
+  name: "textmodedark";
+  default: false;
+  prefersdark: false;
+  color-scheme: "dark";
+  --color-base-100: #0000aa;
+  --color-base-200: #000090;
+  --color-base-300: #000070;
+  --color-base-content: #ffffff;
+  --color-primary: #55ffff;
+  --color-primary-content: #000000;
+  --color-secondary: #c0c0c0;
+  --color-secondary-content: #000000;
+  --color-accent: #ffff55;
+  --color-accent-content: #000000;
+  --color-neutral: #c0c0c0;
+  --color-neutral-content: #000000;
+  --color-info: #8ad8ff;
+  --color-info-content: #000000;
+  --color-success: #55ff55;
+  --color-success-content: #000000;
+  --color-warning: #ffff55;
+  --color-warning-content: #000000;
+  --color-warning-fg: #ffff55;
+  --color-error: #ff8a8a;
+  --color-error-content: #000000;
+  --radius-selector: 0rem;
+  --radius-field: 0rem;
+  --radius-box: 0rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) {
+  /* After the webfont, CJK fonts whose kana and punctuation are full width
+     too: the "UI" and "P" cuts common on Windows are proportional. */
+  --font-sans: "Iosevka Fixed", "Noto Sans Mono CJK TC", "Noto Sans CJK TC",
+    "PingFang TC", "Microsoft JhengHei", "Noto Sans Mono CJK JP",
+    "Hiragino Sans", "BIZ UDGothic", "MS Gothic", monospace;
+  --font-mono: var(--font-sans);
+  /* Keep the grid: no gap between CJK and Latin runs, no squeezing of adjacent
+     full-width punctuation, no kerning. */
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
+  font-kerning: none;
+  --textmode-frame: #404040;
+  --textmode-field: #ffffff;
+  --textmode-heading: var(--color-primary);
+  scrollbar-color: var(--color-base-content) var(--color-base-300);
+}
+
+[data-theme="textmodedark"] {
+  --textmode-frame: #c0c0c0;
+  --textmode-field: #000070;
+  --textmode-heading: var(--color-accent);
+}
+
+/* The same, with Japanese letter forms first. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]):lang(ja) {
+  --font-sans: "Iosevka Fixed", "Noto Sans Mono CJK JP", "Noto Sans CJK JP",
+    "Hiragino Sans", "BIZ UDGothic", "MS Gothic", "Noto Sans Mono CJK TC",
+    monospace;
+}
+
+/* Code stays on the text's grid instead of shrinking to 87.5%. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .prose :is(code, pre) {
+  font-size: 1em;
+}
+
+/* The grey panels on the blue desktop: menu bar, dock, pull-down menus and
+   dialogs. The `textmode` palette again, by token, so every utility inside a
+   panel (text-base-content/70, link-primary, ...) follows. The theme test
+   fails if a value here differs from the one above. */
+[data-theme="textmodedark"] :is(.navbar, .dock, .dropdown-content, .modal-box) {
+  color-scheme: light;
+  --color-base-100: #dcdcdc;
+  --color-base-200: #cfcfcf;
+  --color-base-300: #c0c0c0;
+  --color-base-content: #000000;
+  --color-primary: #0000aa;
+  --color-primary-content: #ffffff;
+  --color-secondary: #404040;
+  --color-secondary-content: #ffffff;
+  --color-accent: #7a007a;
+  --color-accent-content: #ffffff;
+  --color-neutral: #303030;
+  --color-neutral-content: #ffffff;
+  --color-info: #00507a;
+  --color-info-content: #ffffff;
+  --color-success: #005a00;
+  --color-success-content: #ffffff;
+  --color-warning: #ffff55;
+  --color-warning-content: #000000;
+  --color-warning-fg: #6b3a00;
+  --color-error: #a00000;
+  --color-error-content: #ffffff;
+  --textmode-frame: #404040;
+  --textmode-field: #ffffff;
+  --textmode-heading: var(--color-primary);
+  color: var(--color-base-content);
+}
+
+/* Square and flat, everywhere. `:where` keeps this at zero specificity, so the
+   focus rings in app.css still win; being outside a layer, it still beats the
+   `rounded-*` and `shadow-*` utilities. Two exceptions carry meaning: a radio
+   button is round because a checkbox is square, and a range input draws its
+   fill with a box-shadow. */
+:where([data-theme="textmode"], [data-theme="textmodedark"]) :where(:not(.radio, .range)) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The site name follows the terminal here, not the Roboto Slab brand rule. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .site-name {
+  font-family: var(--font-sans);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .layout-main :is(h1, h2, h3) {
+  color: var(--textmode-heading);
+}
+
+/* Windows: a single line for cards, a double line for what opens on top. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.card, .stats) {
+  border: 1px solid var(--textmode-frame);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.modal-box, .dropdown-content) {
+  border: 3px double var(--textmode-frame);
+  background-color: var(--color-base-100);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .navbar {
+  border-bottom: 1px solid var(--textmode-frame);
+}
+
+/* Buttons: flat with a line around them; reverse video under the pointer.
+   Filled variants keep daisyUI's own colours. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .btn:not(.btn-ghost, .btn-link) {
+  border-color: var(--textmode-frame);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .btn:not(:disabled, .btn-disabled):hover {
+  background-color: var(--color-base-content);
+  border-color: var(--color-base-content);
+  color: var(--color-base-100);
+}
+
+/* Pull-down items: reverse video on the item itself, never on its container
+   (:hover bubbles, and would paint a whole open submenu). */
+:is([data-theme="textmode"], [data-theme="textmodedark"])
+  .dropdown-content
+  :is(a, summary, button):is(:hover, :focus) {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .link:hover {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* What sits inside a reversed item follows its colour: a muted span would be
+   grey on blue. Badges keep their own fill and text. */
+:is([data-theme="textmode"], [data-theme="textmodedark"])
+  :is(.dropdown-content :is(a, summary, button):is(:hover, :focus), .link:hover, .btn:hover)
+  :not(.badge, .badge *) {
+  color: inherit;
+}
+
+/* The chosen theme in the header toggle: a frame, since white on grey alone is
+   under 3:1. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .theme-toggle-indicator {
+  border: 2px solid var(--color-base-content);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"])
+  :is(.input, .select, .textarea, .file-input) {
+  border: 1px solid var(--textmode-frame);
+  background-color: var(--textmode-field);
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"])
+  :is(.input, .select, .textarea, .file-input):is(:focus, :focus-within) {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: 0;
+}
+
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .table th {
+  background-color: var(--color-base-300);
+  color: var(--color-base-content);
+  border-bottom: 1px solid var(--textmode-frame);
+}
