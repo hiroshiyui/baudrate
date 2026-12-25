@@ -19,20 +19,22 @@
     state: directory
     mode: "0755"
 
+# Not to /tmp: another user of this host could put the genuine file there first,
+# still own it after the checksum passed, and change it before it is unpacked.
 - name: Download asdf binary
   become: true
   become_user: "{{ baudrate_user }}"
   ansible.builtin.get_url:
     url: "https://github.com/asdf-vm/asdf/releases/download/v{{ asdf_version }}/asdf-v{{ asdf_version }}-linux-amd64.tar.gz"
     checksum: "sha256:{{ asdf_sha256 }}"
-    dest: "/tmp/asdf-v{{ asdf_version }}.tar.gz"
+    dest: "{{ baudrate_home }}/asdf-v{{ asdf_version }}.tar.gz"
     mode: "0644"
 
 - name: Extract asdf binary
   become: true
   become_user: "{{ baudrate_user }}"
   ansible.builtin.unarchive:
-    src: "/tmp/asdf-v{{ asdf_version }}.tar.gz"
+    src: "{{ baudrate_home }}/asdf-v{{ asdf_version }}.tar.gz"
     dest: "{{ baudrate_home }}/.asdf/bin"
     remote_src: true
 
@@ -98,7 +100,11 @@
 # current system. The running release keeps its own copy of the runtime and
 # is unaffected until the next deploy replaces it. Elixir is bytecode and
 # needs no rebuild.
+# As the service user: these paths are its own, and root would follow a symlink
+# it left there and delete somewhere else.
 - name: Find the Erlang builds to rebuild
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.find:
     paths: "{{ baudrate_home }}/.asdf/installs/erlang"
     file_type: directory
@@ -107,6 +113,8 @@
   when: rebuild_erlang | default('') == 'yes'
 
 - name: Remove the Erlang builds from the previous system
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: absent
@@ -116,12 +124,16 @@
   when: rebuild_erlang | default('') == 'yes'
 
 - name: Remove kerl's cache and registries along with the builds
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ baudrate_home }}/.asdf/plugins/erlang/kerl-home"
     state: absent
   when: rebuild_erlang | default('') == 'yes'
 
 - name: Remove build artifacts made with the previous Erlang
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ deploy_path }}/src/_build/prod"
     state: absent

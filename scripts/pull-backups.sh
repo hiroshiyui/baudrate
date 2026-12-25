@@ -37,30 +37,61 @@ KEY=${BAUDRATE_BACKUP_KEY:-$HOME/.ssh/baudrate-backup-pull}
 DEST=${BAUDRATE_BACKUP_DEST:-$HOME/Backups/baudrate}
 KEEP=${BAUDRATE_BACKUP_KEEP:-30}
 STALE_HOURS=${BAUDRATE_BACKUP_STALE_HOURS:-36}
+MAX_REMOVALS=2
 
 mkdir -p "$DEST/daily" "$DEST/predeploy"
 chmod 700 "$DEST"
 
 # -H keeps the server's hard links, so a week of backups costs about one copy
-# of the uploads here too. No --delete: backups the server has since rotated
-# away stay here, and a server someone took over cannot erase what it already
-# handed over. The key on the far side may only read (rrsync -ro).
+# of the uploads here too.
+#
+# A server someone took over must not be able to destroy what it already handed
+# over, and it writes everything this script reads, checksums included. So:
+#   * no --delete, and --ignore-existing: a file already here is never replaced;
+#   * only regular files and directories are taken, no links or devices;
+#   * only names the backup makes count as copies, and none from the future;
+#   * a run removes at most MAX_REMOVALS old copies, and says when more are due.
+# The key on the far side may only read (rrsync -ro).
 ssh_cmd="ssh -i $KEY -p $PORT -o IdentitiesOnly=yes -o BatchMode=yes"
 # The server builds each backup under daily/.incomplete-<name> and renames it
 # only when it is complete. Excluding hidden entries keeps a pull that overlaps
 # a running backup from bringing the half-built folder here, where, with no
 # --delete, it would stay forever.
-rsync -aH --info=stats2 --exclude='/.*' -e "$ssh_cmd" "$HOST:daily/" "$DEST/daily/"
-rsync -aH --info=stats2 --exclude='/.*' -e "$ssh_cmd" "$HOST:predeploy/" "$DEST/predeploy/"
+rsync -aH --no-links --no-devices --no-specials --ignore-existing --info=stats2 --exclude='/.*' -e "$ssh_cmd" "$HOST:daily/" "$DEST/daily/"
+rsync -aH --no-links --no-devices --no-specials --ignore-existing --info=stats2 --exclude='/.*' -e "$ssh_cmd" "$HOST:predeploy/" "$DEST/predeploy/"
 
 # A half-built folder pulled before that exclude existed is not a backup and
 # never becomes one; the server has long since removed its own.
 find "$DEST/daily" -mindepth 1 -maxdepth 1 -type d -name '.incomplete-*' -exec rm -rf {} +
 
-# Complete copies only, oldest first. Backup names are timestamps.
+# Names from the server, so nothing but the exact form is read: a name holding
+# a newline would otherwise reach the `rm` below as a path of its own.
+STAMP='[0-9]{8}T[0-9]{6}Z'
+export LC_ALL=C
+
+# Complete copies only, oldest first. Backup names are UTC timestamps.
 copies() {
-  find "$DEST/daily" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort
+  find "$DEST/daily" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+    -regex ".*/$STAMP" | sort
 }
+
+dumps() {
+  find "$DEST/predeploy" -mindepth 1 -maxdepth 1 -type f -regextype posix-extended \
+    -regex ".*/$STAMP(-[A-Za-z0-9._-]+)?\.dump" | sort
+}
+
+# A name from the future would count as the newest and push out real copies.
+latest_allowed=$(date -u -d '+1 day' +%Y%m%dT%H%M%SZ)
+future=$({ copies; dumps; } | while read -r path; do
+  name=$(basename "$path")
+  [ "$(printf '%s\n%s\n' "$(echo "$name" | cut -c1-16)" "$latest_allowed" | sort | tail -1)" = "$latest_allowed" ] ||
+    echo "$path"
+done)
+if [ -n "$future" ]; then
+  echo "pull-backups: dated in the future, so nothing was removed; check the server:" >&2
+  echo "$future" >&2
+  exit 1
+fi
 
 newest=$(copies | tail -1)
 if [ -z "$newest" ]; then
@@ -123,10 +154,20 @@ verify_copy() { # <dir>
 
 verify_copy "$newest" || exit 1
 
-# Retention here counts complete copies, like the server's.
-copies | head -n "-$KEEP" | while read -r old; do rm -rf "$old"; done
-find "$DEST/predeploy" -mindepth 1 -maxdepth 1 -name '*.dump' | sort | head -n "-$KEEP" |
-  while read -r old; do rm -f "$old"; done
+# Retention here counts complete copies, like the server's. A backup is made
+# once a night, so more than a few falling due at once means a long pause
+# between pulls, or a server making up copies to push out the real ones.
+retire() { # <lister>
+  due=$("$1" | head -n "-$KEEP")
+  [ -n "$due" ] || return 0
+  if [ "$(echo "$due" | wc -l)" -gt "$MAX_REMOVALS" ]; then
+    echo "pull-backups: $(echo "$due" | wc -l) $1 are over the limit of $KEEP; removing $MAX_REMOVALS." >&2
+    echo "pull-backups: expected after a pause between pulls, otherwise check the server." >&2
+  fi
+  echo "$due" | head -n "$MAX_REMOVALS" | while read -r old; do rm -rf -- "$old"; done
+}
+retire copies
+retire dumps
 
 # Stamps of copies retention has removed.
 if [ -d "$DEST/.verified" ]; then

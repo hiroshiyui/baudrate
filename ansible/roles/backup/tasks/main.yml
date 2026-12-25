@@ -14,8 +14,21 @@
     name: "{{ backup_group }}"
     system: true
 
+# Root owns the parent, so the service user cannot replace the directories in it.
+# While that user owned it, a symlink in place of `daily` made the task below
+# hand whatever it pointed at, /etc included, to the service user.
+- name: Create the backup root
+  ansible.builtin.file:
+    path: "{{ backup_path }}"
+    state: directory
+    owner: root
+    group: "{{ backup_group }}"
+    mode: "0751"
+    follow: false
+
 # setgid directories keep new backups in the backup group, so a pull user in
-# that group can read them; nobody else can.
+# that group can read them; nobody else can. `follow: false`: a symlink here
+# fails the play instead of being followed.
 - name: Create backup directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -23,9 +36,10 @@
     owner: "{{ baudrate_user }}"
     group: "{{ backup_group }}"
     mode: "2750"
+    follow: false
   loop:
-    - "{{ backup_path }}"
     - "{{ backup_path }}/daily"
+    - "{{ backup_path }}/manual"
     - "{{ backup_path }}/predeploy"
 
 - name: Deploy backup service and timer units

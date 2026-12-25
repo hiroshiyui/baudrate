@@ -514,7 +514,11 @@
       {{ (rebuild_erlang | string | lower) in ['yes', 'true']
          or ((rebuild_erlang | string | lower) == 'auto' and not resuming) }}
 
+# As the service user: these paths are its own, and root would follow a symlink
+# it left there and delete somewhere else.
 - name: Find Erlang builds from the old release
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.find:
     paths: "{{ baudrate_home }}/.asdf/installs/erlang"
     file_type: directory
@@ -522,6 +526,8 @@
   register: old_erlang_builds
 
 - name: Remove Erlang builds from the old release
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ item.path }}"
     state: absent
@@ -535,6 +541,8 @@
 # install there again, and says so only on a terminal. The directory is a
 # cache (sources, builds, registries), so it goes with the builds.
 - name: Remove kerl's cache and registries along with the builds
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ baudrate_home }}/.asdf/plugins/erlang/kerl-home"
     state: absent
@@ -543,6 +551,8 @@
 # The build artefacts belong to that Erlang as well; the deploy also wipes them
 # when the toolchain stamp differs, but the stamp cannot see a libc change.
 - name: Remove the previous build's artifacts
+  become: true
+  become_user: "{{ baudrate_user }}"
   ansible.builtin.file:
     path: "{{ deploy_path }}/src/_build/prod"
     state: absent
