@@ -66,31 +66,49 @@ defmodule BaudrateWeb.FeedControllerTest do
       assert get_resp_header(conn, "cache-control") == ["public, max-age=300"]
     end
 
-    test "includes Last-Modified header when articles exist", %{
+    test "answers 304 to a reader that has this very feed", %{
       conn: conn,
       user: user,
       public_board: board
     } do
-      {:ok, _} = insert_article(user, board, "lm-rss")
+      {:ok, _} = insert_article(user, board, "etag-rss")
 
-      conn = get(conn, "/feeds/rss")
-      assert [_] = get_resp_header(conn, "last-modified")
+      [etag] = conn |> get("/feeds/rss") |> get_resp_header("etag")
+
+      assert conn |> put_req_header("if-none-match", etag) |> get("/feeds/rss") |> response(304)
     end
 
-    test "returns 304 for If-Modified-Since", %{conn: conn, user: user, public_board: board} do
-      {:ok, _} = insert_article(user, board, "ims-rss")
+    test "an article edited or withdrawn is not a 304", ctx do
+      {:ok, %{article: article}} = insert_article(ctx.user, ctx.public_board, "etag-older")
+      {:ok, _} = insert_article(ctx.user, ctx.public_board, "etag-newer")
 
-      # First request to get Last-Modified
-      first = get(conn, "/feeds/rss")
-      [last_modified] = get_resp_header(first, "last-modified")
+      reader = fn etag ->
+        ctx.conn |> put_req_header("if-none-match", etag) |> get("/feeds/rss")
+      end
 
-      # Second request with If-Modified-Since
-      conn =
-        conn
-        |> put_req_header("if-modified-since", last_modified)
-        |> get("/feeds/rss")
+      [first] = reader.("none") |> get_resp_header("etag")
+      {:ok, edited} = Content.update_article(article, %{body: "corrected text"}, ctx.user)
+      conn = reader.(first)
+      assert response(conn, 200) =~ "corrected text"
 
-      assert response(conn, 304)
+      [second] = get_resp_header(conn, "etag")
+      Content.soft_delete_article(edited, deleted_by: ctx.user.id)
+      refute second |> reader.() |> response(200) =~ "corrected text"
+    end
+
+    test "says the content warning first", ctx do
+      {:ok, %{article: article}} = insert_article(ctx.user, ctx.public_board, "warned-feed")
+      Repo.update!(Ecto.Changeset.change(article, summary: "Spiders <3", sensitive: true))
+
+      assert ctx.conn |> get("/feeds/rss") |> response(200) =~ "Content warning: Spiders &lt;3"
+
+      atom = ctx.conn |> get("/feeds/atom") |> response(200)
+      assert atom =~ "<summary>Content warning: Spiders &lt;3</summary>"
+    end
+
+    test "an empty Atom feed still has the date Atom requires", %{conn: conn} do
+      assert conn |> get("/feeds/atom") |> response(200) =~
+               "<updated>1970-01-01T00:00:00Z</updated>"
     end
   end
 
@@ -377,24 +395,5 @@ defmodule BaudrateWeb.FeedControllerTest do
     })
 
     article
-  end
-
-  describe "If-Modified-Since" do
-    test "a malformed date does not crash the feed", %{conn: conn} do
-      # The regex matches day 32 and hour 99, so `Date.new!`/`Time.new!` turned
-      # this into an ArgumentError and a 500 — unauthenticated, on every feed.
-      for bad <- [
-            "Sun, 32 Feb 2026 05:57:22 GMT",
-            "Sun, 23 Feb 2026 99:57:22 GMT",
-            "not a date at all"
-          ] do
-        conn =
-          conn
-          |> Plug.Conn.put_req_header("if-modified-since", bad)
-          |> get(~p"/feeds/rss")
-
-        assert conn.status in [200, 304]
-      end
-    end
   end
 end

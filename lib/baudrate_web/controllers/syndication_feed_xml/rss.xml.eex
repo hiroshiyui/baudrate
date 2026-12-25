@@ -6,7 +6,7 @@
     <description><%= xml_escape(@description) %></description>
     <language><%= xml_escape(@language) %></language>
     <atom:link href="<%= xml_escape(@self_url) %>" rel="self" type="application/rss+xml" />
-    <%= if @last_build_date do %><lastBuildDate><%= rfc822(@last_build_date) %></lastBuildDate><% end %>
+    <lastBuildDate><%= rfc822(@updated) %></lastBuildDate>
     <%= for article <- @articles do %>
     <item>
       <title><%= xml_escape(article.title) %></title>

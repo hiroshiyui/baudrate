@@ -11,6 +11,8 @@ defmodule BaudrateWeb.SyndicationFeedXML do
 
   require EEx
 
+  alias Baudrate.Content.ContentWarning
+
   @template_dir Path.join(__DIR__, "syndication_feed_xml")
 
   EEx.function_from_file(:def, :render_rss, Path.join(@template_dir, "rss.xml.eex"), [:assigns])
@@ -52,10 +54,23 @@ defmodule BaudrateWeb.SyndicationFeedXML do
   Escapes `]]>` sequences to prevent premature CDATA section termination.
   """
   def article_html(article) do
-    article.body
-    |> Baudrate.Content.Markdown.to_html()
-    |> escape_cdata()
+    html = Baudrate.Content.Markdown.to_html(article.body)
+
+    # A feed reader has nothing to click open, so the warning comes first
+    # (ADR 0052).
+    warning =
+      if ContentWarning.warned?(article),
+        do: "<p><strong>#{BaudrateWeb.XML.escape(content_warning(article))}</strong></p><hr>",
+        else: ""
+
+    escape_cdata(warning <> html)
   end
+
+  @doc "The article's content warning as a line of text."
+  def content_warning(%{summary: summary}) when is_binary(summary) and summary != "",
+    do: gettext("Content warning: %{summary}", summary: summary)
+
+  def content_warning(_article), do: gettext("Content warning")
 
   @doc """
   Escapes `]]>` sequences inside CDATA sections to prevent injection.

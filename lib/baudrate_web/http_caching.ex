@@ -2,11 +2,11 @@ defmodule BaudrateWeb.HTTPCaching do
   @moduledoc """
   Conditional-GET helpers for the documents this instance serves to machines.
 
-  The syndication feeds and the sitemap are both polled on a schedule by
-  clients that keep the previous response — a feed reader every few minutes, a
-  crawler every few days. Both answer `Last-Modified` and honour
-  `If-Modified-Since` with a 304, so a poll that finds nothing new costs a
-  header exchange instead of a rendered document.
+  The sitemap is polled on a schedule by crawlers that keep the previous
+  response. It answers `Last-Modified` and honours `If-Modified-Since` with a
+  304, so a poll that finds nothing new costs a header exchange instead of a
+  rendered document. (The syndication feeds use an `ETag`: what leaves a feed
+  gives it no newer date.)
 
   **Date parsing is deliberately non-bang.** The RFC 7231 regex happily matches
   day 32 and hour 99, so `Date.new!`/`Time.new!` turned a malformed

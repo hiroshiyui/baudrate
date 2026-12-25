@@ -17,7 +17,6 @@ defmodule BaudrateWeb.SyndicationFeedController do
   use BaudrateWeb, :controller
 
   alias Baudrate.{Auth, Content}
-  alias BaudrateWeb.HTTPCaching
   alias BaudrateWeb.SyndicationFeedXML
 
   @slug_re ~r/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
@@ -181,9 +180,14 @@ defmodule BaudrateWeb.SyndicationFeedController do
 
   # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]
   defp render_feed(conn, format, articles, meta) do
-    last_modified = newest_date(articles)
+    updated = newest_date(articles)
+    language = Gettext.get_locale(BaudrateWeb.Gettext)
+    etag = etag({format, language, meta, articles})
+    conn = put_resp_header(conn, "etag", etag)
 
-    if HTTPCaching.not_modified_since?(conn, last_modified) do
+    # By content, not by date: an article that was deleted, moved or hidden
+    # leaves the feed without anything in it getting a newer date.
+    if etag in get_req_header(conn, "if-none-match") do
       send_resp(conn, 304, "")
     else
       content_type =
@@ -195,9 +199,8 @@ defmodule BaudrateWeb.SyndicationFeedController do
       assigns =
         Map.merge(meta, %{
           articles: articles,
-          language: Gettext.get_locale(BaudrateWeb.Gettext),
-          last_build_date: last_modified,
-          updated: last_modified
+          language: language,
+          updated: updated
         })
 
       xml = SyndicationFeedXML.render(format, assigns)
@@ -205,11 +208,24 @@ defmodule BaudrateWeb.SyndicationFeedController do
       conn
       |> put_resp_content_type(content_type)
       |> put_resp_header("cache-control", "public, max-age=300")
-      |> HTTPCaching.put_last_modified(last_modified)
       |> send_resp(200, xml)
     end
   end
 
-  defp newest_date([article | _]), do: article.inserted_at
-  defp newest_date([]), do: nil
+  # Atom requires `updated`, also of a feed with nothing in it.
+  defp newest_date([]), do: ~U[1970-01-01 00:00:00Z]
+
+  defp newest_date(articles),
+    do: articles |> Enum.map(& &1.updated_at) |> Enum.max(DateTime)
+
+  defp etag({format, language, meta, articles}) do
+    entries =
+      for a <- articles do
+        {a.slug, a.title, a.summary, a.body, a.updated_at, SyndicationFeedXML.author_name(a)}
+      end
+
+    version = Application.spec(:baudrate, :vsn)
+    data = :erlang.term_to_binary({version, format, language, Enum.sort(meta), entries})
+    ~s("#{:sha256 |> :crypto.hash(data) |> Base.url_encode64(padding: false)}")
+  end
 end
