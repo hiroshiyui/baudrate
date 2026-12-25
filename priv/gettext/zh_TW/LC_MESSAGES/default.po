@@ -2129,7 +2129,6 @@ msgstr "置頂"
 #: lib/baudrate_web/live/account_migration_live.html.heex
 #: lib/baudrate_web/live/admin/boards_live.html.heex
 #: lib/baudrate_web/live/followers_live.html.heex
-#: lib/baudrate_web/live/profile_account_live.html.heex
 #: lib/baudrate_web/live/profile_privacy_live.html.heex
 #: lib/baudrate_web/live/profile_security_live.html.heex
 #, elixir-autogen, elixir-format
@@ -2491,11 +2490,6 @@ msgstr "已上傳的圖片"
 #, elixir-autogen, elixir-format
 msgid "Cancel upload"
 msgstr "取消上傳"
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
-msgid "Delete comment"
-msgstr "刪除留言"
 
 #: lib/baudrate_web/components/layouts/root.html.heex
 #, elixir-autogen, elixir-format
@@ -4268,6 +4262,7 @@ msgstr "無期限"
 msgid "Option %{number}"
 msgstr "選項 %{number}"
 
+#: lib/baudrate_web/helpers.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5159,11 +5154,6 @@ msgstr "停用"
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
 #, elixir-autogen, elixir-format
-msgid "Delete this bot and its user account? This cannot be undone."
-msgstr "刪除此機器人及其使用者帳號？此操作無法撤銷。"
-
-#: lib/baudrate_web/live/admin/bots_live.html.heex
-#, elixir-autogen, elixir-format
 msgid "Edit Bot"
 msgstr "編輯機器人"
 
@@ -5513,6 +5503,7 @@ msgstr "請求過於頻繁"
 msgid "Setup is locked. Contact the server operator."
 msgstr "設定精靈已鎖定。請聯絡伺服器管理員。"
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5690,6 +5681,7 @@ msgid "Like, %{count} like"
 msgid_plural "Like, %{count} likes"
 msgstr[0] "按讚，%{count} 個讚"
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
 #, elixir-autogen, elixir-format
@@ -9170,11 +9162,6 @@ msgstr "編輯紀錄 —「%{title}」的留言"
 
 #: lib/baudrate_web/components/comment_components.ex
 #, elixir-autogen, elixir-format
-msgid "Edit comment"
-msgstr "編輯留言"
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
 msgid "Edit your comment"
 msgstr "編輯您的留言"
 
@@ -12411,3 +12398,58 @@ msgstr "您通過驗證的 OpenPGP 公鑰已過期，無法用來加密匯出檔
 #, elixir-autogen, elixir-format
 msgid "Your verified OpenPGP key is revoked, so your export cannot be encrypted to it."
 msgstr "您通過驗證的 OpenPGP 公鑰已撤銷，無法用來加密匯出檔。"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Bookmark comment by %{author}"
+msgstr "將 %{author} 的留言加入書籤"
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete %{draft}"
+msgstr "刪除 %{draft}"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Delete comment by %{author}"
+msgstr "刪除 %{author} 的留言"
+
+#: lib/baudrate_web/live/admin/bots_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete this bot? Its account is closed for good, and what it posted stays under “deleted account”."
+msgstr "要刪除這個機器人嗎？它的帳號會永久關閉，發表過的內容會保留，並顯示為「已刪除的帳號」。"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Edit comment by %{author}"
+msgstr "編輯 %{author} 的留言"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Forward comment by %{author} to a board"
+msgstr "將 %{author} 的留言轉發到看板"
+
+#: lib/baudrate_web/live/profile_account_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Remove %{locale}"
+msgstr "移除 %{locale}"
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Resume %{draft}"
+msgstr "繼續編輯 %{draft}"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The account refused your follow request"
+msgstr "對方已拒絕您的追蹤請求"
+
+#: lib/baudrate_web/live/account_migration_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "To add or remove aliases, confirm your password and use your security key or passkey."
+msgstr "若要新增或移除別名，請確認您的密碼，並使用您的安全金鑰或通行密鑰。"
+
+#: lib/baudrate_web/live/admin/bots_live.ex
+#, elixir-autogen, elixir-format
+msgid "the address did not answer with a feed that can be read"
+msgstr "該網址沒有回傳可讀取的訂閱來源"

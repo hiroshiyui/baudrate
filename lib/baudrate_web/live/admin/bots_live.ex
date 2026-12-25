@@ -33,6 +33,8 @@ defmodule BaudrateWeb.Admin.BotsLive do
 
   use BaudrateWeb, :live_view
 
+  require Logger
+
   on_mount {BaudrateWeb.AuthHooks, :require_admin}
 
   alias Baudrate.Bots
@@ -343,7 +345,12 @@ defmodule BaudrateWeb.Admin.BotsLive do
 
   # A failed answer's body is the remote server's page; the status is enough.
   defp preview_error({:http_error, status, _body}), do: "HTTP #{status}"
-  defp preview_error(reason), do: reason |> inspect() |> String.slice(0, 200)
+
+  # The term is for the log; the page says what it means.
+  defp preview_error(reason) do
+    Logger.info("bots.preview_failed: reason=#{reason |> inspect() |> String.slice(0, 500)}")
+    gettext("the address did not answer with a feed that can be read")
+  end
 
   defp stopped_by_failures?(bot),
     do: not bot.active and bot.error_count >= Bot.max_failures()

@@ -136,7 +136,7 @@ defmodule BaudrateWeb.ProfileAccountLive do
   @impl true
   def handle_event("remove_locale", %{"locale" => locale}, socket) do
     new_locales = Enum.reject(socket.assigns.preferred_locales, &(&1 == locale))
-    save_locales(socket, new_locales)
+    save_locales(socket, new_locales, "profile-languages-heading")
   end
 
   @impl true
@@ -146,7 +146,9 @@ defmodule BaudrateWeb.ProfileAccountLive do
 
     if idx && idx > 0 do
       new_locales = swap(locales, idx, idx - 1)
-      save_locales(socket, new_locales)
+      # At the top there is no "up" button left to keep focus.
+      focus = if idx - 1 == 0, do: "down", else: "up"
+      save_locales(socket, new_locales, "profile-locale-#{focus}-#{locale}")
     else
       {:noreply, socket}
     end
@@ -159,7 +161,8 @@ defmodule BaudrateWeb.ProfileAccountLive do
 
     if idx && idx < length(locales) - 1 do
       new_locales = swap(locales, idx, idx + 1)
-      save_locales(socket, new_locales)
+      focus = if idx + 1 == length(locales) - 1, do: "up", else: "down"
+      save_locales(socket, new_locales, "profile-locale-#{focus}-#{locale}")
     else
       {:noreply, socket}
     end
@@ -224,6 +227,11 @@ defmodule BaudrateWeb.ProfileAccountLive do
 
   defp assign_time_zone_form(socket, zone) do
     assign(socket, :time_zone_form, to_form(%{"time_zone" => zone || ""}, as: :time_zone))
+  end
+
+  defp save_locales(socket, new_locales, focus) do
+    socket = push_event(socket, "focus", %{id: focus})
+    save_locales(socket, new_locales)
   end
 
   defp save_locales(socket, new_locales) do

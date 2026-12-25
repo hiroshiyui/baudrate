@@ -156,8 +156,16 @@ defmodule BaudrateWeb.WelcomeLive do
 
     case consumed do
       [{:ok, avatar_id}] ->
-        Avatar.delete_avatar(user.avatar_id)
-        Auth.update_avatar(user, avatar_id)
+        # The old files go only once the account no longer names them.
+        case Auth.update_avatar(user, avatar_id) do
+          {:ok, updated} ->
+            Avatar.delete_avatar(user.avatar_id)
+            {:ok, updated}
+
+          error ->
+            Avatar.delete_avatar(avatar_id)
+            error
+        end
 
       [{:error, :invalid_image}] ->
         {:error, gettext("Invalid image file.")}

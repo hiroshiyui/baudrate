@@ -42,4 +42,7 @@ defmodule BaudrateWeb.CommentPermalinkLive do
 
   @impl true
   def render(assigns), do: ~H""
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

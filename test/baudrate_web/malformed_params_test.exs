@@ -32,6 +32,26 @@ defmodule BaudrateWeb.MalformedParamsTest do
     end
   end
 
+  test "members' and admins' pages answer", %{conn: conn} do
+    admin = setup_user("admin")
+    conn = log_in_admin(conn, admin)
+
+    for path <- [
+          "/messages?q[]=x",
+          "/messages?q=a%00b",
+          "/admin/moderation-log?action[]=x",
+          "/admin/login-attempts?username[a]=b",
+          "/admin/users?search[]=x",
+          "/admin/users?search=a%00b",
+          "/profile/export?page[]=1"
+        ] do
+      assert {path, 200} == {path, get(conn, path).status}
+    end
+
+    # Nobody to write to: back to the list.
+    assert redirected_to(get(conn, "/messages/new?to[]=x")) == "/messages"
+  end
+
   test "the search and registration forms take anything", %{conn: conn} do
     {:ok, search, _html} = live(conn, "/search")
     render_hook(search, "search", %{"q" => %{"a" => "b"}, "filter_from" => ["x"], "sort" => []})

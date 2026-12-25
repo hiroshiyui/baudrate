@@ -10,7 +10,7 @@ defmodule BaudrateWeb.AccountMigrationLive do
   the destination must list this account.
 
   Changing aliases needs step-up re-authentication (ADR 0022). A successful
-  check unlocks alias management for `@reauth_seconds` seconds in this
+  check (a key or passkey answers it too, ADR 0093) unlocks alias management for `@reauth_seconds` seconds in this
   LiveView process only; every handler re-checks the deadline server-side, and
   a reload locks it again. Lookups run in `start_async/3` because they make
   outbound WebFinger and actor requests, and are limited by
@@ -33,7 +33,7 @@ defmodule BaudrateWeb.AccountMigrationLive do
   import BaudrateWeb.ProfileComponents, only: [totp_wait_note: 1]
 
   alias Baudrate.{AccountMigration, Auth}
-  alias BaudrateWeb.{DataExportLive, RateLimits}
+  alias BaudrateWeb.{DataExportLive, RateLimits, ReauthKeyHook}
 
   import BaudrateWeb.Helpers, only: [extract_peer_ip: 1]
 
@@ -50,6 +50,7 @@ defmodule BaudrateWeb.AccountMigrationLive do
      |> assign(:peer_ip, if(connected?(socket), do: extract_peer_ip(socket), else: "unknown"))
      |> assign(:user_agent, user_agent)
      |> assign(:session_id, Auth.session_id_by_token(session["session_token"]))
+     |> assign(:has_security_keys, Auth.webauthn_enabled?(user))
      |> assign(:reauth_until, nil)
      |> assign(:reauth_form, empty_reauth_form())
      |> assign(:alias_form, empty_alias_form())
@@ -71,13 +72,13 @@ defmodule BaudrateWeb.AccountMigrationLive do
         Auth.verify_reauthentication(
           user,
           params["password"],
-          params["code"],
+          ReauthKeyHook.proof(socket, params["code"]),
           socket.assigns.peer_ip,
           :account_aliases
         )
       end
 
-    socket = assign(socket, :reauth_form, empty_reauth_form())
+    socket = socket |> ReauthKeyHook.clear() |> assign(:reauth_form, empty_reauth_form())
 
     case result do
       :ok ->
@@ -190,10 +191,12 @@ defmodule BaudrateWeb.AccountMigrationLive do
       with :ok <- RateLimits.check_reauth(user.id) do
         AccountMigration.remove_redirect(
           user,
-          %{password: params["password"], code: params["code"]},
+          %{password: params["password"], code: ReauthKeyHook.proof(socket, params["code"])},
           ip_address: socket.assigns.peer_ip
         )
       end
+
+    socket = ReauthKeyHook.clear(socket)
 
     case result do
       {:ok, _updated} ->
@@ -240,7 +243,7 @@ defmodule BaudrateWeb.AccountMigrationLive do
 
   @impl true
   def handle_async(:request_move, {:ok, result}, socket) do
-    socket = socket |> assign(:move_submitting, false) |> assign(:move_form, empty_move_form())
+    socket = assign(socket, :move_submitting, false)
 
     case result do
       {:ok, move} ->
@@ -251,6 +254,7 @@ defmodule BaudrateWeb.AccountMigrationLive do
 
         {:noreply,
          socket
+         |> assign(:move_form, empty_move_form())
          |> load_move_state()
          |> put_flash(:info, message)
          |> assign(:status_message, message)

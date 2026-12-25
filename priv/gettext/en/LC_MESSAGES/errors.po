@@ -154,3 +154,98 @@ msgstr ""
 
 msgid "\"%{pattern}\" may hold only letters, numbers and *"
 msgstr ""
+
+## Changeset messages written as plain strings; `changeset_messages_test.exs`
+## fails when one has no entry here.
+msgid "already has an active export request"
+msgstr ""
+
+msgid "cannot have more than %{max} fields"
+msgstr ""
+
+msgid "contains invalid fields"
+msgstr ""
+
+msgid "has been reserved and is no longer available"
+msgstr ""
+
+msgid "has too many options"
+msgstr ""
+
+msgid "is already banned"
+msgstr ""
+
+msgid "is already blocked"
+msgstr ""
+
+msgid "is already muted"
+msgstr ""
+
+msgid "is already used by a board on this instance"
+msgstr ""
+
+msgid "is already used by a user account on this instance"
+msgstr ""
+
+msgid "is not a poll this site accepts"
+msgstr ""
+
+msgid "is not a valid IANA timezone"
+msgstr ""
+
+msgid "is this instance's own domain"
+msgstr ""
+
+msgid "is this site's own domain"
+msgstr ""
+
+msgid "must be a domain name such as example.social"
+msgstr ""
+
+msgid "must be a domain name such as spam.example"
+msgstr ""
+
+msgid "must be a single line"
+msgstr ""
+
+msgid "must be a valid HTTP or HTTPS URL"
+msgstr ""
+
+msgid "must be after the sanction is issued"
+msgstr ""
+
+msgid "must be an armored OpenPGP public key block"
+msgstr ""
+
+msgid "must be an email address"
+msgstr ""
+
+msgid "must be in the future"
+msgstr ""
+
+msgid "must be lowercase alphanumeric with hyphens"
+msgstr ""
+
+msgid "must be public or unlisted"
+msgstr ""
+
+msgid "must end with the armored block's footer"
+msgstr ""
+
+msgid "must have at least %{min} options"
+msgstr ""
+
+msgid "must have at most %{max} options"
+msgstr ""
+
+msgid "must not exceed %{max} lines"
+msgstr ""
+
+msgid "only allows letters, numbers, and underscores"
+msgstr ""
+
+msgid "option is too long"
+msgstr ""
+
+msgid "would create a circular reference"
+msgstr ""

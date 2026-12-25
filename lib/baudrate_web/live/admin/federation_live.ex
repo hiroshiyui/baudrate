@@ -440,4 +440,7 @@ defmodule BaudrateWeb.Admin.FederationLive do
       audit_result: socket.assigns[:audit_result]
     )
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

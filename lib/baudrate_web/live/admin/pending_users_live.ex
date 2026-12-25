@@ -130,4 +130,7 @@ defmodule BaudrateWeb.Admin.PendingUsersLive do
 
   defp presence(""), do: nil
   defp presence(value), do: value
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

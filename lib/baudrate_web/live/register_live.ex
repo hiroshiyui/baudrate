@@ -239,4 +239,7 @@ defmodule BaudrateWeb.RegisterLive do
         {:noreply, assign(socket, :form, to_form(changeset, as: :user))}
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

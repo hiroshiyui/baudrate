@@ -151,7 +151,7 @@ defmodule BaudrateWeb.CommentComponents do
             phx-click="edit_comment"
             phx-value-id={@comment.id}
             class="comment-edit-button btn btn-sm btn-ghost ml-auto"
-            aria-label={gettext("Edit comment")}
+            aria-label={gettext("Edit comment by %{author}", author: comment_author(@comment))}
           >
             <.icon name="hero-pencil-square" class="size-3" />
           </button>
@@ -164,7 +164,7 @@ defmodule BaudrateWeb.CommentComponents do
               "comment-delete-button btn btn-sm btn-ghost text-error",
               !@can_edit_this && "ml-auto"
             ]}
-            aria-label={gettext("Delete comment")}
+            aria-label={gettext("Delete comment by %{author}", author: comment_author(@comment))}
           >
             <.icon name="hero-trash" class="size-3" />
           </button>
@@ -267,11 +267,7 @@ defmodule BaudrateWeb.CommentComponents do
             phx-click="reply_to"
             phx-value-id={@comment.id}
             class="comment-reply-button text-sm text-base-content/70 hover:text-base-content cursor-pointer"
-            aria-label={
-              gettext("Reply to %{author}",
-                author: display_name(@comment.user || @comment.remote_actor)
-              )
-            }
+            aria-label={gettext("Reply to %{author}", author: comment_author(@comment))}
           >
             {gettext("Reply")}
           </button>
@@ -299,11 +295,7 @@ defmodule BaudrateWeb.CommentComponents do
             aria-pressed={
               to_string(MapSet.member?(@comment_bookmarked_ids || MapSet.new(), @comment.id))
             }
-            aria-label={
-              if MapSet.member?(@comment_bookmarked_ids || MapSet.new(), @comment.id),
-                do: gettext("Remove bookmark"),
-                else: gettext("Bookmark")
-            }
+            aria-label={gettext("Bookmark comment by %{author}", author: comment_author(@comment))}
             title={
               if MapSet.member?(@comment_bookmarked_ids || MapSet.new(), @comment.id),
                 do: gettext("Remove bookmark"),
@@ -328,7 +320,9 @@ defmodule BaudrateWeb.CommentComponents do
             phx-click="toggle_comment_forward"
             phx-value-id={@comment.id}
             class="comment-forward-button btn btn-ghost btn-xs"
-            aria-label={gettext("Forward to Board")}
+            aria-label={
+              gettext("Forward comment by %{author} to a board", author: comment_author(@comment))
+            }
             title={gettext("Forward to Board")}
           >
             <.icon name="hero-arrow-uturn-right" class="size-3" />
@@ -395,7 +389,7 @@ defmodule BaudrateWeb.CommentComponents do
                 autocomplete="off"
                 class="comment-forward-search-input input input-sm input-bordered w-full"
                 aria-label={gettext("Search boards")}
-                role="combobox"
+                aria-describedby={"comment-forward-results-status-#{@comment.id}"}
               />
               <button
                 type="button"
@@ -407,17 +401,33 @@ defmodule BaudrateWeb.CommentComponents do
                 <.icon name="hero-x-mark" class="size-4" />
               </button>
             </.form>
+            <p
+              id={"comment-forward-results-status-#{@comment.id}"}
+              class="comment-forward-results-status sr-only"
+              role="status"
+            >
+              {if String.length(String.trim(@comment_forward_search_query)) >= 2,
+                do:
+                  ngettext(
+                    "%{count} board found",
+                    "%{count} boards found",
+                    length(@comment_forward_search_results),
+                    count: length(@comment_forward_search_results)
+                  ),
+                else: ""}
+            </p>
             <ul
               :if={@comment_forward_search_results != []}
               id={"comment-forward-results-#{@comment.id}"}
-              role="listbox"
+              aria-label={gettext("Matching boards")}
               class="comment-forward-results menu bg-base-200 rounded-box mt-1 shadow-lg max-h-48 overflow-y-auto"
             >
               <li :for={board <- @comment_forward_search_results}>
                 <button
                   phx-click="forward_comment_to_board"
+                  id={"comment-forward-result-#{@comment.id}-#{board.id}"}
                   phx-value-board-id={board.id}
-                  role="option"
+                  type="button"
                   class="comment-forward-result-button"
                 >
                   {board.name}
@@ -544,6 +554,8 @@ defmodule BaudrateWeb.CommentComponents do
   # The peer's own `object["updated"]` is deliberately not read: it is a
   # remote-controlled timestamp, and this only has to say *whether* an edit
   # happened, which our own column already knows.
+  defp comment_author(comment), do: display_name(comment.user || comment.remote_actor)
+
   defp remote_edited?(%{remote_actor_id: id, inserted_at: inserted, updated_at: updated})
        when not is_nil(id) do
     DateTime.diff(updated, inserted) > 5

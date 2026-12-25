@@ -20,4 +20,7 @@ defmodule BaudrateWeb.RecoveryCodesLive do
       {:ok, assign(socket, codes: codes, page_title: gettext("Recovery Codes"))}
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

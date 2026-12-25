@@ -429,4 +429,7 @@ defmodule BaudrateWeb.UserProfileLive do
     |> Baudrate.Content.Markdown.linkify_hashtags()
     |> raw()
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

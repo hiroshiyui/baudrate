@@ -251,7 +251,8 @@ defmodule BaudrateWeb.TimelineLive do
        socket
        |> assign(:selected_post_boards, new_selected)
        |> assign(:post_board_search_query, "")
-       |> assign(:post_board_search_results, [])}
+       |> assign(:post_board_search_results, [])
+       |> push_event("focus", %{id: "post-board-search-input"})}
     else
       _ -> {:noreply, socket}
     end
@@ -261,7 +262,11 @@ defmodule BaudrateWeb.TimelineLive do
     case parse_id(board_id) do
       {:ok, id} ->
         selected = Enum.reject(socket.assigns.selected_post_boards, &(&1.id == id))
-        {:noreply, assign(socket, :selected_post_boards, selected)}
+
+        {:noreply,
+         socket
+         |> assign(:selected_post_boards, selected)
+         |> push_event("focus", %{id: "post-board-search-input"})}
 
       :error ->
         {:noreply, socket}
@@ -534,6 +539,7 @@ defmodule BaudrateWeb.TimelineLive do
 
     {:noreply,
      socket
+     |> focus_reply_button(socket.assigns.replying_to)
      |> assign(:replying_to, nil)
      |> assign(:replies, %{})}
   end
@@ -690,6 +696,12 @@ defmodule BaudrateWeb.TimelineLive do
     end
   end
 
+  # Closing the reply form removes the button that had focus.
+  defp focus_reply_button(socket, nil), do: socket
+
+  defp focus_reply_button(socket, id),
+    do: push_event(socket, "focus", %{id: "timeline-item-reply-#{id}"})
+
   defp do_create_reply(socket, timeline_item, user, body, opts) do
     case Federation.create_timeline_item_reply(timeline_item, user, body, opts) do
       {:ok, _reply} ->
@@ -699,6 +711,7 @@ defmodule BaudrateWeb.TimelineLive do
         {:noreply,
          socket
          |> put_flash(:info, gettext("Reply sent!"))
+         |> focus_reply_button(timeline_item.id)
          |> assign(:replying_to, nil)
          |> assign(:replies, %{})
          |> assign(:uploaded_reply_images, [])
@@ -1111,7 +1124,7 @@ defmodule BaudrateWeb.TimelineLive do
   end
 
   defp format_poll_errors(%Ecto.Changeset{} = changeset) do
-    errors = Ecto.Changeset.traverse_errors(changeset, fn {msg, _opts} -> msg end)
+    errors = Ecto.Changeset.traverse_errors(changeset, &translate_error/1)
 
     cond do
       errors[:options] ->

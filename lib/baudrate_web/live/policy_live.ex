@@ -76,4 +76,7 @@ defmodule BaudrateWeb.PolicyLive do
   def empty_message(:terms), do: gettext("The terms of service have not been published yet.")
   def empty_message(:rules), do: gettext("The site rules have not been published yet.")
   def empty_message(:privacy), do: gettext("The privacy policy has not been published yet.")
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

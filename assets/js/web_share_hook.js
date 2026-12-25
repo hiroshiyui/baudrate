@@ -38,18 +38,7 @@ const WebShareHook = {
       return
     }
 
-    this.el.hidden = false
-    this.el.classList.remove("hidden")
-
-    // Say what the button will actually do. Only when it is the copy that
-    // will run — the share label is already the server-rendered one.
-    if (!this.shareable) {
-      const copyLabel = this.el.dataset.copyLabel
-      if (copyLabel) {
-        this.el.setAttribute("title", copyLabel)
-        this.el.setAttribute("aria-label", copyLabel)
-      }
-    }
+    this.reveal()
 
     this.handler = async (e) => {
       e.preventDefault()
@@ -80,6 +69,27 @@ const WebShareHook = {
     }
 
     this.el.addEventListener("click", this.handler)
+  },
+
+  // The server renders the button hidden, and does so again whenever a patch
+  // changes one of its attributes (the shared address names the page).
+  updated() {
+    if (this.shareable || this.copyable) this.reveal()
+  },
+
+  reveal() {
+    this.el.hidden = false
+    this.el.classList.remove("hidden")
+
+    // Say what the button will actually do. Only when it is the copy that
+    // will run — the share label is already the server-rendered one.
+    if (!this.shareable) {
+      const copyLabel = this.el.dataset.copyLabel
+      if (copyLabel) {
+        this.el.setAttribute("title", copyLabel)
+        this.el.setAttribute("aria-label", copyLabel)
+      }
+    }
   },
 
   destroyed() {

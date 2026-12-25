@@ -176,4 +176,7 @@ defmodule BaudrateWeb.Admin.RulesLive do
   defp log(socket, action, details) do
     Moderation.log_action(socket.assigns.current_user.id, action, details: details)
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

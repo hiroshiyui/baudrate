@@ -30,7 +30,7 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLive do
   @impl true
   def handle_params(params, _uri, socket) do
     page = parse_page(params["page"])
-    username_filter = params["username"] || ""
+    username_filter = BaudrateWeb.Helpers.text_param(params["username"])
 
     opts =
       [page: page]
@@ -62,4 +62,7 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLive do
   defp factor_label("webauthn"), do: gettext("Security key")
   defp factor_label("reauth"), do: gettext("Re-authentication")
   defp factor_label(_), do: gettext("Password")
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

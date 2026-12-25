@@ -43,12 +43,15 @@
 
             <%!-- Attachments toolbar --%>
             <div class="flex items-center gap-1">
-              <.live_file_input upload={@uploads.article_images} class="hidden" />
+              <.live_file_input
+                upload={@uploads.article_images}
+                class="timeline-image-input sr-only peer"
+              />
               <label
                 :if={length(@uploaded_images) < 4}
                 id="timeline-add-images-label"
                 for={@uploads.article_images.ref}
-                class="timeline-add-images btn btn-sm btn-ghost gap-1 cursor-pointer"
+                class="timeline-add-images btn btn-sm btn-ghost gap-1 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
                 aria-label={gettext("Add Images")}
               >
                 <.icon name="hero-photo" class="size-5" />
@@ -515,6 +518,7 @@
               <.icon name="hero-link" class="size-4" />
             </a>
             <button
+              id={"timeline-item-reply-#{item.timeline_item.id}"}
               phx-click="toggle_reply"
               phx-value-id={item.timeline_item.id}
               class="timeline-item-reply btn btn-ghost btn-xs"

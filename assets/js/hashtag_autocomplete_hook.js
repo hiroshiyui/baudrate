@@ -36,7 +36,10 @@ const HashtagAutocompleteHook = {
     this.textarea.addEventListener("input", () => this.onInput())
     this.textarea.addEventListener("keydown", (e) => this.onKeydown(e))
     this.textarea.addEventListener("blur", () => {
-      setTimeout(() => this.hideDropdown(), 150)
+      // Focus may be back by then, with a new word being typed.
+      setTimeout(() => {
+        if (document.activeElement !== this.textarea) this.hideDropdown()
+      }, 150)
     })
 
     this.handleEvent("hashtag_suggestions", ({ tags }) => {
@@ -71,6 +74,15 @@ const HashtagAutocompleteHook = {
     // A LiveView patch of the (server-rendered) textarea drops client-set
     // attributes; re-apply the static autocomplete semantics.
     if (this.textarea) this.applyAutocompleteSemantics()
+    this.attachDropdown()
+  },
+
+  // The list is added inside a server-rendered element, so the patch every
+  // keystroke causes takes it out again.
+  attachDropdown() {
+    if (!this.dropdown) return
+    if (!this.dropdown.isConnected) this.el.appendChild(this.dropdown)
+    this.textarea.setAttribute("aria-controls", this.dropdown.id)
   },
 
   applyAutocompleteSemantics() {
@@ -176,12 +188,9 @@ const HashtagAutocompleteHook = {
       this.dropdown.className = "autocomplete-listbox hashtag-autocomplete-listbox menu bg-base-200 rounded-box shadow-lg absolute z-50 w-64 max-h-48 overflow-y-auto"
       this.dropdown.setAttribute("role", "listbox")
       this.dropdown.id = this.textarea.id + "-autocomplete-list"
-      this.textarea.setAttribute("aria-controls", this.dropdown.id)
-
-      this.el.appendChild(this.dropdown)
     }
     this.applyAutocompleteSemantics()
-    this.textarea.setAttribute("aria-controls", this.dropdown.id)
+    this.attachDropdown()
     this.renderDropdown()
     announceSuggestionCount(this.el.dataset.i18nSuggestions, this.suggestions.length)
   },
@@ -211,7 +220,8 @@ const HashtagAutocompleteHook = {
     })
 
     if (this.selectedIndex >= 0) {
-      const active = document.getElementById(`${listId}-opt-${this.selectedIndex}`)
+      const active = this.dropdown.children[this.selectedIndex]
+      if (!active) return
       this.textarea.setAttribute("aria-activedescendant", active.id)
       active.scrollIntoView({ block: "nearest" })
     } else {

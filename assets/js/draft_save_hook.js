@@ -60,7 +60,7 @@ const DraftSaveHook = {
       // Long enough for the server's reply to have re-rendered the form (or
       // navigated away from it); short enough that a tab closed straight
       // after a failed submit still has the draft back.
-      this._resubmitTimer = setTimeout(() => this._saveDraft(), RESAVE_AFTER_SUBMIT_MS)
+      this._scheduleRecheck()
     }
 
     this.el.addEventListener("input", this._onInput)
@@ -83,6 +83,17 @@ const DraftSaveHook = {
     if (this._resubmitTimer) clearTimeout(this._resubmitTimer)
     this.el.removeEventListener("input", this._onInput)
     this.el.removeEventListener("submit", this._onSubmit)
+  },
+
+  // While the server has not answered (`phx-submit-loading`), whether the post
+  // was accepted is unknown: saving then brought a published post back as a
+  // draft.
+  _scheduleRecheck() {
+    if (this._resubmitTimer) clearTimeout(this._resubmitTimer)
+    this._resubmitTimer = setTimeout(() => {
+      if (this.el.classList.contains("phx-submit-loading")) this._scheduleRecheck()
+      else this._saveDraft()
+    }, RESAVE_AFTER_SUBMIT_MS)
   },
 
   _draftKey() {

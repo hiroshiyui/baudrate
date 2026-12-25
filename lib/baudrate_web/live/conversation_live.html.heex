@@ -304,17 +304,17 @@
             phx-change="validate_dm_images"
             class="conversation-images-form"
           >
+            <.live_file_input
+              upload={@uploads.dm_images}
+              class="conversation-images-input sr-only peer"
+            />
             <label
               for={@uploads.dm_images.ref}
-              class="conversation-images-label btn btn-sm btn-ghost"
+              class="conversation-images-label btn btn-sm btn-ghost peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
             >
               <.icon name="hero-photo" class="size-4" />
               {gettext("Attach images")}
             </label>
-            <.live_file_input
-              upload={@uploads.dm_images}
-              class="conversation-images-input sr-only"
-            />
           </form>
 
           <div
@@ -325,7 +325,11 @@
             <progress value={entry.progress} max="100" class="progress progress-primary w-32">
               {entry.progress}%
             </progress>
-            <span :for={err <- upload_errors(@uploads.dm_images, entry)} class="text-error">
+            <span
+              :for={err <- upload_errors(@uploads.dm_images, entry)}
+              class="conversation-image-error text-error"
+              role="alert"
+            >
               {BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "8 MB", max_files: 4)}
             </span>
             <button

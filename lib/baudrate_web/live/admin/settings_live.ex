@@ -230,4 +230,7 @@ defmodule BaudrateWeb.Admin.SettingsLive do
     |> Enum.reject(&(&1 == ""))
     |> MapSet.new()
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

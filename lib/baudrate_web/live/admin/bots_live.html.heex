@@ -422,7 +422,9 @@
                   phx-click="delete"
                   phx-value-id={bot.id}
                   data-confirm={
-                    gettext("Delete this bot and its user account? This cannot be undone.")
+                    gettext(
+                      "Delete this bot? Its account is closed for good, and what it posted stays under “deleted account”."
+                    )
                   }
                   class="admin-bots-delete-btn btn btn-xs btn-error btn-outline"
                   aria-label={gettext("Delete bot %{username}", username: bot.user.username)}

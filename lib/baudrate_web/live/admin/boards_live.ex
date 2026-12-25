@@ -46,7 +46,11 @@ defmodule BaudrateWeb.Admin.BoardsLive do
   @impl true
   def handle_event("new", _params, socket) do
     changeset = Content.change_board()
-    {:noreply, assign(socket, show_form: true, editing_board: nil, form: to_form(changeset))}
+
+    {:noreply,
+     socket
+     |> assign(show_form: true, editing_board: nil, form: to_form(changeset))
+     |> push_event("focus", %{id: "admin-boards-form-title"})}
   end
 
   @impl true
@@ -57,7 +61,9 @@ defmodule BaudrateWeb.Admin.BoardsLive do
         changeset = Board.update_changeset(board, %{})
 
         {:noreply,
-         assign(socket, show_form: true, editing_board: board, form: to_form(changeset))}
+         socket
+         |> assign(show_form: true, editing_board: board, form: to_form(changeset))
+         |> push_event("focus", %{id: "admin-boards-form-title"})}
 
       :error ->
         {:noreply, socket}
@@ -66,7 +72,10 @@ defmodule BaudrateWeb.Admin.BoardsLive do
 
   @impl true
   def handle_event("cancel", _params, socket) do
-    {:noreply, assign(socket, show_form: false, editing_board: nil, form: nil)}
+    {:noreply,
+     socket
+     |> assign(show_form: false, editing_board: nil, form: nil)
+     |> push_event("focus", %{id: "boards-heading"})}
   end
 
   @impl true
@@ -189,13 +198,18 @@ defmodule BaudrateWeb.Admin.BoardsLive do
 
   @impl true
   def handle_event("close_moderators", _params, socket) do
+    board = socket.assigns.managing_moderators_board
+    focus = if board, do: "admin-boards-moderators-#{board.id}", else: "boards-heading"
+
     {:noreply,
-     assign(socket,
+     socket
+     |> assign(
        managing_moderators_board: nil,
        board_moderators: [],
        active_users: [],
        mod_search_query: ""
-     )}
+     )
+     |> push_event("focus", %{id: focus})}
   end
 
   @impl true
@@ -254,7 +268,11 @@ defmodule BaudrateWeb.Admin.BoardsLive do
         )
 
         moderators = Content.list_board_moderators(board)
-        {:noreply, assign(socket, board_moderators: moderators)}
+
+        {:noreply,
+         socket
+         |> assign(board_moderators: moderators)
+         |> push_event("focus", %{id: "admin-boards-moderators-title"})}
     end
   end
 
@@ -301,12 +319,14 @@ defmodule BaudrateWeb.Admin.BoardsLive do
     moderators = Content.list_board_moderators(board)
 
     {:noreply,
-     assign(socket,
+     socket
+     |> assign(
        managing_moderators_board: board,
        board_moderators: moderators,
        active_users: [],
        mod_search_query: ""
-     )}
+     )
+     |> push_event("focus", %{id: "admin-boards-moderators-title"})}
   end
 
   defp save_new(socket, params) do
@@ -326,6 +346,7 @@ defmodule BaudrateWeb.Admin.BoardsLive do
          socket
          |> assign(show_form: false, editing_board: nil, form: nil)
          |> put_flash(:info, gettext("Board created successfully."))
+         |> push_event("focus", %{id: "boards-heading"})
          |> reload_boards()}
 
       {:error, changeset} ->
@@ -349,6 +370,7 @@ defmodule BaudrateWeb.Admin.BoardsLive do
          socket
          |> assign(show_form: false, editing_board: nil, form: nil)
          |> put_flash(:info, gettext("Board updated successfully."))
+         |> push_event("focus", %{id: "boards-heading"})
          |> reload_boards()}
 
       {:error, changeset} ->

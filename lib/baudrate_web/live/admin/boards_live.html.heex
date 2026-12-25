@@ -406,7 +406,8 @@
                 aria-label={gettext("Moderators of board %{name}", name: board.name)}
                 aria-expanded={
                   to_string(
-                    @managing_moderators_board && @managing_moderators_board.id == board.id
+                    @managing_moderators_board != nil and
+                      @managing_moderators_board.id == board.id
                   )
                 }
               >

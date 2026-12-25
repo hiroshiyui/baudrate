@@ -79,4 +79,7 @@ defmodule BaudrateWeb.TotpVerifyLive do
   def handle_event("webauthn_error", %{"reason" => reason}, socket) do
     {:noreply, put_flash(socket, :error, BaudrateWeb.ReauthKeyHook.error_message(reason))}
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

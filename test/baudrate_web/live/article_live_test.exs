@@ -642,6 +642,34 @@ defmodule BaudrateWeb.ArticleLiveTest do
   end
 
   describe "reply_to and cancel_reply" do
+    test "each reply box starts empty, and focus follows it", ctx do
+      [one, two] =
+        for body <- ["one", "two"] do
+          {:ok, comment} =
+            Content.create_comment(%{
+              "body" => body,
+              "article_id" => ctx.article.id,
+              "user_id" => ctx.user.id
+            })
+
+          comment
+        end
+
+      {:ok, lv, _html} = live(ctx.conn, "/articles/#{ctx.article.slug}")
+      render_hook(lv, "reply_to", %{"id" => to_string(one.id)})
+      assert_push_event(lv, "focus", %{id: "comment_body"})
+      render_hook(lv, "validate_comment", %{"comment" => %{"body" => "meant for one"}})
+      assert render(lv) =~ "meant for one"
+
+      render_hook(lv, "reply_to", %{"id" => to_string(two.id)})
+      refute render(lv) =~ "meant for one"
+
+      render_hook(lv, "cancel_reply", %{})
+      id = "comment-#{two.id}"
+      assert_push_event(lv, "focus", %{id: ^id})
+      assert has_element?(lv, "##{id}")
+    end
+
     test "clicking reply shows reply form and cancel hides it", %{
       conn: conn,
       user: user,

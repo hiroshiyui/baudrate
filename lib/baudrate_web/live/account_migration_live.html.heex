@@ -102,12 +102,17 @@
           id="account-migration-reauth-hint"
           class="account-migration-reauth-hint text-sm text-base-content/70"
         >
-          <%= if @current_user.totp_enabled do %>
-            {gettext(
-              "To add or remove aliases, confirm your password and current authenticator code."
-            )}
-          <% else %>
-            {gettext("To add or remove aliases, confirm your password.")}
+          <%= cond do %>
+            <% @current_user.totp_enabled -> %>
+              {gettext(
+                "To add or remove aliases, confirm your password and current authenticator code."
+              )}
+            <% @has_security_keys -> %>
+              {gettext(
+                "To add or remove aliases, confirm your password and use your security key or passkey."
+              )}
+            <% true -> %>
+              {gettext("To add or remove aliases, confirm your password.")}
           <% end %>
         </p>
         <div class="form-control">
@@ -144,11 +149,18 @@
             pattern="[0-9]{6}"
             maxlength="6"
             autocomplete="one-time-code"
-            required
+            required={not @has_security_keys}
             aria-describedby="reauth-code-hint"
           />
           <.totp_code_hint id="reauth-code-hint" />
         </div>
+        <.reauth_key
+          :if={@has_security_keys}
+          id="account-migration-reauth-key"
+          focus_after="reauth_password"
+          totp_enabled={@current_user.totp_enabled}
+          confirmed={not is_nil(@reauth_assertion)}
+        />
         <button
           id="account-migration-reauth-submit"
           type="submit"
@@ -300,11 +312,18 @@
               pattern="[0-9]{6}"
               maxlength="6"
               autocomplete="one-time-code"
-              required
+              required={not @has_security_keys}
               aria-describedby="account-redirect-code-hint"
             />
             <.totp_code_hint id="account-redirect-code-hint" />
           </div>
+          <.reauth_key
+            :if={@has_security_keys}
+            id="account-redirect-reauth-key"
+            focus_after="account_redirect_password"
+            totp_enabled={@totp_enabled}
+            confirmed={not is_nil(@reauth_assertion)}
+          />
           <button
             id="account-redirect-submit"
             type="submit"

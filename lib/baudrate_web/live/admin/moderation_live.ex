@@ -330,7 +330,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
 
   defp delete_article_now(socket, article_id, params) do
     case Content.get_article(article_id) do
-      nil ->
+      gone when is_nil(gone) or not is_nil(gone.deleted_at) ->
         {:noreply, put_flash(socket, :error, gettext("Article not found."))}
 
       article ->
@@ -394,7 +394,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
 
   defp delete_comment_now(socket, comment_id, params) do
     case Content.get_comment(comment_id) do
-      nil ->
+      gone when is_nil(gone) or not is_nil(gone.deleted_at) ->
         {:noreply, put_flash(socket, :error, gettext("Comment not found."))}
 
       comment ->
@@ -479,4 +479,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
       other_reports: Moderation.other_open_report_counts(reports)
     )
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

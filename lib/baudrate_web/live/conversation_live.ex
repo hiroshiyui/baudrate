@@ -372,7 +372,9 @@ defmodule BaudrateWeb.ConversationLive do
     user = socket.assigns.current_user
     message = Messaging.get_message(message_id)
 
-    if message && message.sender_user_id != user.id do
+    # The member's own message is here already when this page sent it, and not
+    # when another tab did.
+    if message && not Enum.any?(socket.assigns.messages, &(&1.id == message.id)) do
       messages = (socket.assigns.messages ++ [message]) |> Enum.take(-@max_loaded)
       mark_read(socket.assigns.conversation, user, messages)
       {:noreply, assign_messages(socket, messages)}
@@ -485,7 +487,7 @@ defmodule BaudrateWeb.ConversationLive do
   end
 
   defp resolve_conversation(%{"to" => username}, _user) do
-    case Auth.get_user_by_username(username) do
+    case Auth.get_user_by_username(BaudrateWeb.Helpers.text_param(username)) do
       nil -> {:error, :recipient_not_found}
       %{status: status} when status in ["banned", "deleted"] -> {:error, :recipient_not_found}
       recipient -> {:new, recipient}

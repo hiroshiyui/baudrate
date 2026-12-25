@@ -135,3 +135,98 @@ msgstr "「%{pattern}」沒有任何文字或數字"
 
 msgid "\"%{pattern}\" may hold only letters, numbers and *"
 msgstr "「%{pattern}」含有 * 時只能包含文字、數字與 *"
+
+## Changeset messages written as plain strings; `changeset_messages_test.exs`
+## fails when one has no entry here.
+msgid "already has an active export request"
+msgstr "已有進行中的匯出申請"
+
+msgid "cannot have more than %{max} fields"
+msgstr "最多只能有 %{max} 個欄位"
+
+msgid "contains invalid fields"
+msgstr "含有無效的欄位"
+
+msgid "has been reserved and is no longer available"
+msgstr "已被保留，無法再使用"
+
+msgid "has too many options"
+msgstr "選項太多"
+
+msgid "is already banned"
+msgstr "已被封鎖"
+
+msgid "is already blocked"
+msgstr "已被封鎖"
+
+msgid "is already muted"
+msgstr "已被靜音"
+
+msgid "is already used by a board on this instance"
+msgstr "已被本站的看板使用"
+
+msgid "is already used by a user account on this instance"
+msgstr "已被本站的使用者帳號使用"
+
+msgid "is not a poll this site accepts"
+msgstr "不是本站接受的投票"
+
+msgid "is not a valid IANA timezone"
+msgstr "不是有效的 IANA 時區"
+
+msgid "is this instance's own domain"
+msgstr "是本站自己的網域"
+
+msgid "is this site's own domain"
+msgstr "是本站自己的網域"
+
+msgid "must be a domain name such as example.social"
+msgstr "必須是網域名稱，例如 example.social"
+
+msgid "must be a domain name such as spam.example"
+msgstr "必須是網域名稱，例如 spam.example"
+
+msgid "must be a single line"
+msgstr "只能有一行"
+
+msgid "must be a valid HTTP or HTTPS URL"
+msgstr "必須是有效的 HTTP 或 HTTPS 網址"
+
+msgid "must be after the sanction is issued"
+msgstr "必須晚於處分的開始時間"
+
+msgid "must be an armored OpenPGP public key block"
+msgstr "必須是 ASCII 格式的 OpenPGP 公鑰區塊"
+
+msgid "must be an email address"
+msgstr "必須是電子郵件地址"
+
+msgid "must be in the future"
+msgstr "必須是未來的時間"
+
+msgid "must be lowercase alphanumeric with hyphens"
+msgstr "只能使用小寫英文字母、數字與連字號"
+
+msgid "must be public or unlisted"
+msgstr "必須是公開或不公開列出"
+
+msgid "must end with the armored block's footer"
+msgstr "必須以公鑰區塊的結尾行結束"
+
+msgid "must have at least %{min} options"
+msgstr "至少要有 %{min} 個選項"
+
+msgid "must have at most %{max} options"
+msgstr "最多只能有 %{max} 個選項"
+
+msgid "must not exceed %{max} lines"
+msgstr "不可超過 %{max} 行"
+
+msgid "only allows letters, numbers, and underscores"
+msgstr "只能使用英文字母、數字與底線"
+
+msgid "option is too long"
+msgstr "選項太長"
+
+msgid "would create a circular reference"
+msgstr "會造成循環參照"

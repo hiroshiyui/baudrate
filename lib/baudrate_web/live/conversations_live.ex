@@ -49,7 +49,9 @@ defmodule BaudrateWeb.ConversationsLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    query = params |> Map.get("q", "") |> String.trim() |> String.slice(0, 200)
+    query =
+      params["q"] |> BaudrateWeb.Helpers.text_param() |> String.trim() |> String.slice(0, 200)
+
     page = parse_page(params["page"])
 
     cond do

@@ -2130,7 +2130,6 @@ msgstr ""
 #: lib/baudrate_web/live/account_migration_live.html.heex
 #: lib/baudrate_web/live/admin/boards_live.html.heex
 #: lib/baudrate_web/live/followers_live.html.heex
-#: lib/baudrate_web/live/profile_account_live.html.heex
 #: lib/baudrate_web/live/profile_privacy_live.html.heex
 #: lib/baudrate_web/live/profile_security_live.html.heex
 #, elixir-autogen, elixir-format
@@ -2491,11 +2490,6 @@ msgstr ""
 #: lib/baudrate_web/live/timeline_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Cancel upload"
-msgstr ""
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
-msgid "Delete comment"
 msgstr ""
 
 #: lib/baudrate_web/components/layouts/root.html.heex
@@ -4281,6 +4275,7 @@ msgstr ""
 msgid "Option %{number}"
 msgstr ""
 
+#: lib/baudrate_web/helpers.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5173,11 +5168,6 @@ msgstr ""
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
 #, elixir-autogen, elixir-format
-msgid "Delete this bot and its user account? This cannot be undone."
-msgstr ""
-
-#: lib/baudrate_web/live/admin/bots_live.html.heex
-#, elixir-autogen, elixir-format
 msgid "Edit Bot"
 msgstr ""
 
@@ -5516,6 +5506,7 @@ msgstr ""
 msgid "Setup is locked. Contact the server operator."
 msgstr ""
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5698,6 +5689,7 @@ msgid_plural "Like, %{count} likes"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
 #, elixir-autogen, elixir-format
@@ -9188,11 +9180,6 @@ msgstr ""
 
 #: lib/baudrate_web/components/comment_components.ex
 #, elixir-autogen, elixir-format
-msgid "Edit comment"
-msgstr ""
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
 msgid "Edit your comment"
 msgstr ""
 
@@ -12453,4 +12440,59 @@ msgstr ""
 #: lib/baudrate_web/live/data_export_live.ex
 #, elixir-autogen, elixir-format
 msgid "Your verified OpenPGP key is revoked, so your export cannot be encrypted to it."
+msgstr ""
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Bookmark comment by %{author}"
+msgstr ""
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete %{draft}"
+msgstr ""
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Delete comment by %{author}"
+msgstr ""
+
+#: lib/baudrate_web/live/admin/bots_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete this bot? Its account is closed for good, and what it posted stays under “deleted account”."
+msgstr ""
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Edit comment by %{author}"
+msgstr ""
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Forward comment by %{author} to a board"
+msgstr ""
+
+#: lib/baudrate_web/live/profile_account_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Remove %{locale}"
+msgstr ""
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Resume %{draft}"
+msgstr ""
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The account refused your follow request"
+msgstr ""
+
+#: lib/baudrate_web/live/account_migration_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "To add or remove aliases, confirm your password and use your security key or passkey."
+msgstr ""
+
+#: lib/baudrate_web/live/admin/bots_live.ex
+#, elixir-autogen, elixir-format
+msgid "the address did not answer with a feed that can be read"
 msgstr ""

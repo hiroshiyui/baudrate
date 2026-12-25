@@ -387,6 +387,10 @@ defmodule BaudrateWeb.ProfileSecurityLive do
     |> assign(:has_security_keys, credentials != [])
   end
 
+  @doc "The translated errors of the recovery contact form for `fields`."
+  def contact_errors(form, fields),
+    do: for({field, error} <- form.errors, field in fields, do: translate_error(error))
+
   defp empty_contact_form do
     to_form(%{"email" => "", "pgp_public_key" => "", "label" => ""}, as: :contact)
   end

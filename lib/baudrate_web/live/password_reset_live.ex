@@ -140,4 +140,7 @@ defmodule BaudrateWeb.PasswordResetLive do
          )}
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

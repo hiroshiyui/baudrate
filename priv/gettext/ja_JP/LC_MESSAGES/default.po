@@ -2129,7 +2129,6 @@ msgstr "ピン留め"
 #: lib/baudrate_web/live/account_migration_live.html.heex
 #: lib/baudrate_web/live/admin/boards_live.html.heex
 #: lib/baudrate_web/live/followers_live.html.heex
-#: lib/baudrate_web/live/profile_account_live.html.heex
 #: lib/baudrate_web/live/profile_privacy_live.html.heex
 #: lib/baudrate_web/live/profile_security_live.html.heex
 #, elixir-autogen, elixir-format
@@ -2491,11 +2490,6 @@ msgstr "アップロード画像"
 #, elixir-autogen, elixir-format
 msgid "Cancel upload"
 msgstr "アップロードを取り消す"
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
-msgid "Delete comment"
-msgstr "コメントを削除"
 
 #: lib/baudrate_web/components/layouts/root.html.heex
 #, elixir-autogen, elixir-format
@@ -4268,6 +4262,7 @@ msgstr "期限なし"
 msgid "Option %{number}"
 msgstr "選択肢 %{number}"
 
+#: lib/baudrate_web/helpers.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5159,11 +5154,6 @@ msgstr "無効化"
 
 #: lib/baudrate_web/live/admin/bots_live.html.heex
 #, elixir-autogen, elixir-format
-msgid "Delete this bot and its user account? This cannot be undone."
-msgstr "このボットとそのユーザーアカウントを削除しますか？この操作は取り消せません。"
-
-#: lib/baudrate_web/live/admin/bots_live.html.heex
-#, elixir-autogen, elixir-format
 msgid "Edit Bot"
 msgstr "ボットを編集"
 
@@ -5513,6 +5503,7 @@ msgstr "リクエストが多すぎます"
 msgid "Setup is locked. Contact the server operator."
 msgstr "セットアップはロックされています。サーバー管理者にお問い合わせください。"
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
@@ -5690,6 +5681,7 @@ msgid "Like, %{count} like"
 msgid_plural "Like, %{count} likes"
 msgstr[0] "いいね、%{count} 件のいいね"
 
+#: lib/baudrate_web/components/comment_components.ex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/timeline_live.html.heex
 #, elixir-autogen, elixir-format
@@ -9170,11 +9162,6 @@ msgstr "編集履歴 —「%{title}」へのコメント"
 
 #: lib/baudrate_web/components/comment_components.ex
 #, elixir-autogen, elixir-format
-msgid "Edit comment"
-msgstr "コメントを編集"
-
-#: lib/baudrate_web/components/comment_components.ex
-#, elixir-autogen, elixir-format
 msgid "Edit your comment"
 msgstr "コメントを編集"
 
@@ -12411,3 +12398,58 @@ msgstr "検証済みの OpenPGP 公開鍵は期限切れのため、エクスポ
 #, elixir-autogen, elixir-format
 msgid "Your verified OpenPGP key is revoked, so your export cannot be encrypted to it."
 msgstr "検証済みの OpenPGP 公開鍵は失効しているため、エクスポートを暗号化できません。"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Bookmark comment by %{author}"
+msgstr "%{author} さんのコメントをブックマーク"
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete %{draft}"
+msgstr "%{draft} を削除"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Delete comment by %{author}"
+msgstr "%{author} さんのコメントを削除"
+
+#: lib/baudrate_web/live/admin/bots_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Delete this bot? Its account is closed for good, and what it posted stays under “deleted account”."
+msgstr "このボットを削除しますか？ アカウントは完全に閉鎖され、投稿は「削除されたアカウント」として残ります。"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Edit comment by %{author}"
+msgstr "%{author} さんのコメントを編集"
+
+#: lib/baudrate_web/components/comment_components.ex
+#, elixir-autogen, elixir-format
+msgid "Forward comment by %{author} to a board"
+msgstr "%{author} さんのコメントを掲示板に転送"
+
+#: lib/baudrate_web/live/profile_account_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Remove %{locale}"
+msgstr "%{locale} を削除"
+
+#: lib/baudrate_web/live/drafts_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Resume %{draft}"
+msgstr "%{draft} の編集を再開"
+
+#: lib/baudrate_web/live/data_import_live.ex
+#, elixir-autogen, elixir-format
+msgid "The account refused your follow request"
+msgstr "フォローリクエストは拒否されています"
+
+#: lib/baudrate_web/live/account_migration_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "To add or remove aliases, confirm your password and use your security key or passkey."
+msgstr "エイリアスを追加または削除するには、パスワードを確認し、セキュリティキーまたはパスキーを使用してください。"
+
+#: lib/baudrate_web/live/admin/bots_live.ex
+#, elixir-autogen, elixir-format
+msgid "the address did not answer with a feed that can be read"
+msgstr "指定されたアドレスから読み取れるフィードが返されませんでした"

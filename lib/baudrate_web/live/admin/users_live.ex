@@ -56,7 +56,7 @@ defmodule BaudrateWeb.Admin.UsersLive do
         _ -> nil
       end
 
-    search = params["search"] || ""
+    search = BaudrateWeb.Helpers.text_param(params["search"])
     role_filter = valid_role(socket, params["role"])
 
     {:noreply,
@@ -126,7 +126,8 @@ defmodule BaudrateWeb.Admin.UsersLive do
                  socket
                  |> put_flash(:info, gettext("User approved successfully."))
                  |> reload_users()
-                 |> reload_counts()}
+                 |> reload_counts()
+                 |> push_event("focus", %{id: "users-heading"})}
 
               {:error, _changeset} ->
                 {:noreply, put_flash(socket, :error, gettext("Failed to approve user."))}
@@ -286,7 +287,8 @@ defmodule BaudrateWeb.Admin.UsersLive do
        )
      )
      |> reload_users()
-     |> reload_counts()}
+     |> reload_counts()
+     |> push_event("focus", %{id: "users-heading"})}
   end
 
   @impl true
@@ -429,7 +431,8 @@ defmodule BaudrateWeb.Admin.UsersLive do
              socket
              |> put_flash(:info, gettext("User unbanned successfully."))
              |> reload_users()
-             |> reload_counts()}
+             |> reload_counts()
+             |> push_event("focus", %{id: "users-heading"})}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Failed to unban user."))}
@@ -485,4 +488,7 @@ defmodule BaudrateWeb.Admin.UsersLive do
   defp reload_counts(socket) do
     assign(socket, :status_counts, Auth.count_users_by_status())
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

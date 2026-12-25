@@ -137,7 +137,8 @@ defmodule BaudrateWeb.ArticleNewLive do
        socket
        |> assign(:selected_boards, new_selected)
        |> assign(:board_search_query, "")
-       |> assign(:board_search_results, [])}
+       |> assign(:board_search_results, [])
+       |> push_event("focus", %{id: "article-new-board-search-input"})}
     else
       _ -> {:noreply, socket}
     end
@@ -148,7 +149,11 @@ defmodule BaudrateWeb.ArticleNewLive do
     case parse_id(board_id) do
       {:ok, id} ->
         selected = Enum.reject(socket.assigns.selected_boards, &(&1.id == id))
-        {:noreply, assign(socket, :selected_boards, selected)}
+
+        {:noreply,
+         socket
+         |> assign(:selected_boards, selected)
+         |> push_event("focus", %{id: "article-new-board-search-input"})}
 
       :error ->
         {:noreply, socket}
@@ -457,7 +462,7 @@ defmodule BaudrateWeb.ArticleNewLive do
   end
 
   defp format_poll_errors(%Ecto.Changeset{} = changeset) do
-    errors = Ecto.Changeset.traverse_errors(changeset, fn {msg, _opts} -> msg end)
+    errors = Ecto.Changeset.traverse_errors(changeset, &translate_error/1)
 
     cond do
       errors[:options] ->

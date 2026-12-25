@@ -394,9 +394,23 @@
           type="email"
           id="profile-recovery-contact-email"
           name="contact[email]"
+          aria-invalid={
+            to_string(contact_errors(@contact_form, [:email, :email_encrypted]) != [])
+          }
+          aria-describedby={
+            contact_errors(@contact_form, [:email, :email_encrypted]) != [] &&
+              "profile-recovery-contact-email-error"
+          }
           value={@contact_form[:email].value}
           class="profile-recovery-contact-email-input input input-bordered input-sm w-full max-w-sm"
         />
+        <p
+          :if={contact_errors(@contact_form, [:email, :email_encrypted]) != []}
+          id="profile-recovery-contact-email-error"
+          class="profile-recovery-contact-error text-error text-sm mt-1"
+        >
+          {contact_errors(@contact_form, [:email, :email_encrypted]) |> Enum.join(", ")}
+        </p>
       </div>
       <div>
         <label for="profile-recovery-contact-key" class="label label-text">
@@ -405,10 +419,22 @@
         <textarea
           id="profile-recovery-contact-key"
           name="contact[pgp_public_key]"
+          aria-invalid={to_string(contact_errors(@contact_form, [:pgp_public_key]) != [])}
+          aria-describedby={
+            contact_errors(@contact_form, [:pgp_public_key]) != [] &&
+              "profile-recovery-contact-key-error"
+          }
           rows="5"
           placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"
           class="profile-recovery-contact-key-input textarea textarea-bordered textarea-sm w-full font-mono text-xs"
         >{@contact_form[:pgp_public_key].value}</textarea>
+        <p
+          :if={contact_errors(@contact_form, [:pgp_public_key]) != []}
+          id="profile-recovery-contact-key-error"
+          class="profile-recovery-contact-error text-error text-sm mt-1"
+        >
+          {contact_errors(@contact_form, [:pgp_public_key]) |> Enum.join(", ")}
+        </p>
       </div>
       <div>
         <label for="profile-recovery-contact-label" class="label label-text">
@@ -418,17 +444,23 @@
           type="text"
           id="profile-recovery-contact-label"
           name="contact[label]"
+          aria-invalid={to_string(contact_errors(@contact_form, [:label]) != [])}
+          aria-describedby={
+            contact_errors(@contact_form, [:label]) != [] &&
+              "profile-recovery-contact-label-error"
+          }
           value={@contact_form[:label].value}
           maxlength="64"
           class="profile-recovery-contact-label-input input input-bordered input-sm w-full max-w-sm"
         />
+        <p
+          :if={contact_errors(@contact_form, [:label]) != []}
+          id="profile-recovery-contact-label-error"
+          class="profile-recovery-contact-error text-error text-sm mt-1"
+        >
+          {contact_errors(@contact_form, [:label]) |> Enum.join(", ")}
+        </p>
       </div>
-      <p
-        :for={{field, msgs} <- @contact_form.errors |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))}
-        class="profile-recovery-contact-error text-error text-sm"
-      >
-        {to_string(field)}: {msgs |> Enum.map(&translate_error/1) |> Enum.join(", ")}
-      </p>
       <button
         type="submit"
         id="profile-recovery-contact-submit"

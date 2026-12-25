@@ -28,12 +28,12 @@ defmodule BaudrateWeb.Admin.ModerationLogLive do
   @impl true
   def handle_params(params, _uri, socket) do
     page = parse_page(params["page"])
-    action_filter = params["action"]
+    action_filter = BaudrateWeb.Helpers.text_param(params["action"])
 
     opts =
       [page: page]
       |> then(fn opts ->
-        if action_filter && action_filter != "",
+        if action_filter != "",
           do: Keyword.put(opts, :action, action_filter),
           else: opts
       end)
@@ -176,4 +176,7 @@ defmodule BaudrateWeb.Admin.ModerationLogLive do
   def translate_target_type("timeline_reply"), do: gettext("Timeline reply")
   def translate_target_type("announcement"), do: gettext("Announcement")
   def translate_target_type(other), do: other
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

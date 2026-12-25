@@ -105,4 +105,7 @@ defmodule BaudrateWeb.AdminTotpVerifyLive do
 
   @doc false
   defp sanitize_return_to(path), do: BaudrateWeb.Helpers.local_admin_path(path)
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

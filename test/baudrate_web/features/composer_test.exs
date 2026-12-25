@@ -19,6 +19,35 @@ defmodule BaudrateWeb.Features.ComposerTest do
     |> assert_has(Query.css("#article_body-md-preview strong", text: "bold"))
   end
 
+  feature "hashtag suggestions stay while the page updates", ctx do
+    {:ok, _} =
+      Baudrate.Content.create_article(
+        %{
+          "title" => "Tagged",
+          "body" => "about #gardening",
+          "slug" => "tagged-#{System.unique_integer([:positive])}",
+          "user_id" => ctx.user.id
+        },
+        [ctx.board.id]
+      )
+
+    # Each keystroke sends the form, and the patch that answers it used to take
+    # the list out of the page.
+    session =
+      ctx.session
+      |> log_in_via_browser(ctx.user)
+      |> visit("/boards/#{ctx.board.slug}/articles/new")
+      |> fill_in(Query.css("#article_body"), with: "see #gard")
+      |> assert_has(Query.css("[role='listbox'] [role='option']", text: "gardening"))
+
+    # `set_value` types at the end; `send_keys` is refused by this driver.
+    session |> find(Query.css("#article_body")) |> Wallaby.Element.set_value("e")
+
+    session
+    |> assert_has(Query.css("#article_body-autocomplete-list"))
+    |> assert_has(Query.css("[role='listbox'] [role='option']", text: "gardening"))
+  end
+
   feature "an unsent article is kept as a draft, restored, and cleared when posted", %{
     session: session,
     user: user,

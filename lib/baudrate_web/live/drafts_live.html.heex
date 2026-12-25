@@ -55,6 +55,9 @@
             id={"draft-resume-#{draft.id}"}
             navigate={~p"/articles/new?draft=#{draft.id}"}
             class="draft-resume btn btn-sm btn-primary"
+            aria-label={
+              gettext("Resume %{draft}", draft: BaudrateWeb.DraftsLive.draft_heading(draft))
+            }
           >
             {gettext("Resume")}
           </.link>
@@ -64,6 +67,9 @@
             phx-value-id={draft.id}
             data-confirm={gettext("Delete this draft? This cannot be undone.")}
             class="draft-delete btn btn-sm btn-ghost"
+            aria-label={
+              gettext("Delete %{draft}", draft: BaudrateWeb.DraftsLive.draft_heading(draft))
+            }
           >
             {gettext("Delete")}
           </button>

@@ -369,20 +369,23 @@ const MarkdownToolbarHook = {
     }
   },
 
+  leavePreview() {
+    this.isPreview = false;
+    this.el.classList.remove("hidden");
+    this.previewDiv.classList.add("hidden");
+    this.previewBtn.innerHTML = PREVIEW_ICON;
+    this.previewBtn.title = this.i18n.preview || "Preview";
+    this.previewBtn.setAttribute(
+      "aria-label",
+      this.i18n.preview || "Preview",
+    );
+    this.previewBtn.setAttribute("aria-pressed", "false");
+    this.setFormatButtonsDisabled(false);
+  },
+
   togglePreview() {
     if (this.isPreview) {
-      // Switch to Write mode
-      this.isPreview = false;
-      this.el.classList.remove("hidden");
-      this.previewDiv.classList.add("hidden");
-      this.previewBtn.innerHTML = PREVIEW_ICON;
-      this.previewBtn.title = this.i18n.preview || "Preview";
-      this.previewBtn.setAttribute(
-        "aria-label",
-        this.i18n.preview || "Preview",
-      );
-      this.previewBtn.setAttribute("aria-pressed", "false");
-      this.setFormatButtonsDisabled(false);
+      this.leavePreview();
       this.el.focus();
     } else {
       // Switch to Preview mode
@@ -416,7 +419,11 @@ const MarkdownToolbarHook = {
 
   updated() {
     // Re-apply hidden state if LiveView re-patches while in preview mode
-    if (this.isPreview) {
+    if (this.isPreview && this.el.value === "") {
+      // The text was sent: the preview would go on showing it, with the empty
+      // textarea hidden behind it.
+      this.leavePreview();
+    } else if (this.isPreview) {
       this.el.classList.add("hidden");
       if (this.previewDiv) {
         this.previewDiv.classList.remove("hidden");

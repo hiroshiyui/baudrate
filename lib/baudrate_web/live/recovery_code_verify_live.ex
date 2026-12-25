@@ -48,4 +48,7 @@ defmodule BaudrateWeb.RecoveryCodeVerifyLive do
       {:noreply, socket}
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

@@ -135,3 +135,98 @@ msgstr "「%{pattern}」には文字や数字が含まれていません"
 
 msgid "\"%{pattern}\" may hold only letters, numbers and *"
 msgstr "「%{pattern}」は * を含むため、文字・数字・* のみ使えます"
+
+## Changeset messages written as plain strings; `changeset_messages_test.exs`
+## fails when one has no entry here.
+msgid "already has an active export request"
+msgstr "進行中のエクスポート申請がすでにあります"
+
+msgid "cannot have more than %{max} fields"
+msgstr "項目は最大 %{max} 個までです"
+
+msgid "contains invalid fields"
+msgstr "無効な項目が含まれています"
+
+msgid "has been reserved and is no longer available"
+msgstr "予約済みのため使用できません"
+
+msgid "has too many options"
+msgstr "選択肢が多すぎます"
+
+msgid "is already banned"
+msgstr "すでに禁止されています"
+
+msgid "is already blocked"
+msgstr "すでにブロックされています"
+
+msgid "is already muted"
+msgstr "すでにミュートされています"
+
+msgid "is already used by a board on this instance"
+msgstr "このサイトの掲示板ですでに使われています"
+
+msgid "is already used by a user account on this instance"
+msgstr "このサイトのユーザーアカウントですでに使われています"
+
+msgid "is not a poll this site accepts"
+msgstr "このサイトで受け付けられる投票ではありません"
+
+msgid "is not a valid IANA timezone"
+msgstr "有効な IANA タイムゾーンではありません"
+
+msgid "is this instance's own domain"
+msgstr "このサイト自身のドメインです"
+
+msgid "is this site's own domain"
+msgstr "このサイト自身のドメインです"
+
+msgid "must be a domain name such as example.social"
+msgstr "example.social のようなドメイン名を入力してください"
+
+msgid "must be a domain name such as spam.example"
+msgstr "spam.example のようなドメイン名を入力してください"
+
+msgid "must be a single line"
+msgstr "1 行で入力してください"
+
+msgid "must be a valid HTTP or HTTPS URL"
+msgstr "有効な HTTP または HTTPS の URL を入力してください"
+
+msgid "must be after the sanction is issued"
+msgstr "処分の開始より後の日時にしてください"
+
+msgid "must be an armored OpenPGP public key block"
+msgstr "ASCII 形式の OpenPGP 公開鍵ブロックを入力してください"
+
+msgid "must be an email address"
+msgstr "メールアドレスを入力してください"
+
+msgid "must be in the future"
+msgstr "未来の日時にしてください"
+
+msgid "must be lowercase alphanumeric with hyphens"
+msgstr "英小文字、数字、ハイフンのみ使えます"
+
+msgid "must be public or unlisted"
+msgstr "公開または未収載にしてください"
+
+msgid "must end with the armored block's footer"
+msgstr "公開鍵ブロックの終了行で終わる必要があります"
+
+msgid "must have at least %{min} options"
+msgstr "選択肢は %{min} 個以上必要です"
+
+msgid "must have at most %{max} options"
+msgstr "選択肢は最大 %{max} 個までです"
+
+msgid "must not exceed %{max} lines"
+msgstr "%{max} 行以内にしてください"
+
+msgid "only allows letters, numbers, and underscores"
+msgstr "英字、数字、アンダースコアのみ使えます"
+
+msgid "option is too long"
+msgstr "選択肢が長すぎます"
+
+msgid "would create a circular reference"
+msgstr "循環参照になります"

@@ -68,4 +68,7 @@ defmodule BaudrateWeb.ArticleHistoryLive do
   def get_previous_revision(revisions, index) do
     Enum.at(revisions, index + 1)
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

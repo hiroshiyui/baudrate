@@ -138,4 +138,7 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
       domain_block: DomainBlocks.covering_block(domain)
     )
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

@@ -52,7 +52,11 @@
                 class="profile-locale-remove btn btn-sm btn-ghost btn-error"
                 phx-click="remove_locale"
                 phx-value-locale={locale}
-                aria-label={gettext("Remove")}
+                aria-label={
+                  gettext("Remove %{locale}",
+                    locale: BaudrateWeb.Locale.locale_display_name(locale)
+                  )
+                }
               >
                 &times;
               </button>

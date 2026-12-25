@@ -133,4 +133,7 @@ defmodule BaudrateWeb.CommentHistoryLive do
   @doc "Whether a version entry is the live comment rather than a stored revision."
   def current?(%{current?: true}), do: true
   def current?(_), do: false
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

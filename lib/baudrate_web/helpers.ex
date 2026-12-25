@@ -360,6 +360,7 @@ defmodule BaudrateWeb.Helpers do
   def translate_object_type("Note"), do: gettext("Note")
   def translate_object_type("Article"), do: gettext("Article")
   def translate_object_type("Page"), do: gettext("Page")
+  def translate_object_type("Question"), do: gettext("Poll")
   def translate_object_type(other), do: other
 
   @doc """

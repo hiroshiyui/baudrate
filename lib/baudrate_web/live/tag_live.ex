@@ -22,11 +22,7 @@ defmodule BaudrateWeb.TagLive do
     tag = String.downcase(raw_tag)
 
     if Regex.match?(@tag_re, tag) do
-      page =
-        case Integer.parse(params["page"] || "1") do
-          {n, ""} when n > 0 -> n
-          _ -> 1
-        end
+      page = BaudrateWeb.Helpers.parse_page(params["page"])
 
       user = socket.assigns[:current_user]
 
@@ -62,4 +58,7 @@ defmodule BaudrateWeb.TagLive do
       tag: tag
     )
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

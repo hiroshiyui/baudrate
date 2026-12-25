@@ -46,7 +46,8 @@ defmodule BaudrateWeb.DraftsLive do
         {:noreply,
          socket
          |> put_flash(:info, gettext("Draft deleted."))
-         |> load_drafts()}
+         |> load_drafts()
+         |> push_event("focus", %{id: "drafts-heading"})}
 
       :error ->
         {:noreply, socket}

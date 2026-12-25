@@ -198,4 +198,7 @@ defmodule BaudrateWeb.Admin.InvitesLive do
         :active
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

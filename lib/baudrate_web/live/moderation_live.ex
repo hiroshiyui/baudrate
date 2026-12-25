@@ -144,7 +144,7 @@ defmodule BaudrateWeb.ModerationLive do
 
     with :ok <- RateLimits.check_moderator_delete(user.id),
          {:ok, article_id} <- parse_id(id),
-         %{} = article <- Content.get_article(article_id),
+         %{deleted_at: nil} = article <- Content.get_article(article_id),
          true <- Content.can_delete_article?(user, article) do
       report = report(socket, params, article)
       if report, do: Moderation.capture_evidence(report, article)
@@ -179,7 +179,7 @@ defmodule BaudrateWeb.ModerationLive do
 
     with :ok <- RateLimits.check_moderator_delete(user.id),
          {:ok, comment_id} <- parse_id(id),
-         %{} = comment <- Content.get_comment(comment_id),
+         %{deleted_at: nil} = comment <- Content.get_comment(comment_id),
          %{} = article <- Content.get_article(comment.article_id),
          true <- Content.can_delete_comment?(user, comment, article) do
       report = report(socket, params, comment)

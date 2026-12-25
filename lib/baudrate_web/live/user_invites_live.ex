@@ -77,7 +77,8 @@ defmodule BaudrateWeb.UserInvitesLive do
             {:noreply,
              socket
              |> put_flash(:info, gettext("Invite code revoked."))
-             |> load_invite_data(user)}
+             |> load_invite_data(user)
+             |> push_event("focus", %{id: "user-invites-heading"})}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Failed to revoke invite code."))}
@@ -123,4 +124,7 @@ defmodule BaudrateWeb.UserInvitesLive do
         :active
     end
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

@@ -243,4 +243,7 @@ defmodule BaudrateWeb.ArticleEditLive do
     updated = Enum.map(socket.assigns[key], fn i -> if i.id == image.id, do: image, else: i end)
     assign(socket, key, updated)
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end

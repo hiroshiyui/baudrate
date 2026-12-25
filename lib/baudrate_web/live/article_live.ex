@@ -466,7 +466,8 @@ defmodule BaudrateWeb.ArticleLive do
        # thought.
        |> assign(:replying_to, nil)
        |> assign(:editing, id)
-       |> assign(:comment_edit_form, form)}
+       |> assign(:comment_edit_form, form)
+       |> push_event("focus", %{id: "comment_edit_body"})}
     else
       _ -> {:noreply, socket}
     end
@@ -474,7 +475,11 @@ defmodule BaudrateWeb.ArticleLive do
 
   @impl true
   def handle_event("cancel_comment_edit", _params, socket) do
-    {:noreply, socket |> assign(:editing, nil) |> assign(:comment_edit_form, nil)}
+    {:noreply,
+     socket
+     |> focus_comment(socket.assigns.editing)
+     |> assign(:editing, nil)
+     |> assign(:comment_edit_form, nil)}
   end
 
   @impl true
@@ -514,7 +519,13 @@ defmodule BaudrateWeb.ArticleLive do
     case parse_id(comment_id) do
       {:ok, id} ->
         socket = clear_uploaded_comment_images(socket)
-        {:noreply, socket |> assign(:editing, nil) |> assign(:replying_to, id)}
+
+        {:noreply,
+         socket
+         |> assign(:editing, nil)
+         |> assign(:replying_to, id)
+         |> reset_comment_form()
+         |> push_event("focus", %{id: "comment_body"})}
 
       :error ->
         {:noreply, socket}
@@ -524,7 +535,12 @@ defmodule BaudrateWeb.ArticleLive do
   @impl true
   def handle_event("cancel_reply", _params, socket) do
     socket = clear_uploaded_comment_images(socket)
-    {:noreply, assign(socket, :replying_to, nil)}
+
+    {:noreply,
+     socket
+     |> focus_comment(socket.assigns.replying_to)
+     |> assign(:replying_to, nil)
+     |> reset_comment_form()}
   end
 
   @impl true
@@ -805,6 +821,7 @@ defmodule BaudrateWeb.ArticleLive do
            |> assign(:poll, updated_poll)
            |> assign(:user_votes, user_votes)
            |> assign(:has_voted, true)
+           |> push_event("focus", %{id: "poll-heading"})
            |> put_flash(:info, gettext("Vote recorded."))}
 
         {:error, :poll_closed} ->
@@ -1133,6 +1150,7 @@ defmodule BaudrateWeb.ArticleLive do
         {:noreply,
          socket
          |> load_comments(socket.assigns.comment_page)
+         |> push_event("focus", %{id: "comments-heading"})
          |> put_flash(:info, gettext("Comment deleted."))}
 
       {:error, _} ->
@@ -1185,11 +1203,12 @@ defmodule BaudrateWeb.ArticleLive do
       |> Map.put("parent_id", replying_to)
 
     case Content.submit_comment(attrs, image_ids: image_ids) do
-      {:ok, _comment} ->
+      {:ok, comment} ->
         {:noreply,
          socket
          |> load_comments(socket.assigns.comment_page)
-         |> assign(:comment_form, to_form(Content.change_comment(), as: :comment))
+         |> focus_comment(comment.id)
+         |> reset_comment_form()
          |> assign(:replying_to, nil)
          |> assign(:uploaded_comment_images, [])
          |> put_flash(:info, gettext("Comment posted."))}
@@ -1199,7 +1218,8 @@ defmodule BaudrateWeb.ArticleLive do
       {:held, _held} ->
         {:noreply,
          socket
-         |> assign(:comment_form, to_form(Content.change_comment(), as: :comment))
+         |> push_event("focus", %{id: "comments-heading"})
+         |> reset_comment_form()
          |> assign(:replying_to, nil)
          |> assign(:uploaded_comment_images, [])
          |> put_flash(:info, BaudrateWeb.Helpers.held_post_message())}
@@ -1271,6 +1291,17 @@ defmodule BaudrateWeb.ArticleLive do
       {:noreply, socket}
     end
   end
+
+  # The root composer and every reply box render the one `@comment_form`: text
+  # typed under one comment must not be waiting under the next.
+  defp reset_comment_form(socket),
+    do: assign(socket, :comment_form, to_form(Content.change_comment(), as: :comment))
+
+  # Opening and closing a form removes the button that did it, and focus with
+  # it. A comment that landed on another page has no element, and then the
+  # event does nothing.
+  defp focus_comment(socket, nil), do: socket
+  defp focus_comment(socket, id), do: push_event(socket, "focus", %{id: "comment-#{id}"})
 
   defp clear_uploaded_comment_images(socket) do
     for image <- socket.assigns.uploaded_comment_images do
@@ -1346,6 +1377,7 @@ defmodule BaudrateWeb.ArticleLive do
          |> assign(:editing, nil)
          |> assign(:comment_edit_form, nil)
          |> load_comments(socket.assigns.comment_page)
+         |> focus_comment(comment.id)
          |> put_flash(:info, gettext("Comment updated."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->

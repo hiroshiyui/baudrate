@@ -44,6 +44,19 @@ defmodule BaudrateWeb.AccountMigrationLiveTest do
     |> render_submit()
   end
 
+  test "a security key answers for a member without an authenticator app", ctx do
+    key = Baudrate.WebAuthnKeys.enroll(ctx.user)
+    {:ok, lv, _html} = live(ctx.conn, "/profile/move")
+
+    # The password alone is not enough any more.
+    unlock(lv)
+    refute has_element?(lv, "#account-alias-add-form")
+
+    Baudrate.WebAuthnKeys.press(lv, key, "account-migration-reauth-key")
+    unlock(lv)
+    assert has_element?(lv, "#account-alias-add-form")
+  end
+
   test "requires authentication" do
     assert {:error, {:redirect, %{to: "/login" <> _}}} = live(build_conn(), "/profile/move")
   end

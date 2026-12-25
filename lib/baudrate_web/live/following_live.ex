@@ -85,4 +85,7 @@ defmodule BaudrateWeb.FollowingLive do
     </span>
     """
   end
+
+  @impl true
+  def handle_info(_msg, socket), do: {:noreply, socket}
 end
