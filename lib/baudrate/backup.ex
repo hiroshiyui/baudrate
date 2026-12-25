@@ -59,7 +59,8 @@ defmodule Baudrate.Backup do
   @spec dump_db_to(String.t(), String.t()) :: {:ok, String.t()} | {:error, String.t()}
   def dump_db_to(output_path, format \\ "custom") when format in @formats do
     {env, pg_args} = pg_env(repo_config())
-    format_args = if format == "custom", do: ["-Fc"], else: []
+    # A plain dump cannot be told to drop at restore time, as `pg_restore` can.
+    format_args = if format == "custom", do: ["-Fc"], else: ["--clean", "--if-exists"]
 
     run("pg_dump", format_args ++ ["-f", output_path] ++ pg_args, env, output_path)
   end
@@ -114,7 +115,9 @@ defmodule Baudrate.Backup do
 
   @doc """
   Restores the database from a `.dump` (`pg_restore --clean`) or `.sql`
-  (`psql`) file. Overwrites the current database contents.
+  (`psql`) file. Overwrites the current database contents. A `.sql` restore is
+  one transaction: at the first error nothing is changed and an error is
+  returned.
   """
   @spec restore_db(String.t()) :: {:ok, String.t()} | {:error, String.t()}
   def restore_db(backup_file) do
@@ -133,7 +136,14 @@ defmodule Baudrate.Backup do
         )
 
       String.ends_with?(backup_file, ".sql") ->
-        run("psql", pg_args ++ ["-f", backup_file], env, backup_file)
+        # Without ON_ERROR_STOP, psql runs past every error and exits 0.
+        run(
+          "psql",
+          ["--no-psqlrc", "--set=ON_ERROR_STOP=1", "--single-transaction", "--quiet"] ++
+            pg_args ++ ["-f", backup_file],
+          env,
+          backup_file
+        )
 
       true ->
         {:error,

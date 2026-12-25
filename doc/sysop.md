@@ -2228,6 +2228,10 @@ sudo -u baudrate sh -c 'set -a; . /opt/baudrate/env/baudrate.env; set +a;
 #   format: "sql" writes plain SQL instead of pg_restore's custom format
 ```
 
+A `.sql` restore is one transaction: at the first error it changes nothing and
+fails. A `.sql` file made before v2.7.2 does not drop the tables it replaces, so
+restore it into an empty database.
+
 Restore those with `Baudrate.Release.restore("…dump", "…tar.gz")`.
 From a source checkout:
 

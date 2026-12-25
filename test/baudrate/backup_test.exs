@@ -33,6 +33,31 @@ defmodule Baudrate.BackupTest do
     String.split(out, "\n", trim: true)
   end
 
+  describe "a plain SQL backup" do
+    setup %{backups: backups} do
+      File.mkdir_p!(backups)
+      %{sql: Path.join(backups, "restore.sql")}
+    end
+
+    test "a restore that meets an error says so and changes nothing", %{sql: sql} do
+      File.write!(sql, "CREATE TABLE restore_probe (id int);\nSELECT no_such_function();\n")
+      assert {:error, message} = Backup.restore_db(sql)
+      assert message =~ "no_such_function"
+
+      File.write!(sql, "SELECT 'restore_probe'::regclass;\n")
+      assert {:error, message} = Backup.restore_db(sql)
+      assert message =~ "restore_probe"
+
+      File.write!(sql, "SELECT 1;\n")
+      assert {:ok, ^sql} = Backup.restore_db(sql)
+    end
+
+    test "a dump drops what it replaces, or it could not be restored", %{sql: sql} do
+      assert {:ok, ^sql} = Backup.dump_db_to(sql, "sql")
+      assert File.read!(sql) =~ "DROP TABLE IF EXISTS public.users"
+    end
+  end
+
   test "resolves the uploads symlink to the real directory", %{shared: shared} do
     {:ok, real_shared} = Baudrate.DataPortability.Files.realpath(shared)
     assert Backup.uploads_dir() == {:ok, real_shared}
