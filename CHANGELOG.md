@@ -13,11 +13,14 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 - **Two new themes, Text Mode and Text Mode Dark**, look like a 1990s BBS or DOS
   program. One CJK character is exactly as wide as two letters, so mixed text
-  lines up. An admin can choose them in the settings; the default is unchanged
+  lines up. They are the default for new sites (see Changed)
   ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
 ### Changed
 
+- **Text Mode is now the default theme pair**, in place of Mac OS X (Aqua). A site
+  that has saved its settings keeps the themes it has. A site that never did gets
+  Text Mode on upgrade; to keep Aqua, choose it under *Admin → Settings*.
 - **On a desktop the header is one line high**, with the menus on the left, and a
   status line along the bottom shows the page, what is unread, your account and
   the clock the page uses. Phones keep the bottom dock.

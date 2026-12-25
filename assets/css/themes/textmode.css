@@ -81,7 +81,8 @@
 
 @plugin "../../vendor/daisyui-theme" {
   name: "textmode";
-  default: false;
+  /* What a browser without JavaScript shows: nothing sets data-theme there. */
+  default: true;
   prefersdark: false;
   color-scheme: "light";
   --color-base-100: #dcdcdc;
@@ -100,10 +101,9 @@
   --color-info-content: #ffffff;
   --color-success: #005a00;
   --color-success-content: #ffffff;
-  /* A fill only; warning-coloured text takes --color-warning-fg. */
+  /* A fill only; warning-coloured text takes --color-warning-fg, set below. */
   --color-warning: #ffff55;
   --color-warning-content: #000000;
-  --color-warning-fg: #6b3a00;
   --color-error: #a00000;
   --color-error-content: #ffffff;
   --radius-selector: 0rem;
@@ -119,7 +119,7 @@
 @plugin "../../vendor/daisyui-theme" {
   name: "textmodedark";
   default: false;
-  prefersdark: false;
+  prefersdark: true;
   color-scheme: "dark";
   --color-base-100: #0000aa;
   --color-base-200: #000090;
@@ -150,6 +150,18 @@
   --border: 1px;
   --depth: 0;
   --noise: 0;
+}
+
+/* Not in the palette above: the default theme's tokens also land on :root, and
+   every theme that names no colour for warning text would inherit this brown. */
+[data-theme="textmode"] {
+  --color-warning-fg: #6b3a00;
+}
+
+@media not (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-warning-fg: #6b3a00;
+  }
 }
 
 :is([data-theme="textmode"], [data-theme="textmodedark"]) {

@@ -48,7 +48,7 @@
   curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui-theme.js
   We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
   on Elixir colors. Build your own at: https://daisyui.com/theme-generator/
-  The instance defaults are the Mac OS X (Aqua) pair (see themes/aquaosx*.css and
+  The instance defaults are the text mode pair (see themes/textmode.css and
   Baudrate.Setup.default_light_theme/0, default_dark_theme/0); "light"/"dark" remain
   selectable under Admin → Settings → Theme. */
 @plugin "../vendor/daisyui-theme" {
@@ -165,7 +165,7 @@
 
 /* Use the data attribute for dark mode — matches every dark theme registered in
    this file: the upstream `dark` fallback, the built-in daisyUI dark themes, and
-   the instance-default Aqua dark theme `aquaosxdark` (themes/aquaosx-dark.css).
+   our own `aquaosxdark` and `textmodedark` (themes/).
    When registering a new dark theme, add it here too. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=synthwave], [data-theme=synthwave] *, [data-theme=halloween], [data-theme=halloween] *, [data-theme=forest], [data-theme=forest] *, [data-theme=aqua], [data-theme=aqua] *, [data-theme=black], [data-theme=black] *, [data-theme=luxury], [data-theme=luxury] *, [data-theme=dracula], [data-theme=dracula] *, [data-theme=night], [data-theme=night] *, [data-theme=coffee], [data-theme=coffee] *, [data-theme=business], [data-theme=business] *, [data-theme=dim], [data-theme=dim] *, [data-theme=sunset], [data-theme=sunset] *, [data-theme=abyss], [data-theme=abyss] *, [data-theme=aquaosxdark], [data-theme=aquaosxdark] *, [data-theme=textmodedark], [data-theme=textmodedark] *));
 
@@ -199,7 +199,7 @@ textarea {
   text-autospace: no-autospace;
 }
 
-/* The site name/logo always renders in Roboto Slab (the default themes' body
+/* The site name/logo always renders in Roboto Slab (the Light and Dark themes' body
    font), even under themes that override `--font-sans` — e.g. the Aqua theme
    uses the Apple system stack, but the brand should stay consistent. */
 .site-name {

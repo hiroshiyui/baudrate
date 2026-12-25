@@ -124,8 +124,8 @@ defmodule Baudrate.Setup do
     "guest.view_content" => "View published content"
   }
 
-  @default_light_theme "aquaosx"
-  @default_dark_theme "aquaosxdark"
+  @default_light_theme "textmode"
+  @default_dark_theme "textmodedark"
 
   @daisyui_themes [
     # Light themes
@@ -150,8 +150,8 @@ defmodule Baudrate.Setup do
     {"caramellatte", "Caramellatte", :light},
     {"silk", "Silk", :light},
     {"nord", "Nord", :light},
-    {"aquaosx", "Mac OS X (Aqua) (Default)", :light},
-    {"textmode", "Text Mode", :light},
+    {"aquaosx", "Mac OS X (Aqua)", :light},
+    {"textmode", "Text Mode (Default)", :light},
     # Dark themes
     {"dark", "Dark", :dark},
     {"synthwave", "Synthwave", :dark},
@@ -167,8 +167,8 @@ defmodule Baudrate.Setup do
     {"dim", "Dim", :dark},
     {"sunset", "Sunset", :dark},
     {"abyss", "Abyss", :dark},
-    {"aquaosxdark", "Mac OS X (Aqua) Dark (Default)", :dark},
-    {"textmodedark", "Text Mode Dark", :dark}
+    {"aquaosxdark", "Mac OS X (Aqua) Dark", :dark},
+    {"textmodedark", "Text Mode Dark (Default)", :dark}
   ]
 
   @daisyui_theme_names Enum.map(@daisyui_themes, fn {name, _, _} -> name end)

@@ -236,15 +236,15 @@ Configure at `/admin/settings`:
 | `ap_domain_allowlist` | text | `""` | Comma-separated allowed domains |
 | `ap_authorized_fetch` | boolean | `"false"` | Require HTTP Signatures on AP GET requests |
 | `ap_blocklist_audit_url` | string | `""` | External known-bad-actor list URL |
-| `theme_light` | enum | `"aquaosx"` | DaisyUI theme for light mode (23 options; default "Mac OS X (Aqua)") |
-| `theme_dark` | enum | `"aquaosxdark"` | DaisyUI theme for dark mode (16 options; default "Mac OS X (Aqua) Dark") |
+| `theme_light` | enum | `"textmode"` | DaisyUI theme for light mode (23 options; default "Text Mode") |
+| `theme_dark` | enum | `"textmodedark"` | DaisyUI theme for dark mode (16 options; default "Text Mode Dark") |
 
 The **Mac OS X (Aqua)** light theme (`aquaosx`) reproduces the Aqua look: glossy
 gel buttons, the iconic blue "default" button with a soft focus glow, hairline
 white "windows" (cards/modals/dropdowns) with soft drop shadows, rounded
 segmented controls, and rounded blue-gel WebKit scrollbars. It uses the native
-Apple UI font stack (no bundled webfont). It is the default light theme; any
-other can be chosen under *Admin → Settings → Theme (light)*. Both its palette (the `aquaosx` DaisyUI theme block — named that
+Apple UI font stack (no bundled webfont). It was the default light theme before
+3.0.0. Both its palette (the `aquaosx` DaisyUI theme block — named that
 way because DaisyUI already ships a dark theme called `aqua`) and its glossy
 chrome (the `[data-theme="aquaosx"]` layer) live in the standalone
 `assets/css/themes/aquaosx.css`, which `assets/css/app.css` pulls in via
@@ -253,18 +253,17 @@ keeping the chrome overrides late in the cascade).
 
 Its dark-scheme sibling, **Mac OS X (Aqua) Dark** (`aquaosxdark`), keeps the same
 gel chrome and Aqua-blue default button on graphite windows and dark input
-wells. It is the default dark theme, so a fresh instance shows the matching Aqua
-look whichever scheme the visitor's browser or the header toggle picks; any
-other can be chosen under *Admin → Settings → Theme (dark)*. Instances that
-already saved a theme choice keep it. It lives in `assets/css/themes/aquaosx-dark.css`;
+wells. It lives in `assets/css/themes/aquaosx-dark.css`;
 the two files mirror each other rule for rule, so a chrome change in one should
 be made in both.
 
 **Text Mode** (`textmode`) and **Text Mode Dark** (`textmodedark`) look like a
 1990s BBS or DOS program: a fixed-width font in which one CJK character is as
 wide as two letters, square corners and line frames, on
-paper grey or on DOS blue with grey menus and dialogs. Choose them together under
-*Admin → Settings*. Both live in `assets/css/themes/textmode.css`
+paper grey or on DOS blue with grey menus and dialogs. They are the default since
+3.0.0, so a fresh instance shows them whichever scheme the visitor's browser or
+the header toggle picks; any other can be chosen under *Admin → Settings*. An
+instance that already saved its settings keeps its themes. Both live in `assets/css/themes/textmode.css`
 ([ADR 0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
 ---

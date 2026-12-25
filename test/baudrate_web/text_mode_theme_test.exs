@@ -49,14 +49,36 @@ defmodule BaudrateWeb.TextModeThemeTest do
   end
 
   test "both themes can be chosen, and `dark:` styles apply to the dark one" do
-    assert {"Text Mode", "textmode"} in Baudrate.Setup.light_theme_options()
-    assert {"Text Mode Dark", "textmodedark"} in Baudrate.Setup.dark_theme_options()
+    assert {"Text Mode (Default)", "textmode"} in Baudrate.Setup.light_theme_options()
+    assert {"Text Mode Dark (Default)", "textmodedark"} in Baudrate.Setup.dark_theme_options()
     assert @app_css =~ "[data-theme=textmodedark] *"
   end
 
-  defp palette(theme) do
+  # `data-theme` is set by a script, so without JavaScript the stylesheet's own
+  # default shows. Its tokens also land on :root, where every other theme
+  # inherits the ones it does not set: only daisyUI's own may be in there.
+  test "the stylesheet's default is the site's default, and leaks no colour" do
+    files = ["assets/css/app.css" | Path.wildcard("assets/css/themes/*.css")]
+    themes = Enum.map_join(files, "\n", &File.read!/1)
+    named = fn flag -> ~r/name: "([a-z]+)";[^}]*?\b#{flag}: true;/s end
+
+    assert Regex.scan(named.("default"), themes, capture: :all_but_first) ==
+             [[Baudrate.Setup.default_light_theme()]]
+
+    assert Regex.scan(named.("prefersdark"), themes, capture: :all_but_first) ==
+             [[Baudrate.Setup.default_dark_theme()]]
+
+    refute plugin_block("textmode") =~ "-fg:"
+  end
+
+  defp plugin_block(theme) do
     [_, block] = Regex.run(~r/name: "#{theme}";(.*?)\n\}/s, @css)
-    palette = colours(block)
+    block
+  end
+
+  defp palette(theme) do
+    own = Regex.run(~r/^\[data-theme="#{theme}"\] \{(.*?)\n\}/ms, @css)
+    palette = colours(plugin_block(theme) <> Enum.at(own, 1))
     assert map_size(palette) == 21
     palette
   end
