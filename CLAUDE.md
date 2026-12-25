@@ -281,7 +281,8 @@ that kind goes in it.
 - `Repo.sanitize_like/1` for ILIKE input. Avatar sizes are integers `[120, 48, 36, 24]`.
 
 ### Operations and infrastructure
-- A root Ansible task never acts on a path the service user or another local user can swap
+- A root Ansible task never acts on a path the service user or another local user can swap,
+  and no unit uses `EnvironmentFile=` (`baudrate-with-env` reads it as the service user)
   (`ansible_privilege_test.exs`).
 - **One node** (ADR 0033): no clustering, no shared rate-limit store; security state
   lives in the database, never ETS.

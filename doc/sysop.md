@@ -162,6 +162,7 @@ mix ecto.reset  # Drop, recreate, re-migrate
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `4000` | HTTP listening port |
+| `LISTEN_IP` | `127.0.0.1` | Address the app listens on. Set it (`::` for every interface) only when the reverse proxy is on another host, together with `BAUDRATE_TRUSTED_PROXIES` and a firewall. Ansible: `listen_ip` |
 | `POOL_SIZE` | `10` | Database connection pool size |
 | `ECTO_IPV6` | unset | Set to `"true"` for IPv6 database connections |
 | `DATABASE_SSL` | `"true"` | Set to `"false"` for non-SSL local databases |
@@ -1729,7 +1730,7 @@ nginx -t && systemctl reload nginx
   cannot spoof rate-limit / audit IPs through the header.
 
   IPv4-mapped IPv6 addresses (`::ffff:a.b.c.d`) are treated as the IPv4
-  address they carry. On the default dual-stack bind (`{0, 0, 0, 0, 0, 0, 0, 0}`),
+  address they carry. On a dual-stack bind (`LISTEN_IP=::`),
   Nginx on `127.0.0.1` connects as `::ffff:127.0.0.1`, and it still matches the
   `127.0.0.1` entry. Before v1.15.0 it did not: the header was ignored and every
   request was logged and rate-limited as coming from the proxy.
@@ -1738,10 +1739,8 @@ nginx -t && systemctl reload nginx
   client addresses rather than `127.0.0.1` or `::ffff:127.0.0.1`. Other
   IPv4-embedding prefixes (NAT64 `64:ff9b::/96`, 6to4) are *not* unwrapped, so
   list them explicitly if a proxy really connects that way.
-- **Bind Phoenix to localhost only** if Nginx and Phoenix run on the same
-  machine. In `runtime.exs`, change `ip: {0, 0, 0, 0, 0, 0, 0, 0}` to
-  `ip: {127, 0, 0, 1}` (IPv4) or `ip: {0, 0, 0, 0, 0, 0, 0, 1}` (IPv6
-  loopback) to prevent direct access bypassing Nginx.
+- **Phoenix listens on `127.0.0.1` only**, so nothing on the network can skip
+  Nginx. When Nginx runs on another machine, set `LISTEN_IP`.
 
 #### Obtaining TLS Certificates
 
@@ -2522,8 +2521,8 @@ bin/server
 PHX_SERVER=true bin/baudrate start
 ```
 
-The endpoint binds to `{0, 0, 0, 0, 0, 0, 0, 0}` (all IPv6/IPv4 interfaces)
-on the configured `PORT` (default 4000).
+The endpoint binds to `LISTEN_IP` (default `127.0.0.1`) on the configured
+`PORT` (default 4000).
 
 ### Near-Zero Downtime Deploys
 
@@ -2784,7 +2783,7 @@ current/bin/baudrate rpc "Baudrate.Release.backfill_ap_ids()"
 Logs land in the production node's stdout (`journalctl -u baudrate.service`).
 
 **In a one-shot eval VM** — `eval` boots a fresh VM, so it needs the
-`DATABASE_URL` and friends from the systemd EnvironmentFile to be
+`DATABASE_URL` and friends from the environment file to be
 present in the shell. The task uses `Ecto.Migrator.with_repo/2` so it
 starts only the repo (not the endpoint), avoiding the port-4000
 collision with the live node:
