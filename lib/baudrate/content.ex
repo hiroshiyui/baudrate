@@ -121,6 +121,7 @@ defmodule Baudrate.Content do
   defdelegate announce_arrival(article, board_ids), to: Articles
   defdelegate cross_post_article(article, board_ids), to: Articles
   defdelegate forward_article_to_board(article, board, user), to: Articles
+  defdelegate widens_audience?(article, board), to: Articles
   defdelegate forward_timeline_item_to_board(timeline_item, board, user), to: Articles
   defdelegate forward_comment_to_board(comment, board, user), to: Articles
   defdelegate remove_article_from_board(article, board, user), to: Articles

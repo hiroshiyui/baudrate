@@ -1,6 +1,6 @@
 # 0095 — An article already here is not linked into a wider board
 
-- **Status:** Accepted
+- **Status:** Accepted; extended to forwarding the article itself by [0098](0098-forwarding-never-widens-who-can-read-an-article.md)
 - **Date:** 2026-12-25
 - **Deciders:** Baudrate maintainers
 - **Related:** [0016](0016-authorization-at-the-context-boundary.md) (the

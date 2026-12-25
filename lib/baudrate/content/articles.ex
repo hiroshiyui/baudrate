@@ -694,9 +694,11 @@ defmodule Baudrate.Content.Articles do
   @doc """
   Forwards an article to a board.
 
-  Admins and authors can always forward. Other authenticated users can
+  Admins and authors can forward any article. Other authenticated users can
   forward articles with `forwardable: true` and `public` or `unlisted`
-  visibility.
+  visibility. **Nobody** can forward one into a board open to more people than
+  the article already is (`widens_audience?/2`, ADR 0098): its comments go with
+  it. Moving it is how staff do that on purpose.
 
   Returns `{:ok, article}` (silently) if the article is already in the target board,
   `{:error, :not_found}` if the article is soft-deleted,
@@ -704,7 +706,8 @@ defmodule Baudrate.Content.Articles do
   and `{:error, :cannot_post}` if the user cannot post in the target board.
   """
   def forward_article_to_board(%Article{} = article, %Board{} = board, user) do
-    article = Permissions.ensure_boards_loaded(article)
+    # The boards it is in now, not when the page was opened.
+    article = Repo.preload(article, :boards, force: true)
 
     cond do
       # A soft-deleted article must not be resurrected into another board.
@@ -721,6 +724,10 @@ defmodule Baudrate.Content.Articles do
       # capture board-level restrictions (local articles default to "public"
       # regardless of the board's `min_role_to_view`).
       not Interactions.article_visible_to_user?(article.id, user.id) ->
+        {:error, :unauthorized}
+
+      # The thread would be published with it, by its author or anyone else.
+      widens_audience?(article, board) ->
         {:error, :unauthorized}
 
       # Permission check (covers forwardable flag + visibility)
@@ -911,10 +918,15 @@ defmodule Baudrate.Content.Articles do
     end
   end
 
-  # An article in no board is public already.
-  defp widens_audience?(%Article{boards: []}, _board), do: false
+  @doc """
+  Whether `board` admits a lower role than the widest board `article` is in, so
+  that linking the article there would show it to more people (ADR 0095, 0098).
+  An article in no board is public already.
+  """
+  @spec widens_audience?(%Article{}, %Board{}) :: boolean()
+  def widens_audience?(%Article{boards: []}, _board), do: false
 
-  defp widens_audience?(%Article{boards: boards}, board) do
+  def widens_audience?(%Article{boards: boards}, board) do
     level = &Setup.role_level(&1.min_role_to_view)
     level.(board) < boards |> Enum.map(level) |> Enum.min()
   end

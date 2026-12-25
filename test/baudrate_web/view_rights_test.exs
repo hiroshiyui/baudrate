@@ -354,6 +354,34 @@ defmodule BaudrateWeb.ViewRightsTest do
       assert Content.forward_timeline_item_to_board(item, open, user) == {:error, :not_found}
     end
 
+    test "forwarding the article itself does not widen it, whoever does it", ctx do
+      members = board("Members", min_role_to_view: "user")
+      kept = article(setup_user("user"), [members])
+      author = Repo.get!(Baudrate.Setup.User, kept.user_id) |> Repo.preload(:role)
+
+      for actor <- [ctx.user, author, setup_user("moderator"), setup_user("admin")] do
+        assert Content.forward_article_to_board(kept, ctx.open, actor) == {:error, :unauthorized}
+      end
+
+      # A page opened while it was public says so no longer.
+      stale = %{kept | boards: [ctx.open]}
+      other = board("Other lobby")
+      assert Content.forward_article_to_board(stale, other, ctx.user) == {:error, :unauthorized}
+      assert board_ids(kept) == [members.id]
+
+      # Between boards of the same reach it is allowed as before.
+      peers = board("Members too", min_role_to_view: "user")
+      assert {:ok, _} = Content.forward_article_to_board(kept, peers, ctx.user)
+
+      {:ok, lv, _} = build_conn() |> log_in_user(ctx.user) |> live("/articles/#{kept.slug}")
+      render_click(lv, "toggle_forward_search")
+      refute render_change(lv, "search_forward_board", %{"query" => "lobby"}) =~ "Other lobby"
+      wide = article(author, [ctx.open])
+      {:ok, lv, _} = build_conn() |> log_in_user(ctx.user) |> live("/articles/#{wide.slug}")
+      render_click(lv, "toggle_forward_search")
+      assert render_change(lv, "search_forward_board", %{"query" => "lobby"}) =~ "Other lobby"
+    end
+
     test "an arriving copy does not either", %{open: open, staff: staff} do
       kept = remote_article(remote_actor(), [staff], "public")
       Content.cross_post_article(kept, [open.id])
@@ -421,5 +449,25 @@ defmodule BaudrateWeb.ViewRightsTest do
 
     assigns = :sys.get_state(lv.pid).socket.assigns
     assert {assigns.activity_limit, assigns.boosted_limit} == {10, 10}
+  end
+
+  test "a push does not name an article its reader may no longer open", ctx do
+    kept = article(setup_user("user"), [ctx.open], %{title: "Secret title"})
+
+    {:ok, notice} =
+      Baudrate.Notification.create_notification(%{
+        type: "reply_to_comment",
+        user_id: ctx.user.id,
+        actor_user_id: kept.user_id,
+        article_id: kept.id
+      })
+
+    move_out_of_sight(kept, ctx.staff)
+    notice = Repo.preload(notice, [:user, :actor_user, :actor_remote_actor, :article, :comment])
+    assert Baudrate.Notification.WebPush.build_payload(notice).body == "Secret title"
+
+    shown = Baudrate.Notification.withhold_unviewable_target(notice, ctx.user.id)
+    payload = Baudrate.Notification.WebPush.build_payload(shown)
+    refute inspect(payload) =~ "Secret" or payload.url =~ kept.slug
   end
 end

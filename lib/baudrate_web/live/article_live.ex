@@ -669,10 +669,13 @@ defmodule BaudrateWeb.ArticleLive do
   def handle_event("search_forward_board", %{"query" => query}, socket) do
     results =
       if String.length(String.trim(query)) >= 2 do
-        existing_board_ids = MapSet.new(socket.assigns.article.boards, & &1.id)
+        article = socket.assigns.article
+        existing_board_ids = MapSet.new(article.boards, & &1.id)
 
         Content.search_boards(query, socket.assigns.current_user)
-        |> Enum.reject(&MapSet.member?(existing_board_ids, &1.id))
+        |> Enum.reject(
+          &(MapSet.member?(existing_board_ids, &1.id) or Content.widens_audience?(article, &1))
+        )
       else
         []
       end
