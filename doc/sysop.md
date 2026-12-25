@@ -2015,7 +2015,8 @@ Safari, Firefox).
 - `priv/static/site.webmanifest` declares the app name, start URL, display
   mode (`standalone`), theme color, and icon
 - `root.html.heex` includes `<link rel="manifest">` and
-  `<meta name="theme-color">` in the `<head>`
+  `<meta name="theme-color">` in the `<head>`; `app.js` then sets that colour to
+  the menu bar's, so the browser's bar follows the theme in use
 - The service worker (registered from `app.js` on every page) also serves an
   **offline page** when a navigation cannot reach the server. It caches that
   page and the fingerprinted CSS/JS, and deliberately **nothing else** — no

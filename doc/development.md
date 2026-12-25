@@ -3425,7 +3425,8 @@ copy follows the reader's language. It carries `noindex`.
 
 `priv/static/site.webmanifest` declares Baudrate as an installable
 Progressive Web App. The manifest is linked from `root.html.heex` via
-`<link rel="manifest">` alongside a `<meta name="theme-color">` tag.
+`<link rel="manifest">` alongside a `<meta name="theme-color">` tag, whose colour
+`syncThemeColor` in `app.js` takes from the menu bar whenever the theme changes.
 
 With the service worker and manifest in place, browsers show an "Install"
 prompt. The app opens in `standalone` mode (no browser chrome) and uses the SVG

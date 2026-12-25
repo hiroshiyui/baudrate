@@ -94,6 +94,21 @@ const syncThemeToggle = (pref) => {
   })
 }
 
+// The browser's own bar takes the colour of the menu bar, whatever theme the
+// admin chose. A canvas turns any CSS colour into one every browser accepts.
+// Before the page is parsed there is no bar to read, and nothing happens.
+const syncThemeColor = () => {
+  const meta = document.querySelector('meta[name="theme-color"]')
+  const bar = document.getElementById("site-header") || document.body
+  if (!meta || !bar) return
+  const pen = document.createElement("canvas").getContext("2d")
+  if (!pen) return
+  pen.fillStyle = getComputedStyle(bar).backgroundColor
+  pen.fillRect(0, 0, 1, 1)
+  const [r, g, b, alpha] = pen.getImageData(0, 0, 1, 1).data
+  if (alpha === 255) meta.setAttribute("content", `rgb(${r}, ${g}, ${b})`)
+}
+
 const applyTheme = (rawPref) => {
   const pref = normalizeThemePref(rawPref)
   const config = getThemeConfig()
@@ -114,6 +129,7 @@ const applyTheme = (rawPref) => {
   // theme the admin mapped to light/dark.
   document.documentElement.dataset.themePref = pref
   syncThemeToggle(pref)
+  syncThemeColor()
 }
 
 const setTheme = (rawPref) => {
@@ -136,7 +152,10 @@ const storedThemePref = () => {
 
 // Apply on load
 applyTheme(storedThemePref())
-document.addEventListener("DOMContentLoaded", () => syncThemeToggle(document.documentElement.dataset.themePref || "system"))
+document.addEventListener("DOMContentLoaded", () => {
+  syncThemeToggle(document.documentElement.dataset.themePref || "system")
+  syncThemeColor()
+})
 // LiveView navigation re-renders the header (and the toggle buttons with it),
 // dropping the client-set aria-pressed — re-apply after every navigation.
 window.addEventListener("phx:page-loading-stop", () => syncThemeToggle(document.documentElement.dataset.themePref || "system"))
