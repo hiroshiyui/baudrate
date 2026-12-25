@@ -263,6 +263,30 @@ defmodule BaudrateWeb.SetupLiveTest do
       refute Baudrate.Repo.get_by(Baudrate.Setup.User, username: "sneakyadmin")
     end
 
+    test "until the key is given, no other step answers", %{conn: conn} do
+      Application.put_env(:baudrate, :installation_key, "correct-key-abc")
+      {:ok, view, _html} = live(conn, ~p"/setup")
+
+      for event <- ~w(check_database next_from_database back_to_site_name ack_codes),
+          do: assert(render_hook(view, event, %{}) =~ "Installation Key")
+
+      render_hook(view, "save_site_name", %{"site" => %{"site_name" => "Mine"}})
+      assert has_element?(view, "#setup-verify-key-title")
+    end
+
+    test "the button comes back when the wait is over", %{conn: conn} do
+      Application.put_env(:baudrate, :installation_key, "correct-key-abc")
+      {:ok, view, _html} = live(conn, ~p"/setup")
+
+      for _ <- 1..3, do: view |> form("form", key: %{installation_key: "no"}) |> render_submit()
+      assert has_element?(view, "button[type=submit][disabled]")
+
+      send(view.pid, :unlock_key)
+      refute has_element?(view, "button[type=submit][disabled]")
+      html = view |> form("form", key: %{installation_key: "correct-key-abc"}) |> render_submit()
+      assert html =~ "Database Connection"
+    end
+
     test "verify_key does not crash when no key is configured", %{conn: conn} do
       # `Plug.Crypto.secure_compare/2` is guarded on two binaries, so comparing
       # against a nil configured key used to raise a FunctionClauseError —

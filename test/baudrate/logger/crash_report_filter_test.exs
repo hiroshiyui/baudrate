@@ -53,6 +53,22 @@ defmodule Baudrate.Logger.CrashReportFilterTest do
     assert {{:badmatch, :redacted}, [{Some.LiveView, :handle_event, 3, []}]} = redacted.reason
   end
 
+  test "nor the state of a page that crashed on a message of its own" do
+    report = %{
+      label: {:gen_server, :terminate},
+      last_message: {:reset_done, @secret},
+      state: %{socket: %{assigns: %{issued_reset_token: @secret}}},
+      log: [{:in, @secret}],
+      reason: {:badarg, [{Some.LiveView, :handle_info, [@secret, :socket], []}]}
+    }
+
+    assert %{msg: {:report, redacted}} =
+             CrashReportFilter.filter(%{msg: {:report, report}, level: :error, meta: %{}}, [])
+
+    refute inspect(redacted) =~ @secret
+    assert redacted.last_message == {:reset_done, :redacted}
+  end
+
   test "leaves every other report alone" do
     event = %{
       msg: {:report, %{label: {:gen_server, :terminate}, last_message: {:tick, 1}}},

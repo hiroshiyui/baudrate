@@ -186,4 +186,31 @@ defmodule BaudrateWeb.Plugs.ArticleApContentNegTest do
       end
     end
   end
+
+  describe "the ActivityPub pipeline's rules" do
+    test "authorized fetch applies here too", %{conn: conn, article: article} do
+      Repo.insert!(%Setting{key: "ap_authorized_fetch", value: "true"})
+
+      conn =
+        conn
+        |> put_req_header("accept", "application/activity+json")
+        |> get("/articles/#{article.slug}")
+
+      assert json_response(conn, 401)["error"] == "Signature required"
+    end
+
+    test "and so does the rate limit", %{conn: conn, article: article} do
+      BaudrateWeb.RateLimiter.Sandbox.set_fun(fn bucket, _scale, _limit ->
+        if String.starts_with?(bucket, "activity_pub:"), do: {:deny, 1}, else: {:allow, 1}
+      end)
+
+      conn =
+        conn
+        |> put_req_header("accept", "application/activity+json")
+        |> get("/articles/#{article.slug}")
+
+      assert conn.status == 429
+      assert get(build_conn(), "/articles/#{article.slug}").status == 200
+    end
+  end
 end

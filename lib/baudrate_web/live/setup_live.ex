@@ -85,6 +85,16 @@ defmodule BaudrateWeb.SetupLive do
   end
 
   @impl true
+  # A client can push any event whatever step is rendered, so until the key is
+  # verified only the key is listened to.
+  def handle_event(event, _params, %{assigns: %{key_verified: false}} = socket)
+      when event != "verify_key" do
+    {:noreply,
+     socket
+     |> go_to_step(:verify_key)
+     |> assign(:key_error, gettext("Invalid installation key."))}
+  end
+
   def handle_event("verify_key", %{"key" => %{"installation_key" => submitted_key}}, socket) do
     # Two bounds. The socket-assigns lockout below stays for the friendly
     # message, but it is reset by opening another socket, so the real limit is
@@ -105,6 +115,7 @@ defmodule BaudrateWeb.SetupLive do
 
         locked_until =
           if attempts >= @max_key_attempts do
+            Process.send_after(self(), :unlock_key, :timer.seconds(@lockout_duration_seconds))
             System.monotonic_time(:second) + @lockout_duration_seconds
           else
             socket.assigns.key_locked_until
@@ -177,15 +188,6 @@ defmodule BaudrateWeb.SetupLive do
   end
 
   @impl true
-  def handle_event("complete_setup", _params, %{assigns: %{key_verified: false}} = socket) do
-    # A LiveView client can push any event regardless of the rendered step, so
-    # the installation-key gate must be re-checked here and not only in the UI.
-    {:noreply,
-     socket
-     |> go_to_step(:verify_key)
-     |> assign(:key_error, gettext("Invalid installation key."))}
-  end
-
   def handle_event("complete_setup", %{"admin" => params}, socket) do
     case Setup.complete_setup(socket.assigns.site_name, params) do
       {:ok, result} ->
@@ -221,6 +223,11 @@ defmodule BaudrateWeb.SetupLive do
   def handle_event("back_to_site_name", _params, socket) do
     {:noreply, go_to_step(socket, :site_name)}
   end
+
+  # The Verify button is disabled while locked, so it has to come back by itself.
+  @impl true
+  def handle_info(:unlock_key, socket),
+    do: {:noreply, assign(socket, key_locked_until: nil, key_error: nil)}
 
   # Each step swaps the whole step container, which drops keyboard focus to
   # <body>. Moving focus to the new step's heading (handled by the global

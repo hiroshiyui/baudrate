@@ -105,7 +105,7 @@
             <.button
               variant="primary"
               type="submit"
-              disabled={@key_attempts >= 3 and @key_locked_until != nil}
+              disabled={@key_locked_until != nil}
             >
               <.icon name="hero-key-mini" class="size-4" />
               {gettext("Verify")}

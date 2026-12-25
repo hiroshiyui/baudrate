@@ -12,8 +12,9 @@ defmodule Baudrate.Logger.CrashReportFilter do
   This primary logger filter rewrites such a report before it is formatted: the socket
   message keeps its topic, event and — for a LiveView event — the handler's event name (enough
   to debug by) but loses the submitted values, and the stack
-  frames keep their arity but lose their arguments. Reports not caused by a socket message
-  pass through untouched.
+  frames keep their arity but lose their arguments. The process state goes too, whatever
+  message caused the crash: it is the whole socket, assigns included. Reports of other
+  processes pass through untouched.
 
   It must run **before** Elixir's `logger_translator` primary filter, which turns the report
   into text — so `install/0` puts it at the head of the filter list rather than appending.
@@ -42,13 +43,40 @@ defmodule Baudrate.Logger.CrashReportFilter do
     %{event | msg: {:report, redact(report)}}
   end
 
+  # A channel or LiveView that crashed on anything else (a timer, PubSub, a
+  # lookup's answer): its state still holds the socket.
+  def filter(
+        %{
+          msg: {:report, %{label: {:gen_server, :terminate}, state: %{socket: _socket}} = report}
+        } = event,
+        _opts
+      ) do
+    %{event | msg: {:report, redact(report)}}
+  end
+
   def filter(_event, _opts), do: :ignore
 
-  defp redact(%{last_message: message} = report) do
+  # The state is a LiveView's whole socket: a reset token, recovery codes, an
+  # enrolment secret or a half-written message may be among its assigns.
+  defp redact(report) do
     report
-    |> Map.put(:last_message, %{message | payload: redact_payload(message.payload)})
+    |> Map.replace_lazy(:last_message, &redact_message/1)
+    |> Map.replace(:state, :redacted)
+    |> Map.replace(:log, [])
     |> Map.update(:reason, nil, &scrub_reason/1)
   end
+
+  defp redact_message(%Phoenix.Socket.Message{} = message),
+    do: %{message | payload: redact_payload(message.payload)}
+
+  # The name of an internal message is what a debugger needs.
+  defp redact_message(message) when is_atom(message), do: message
+
+  defp redact_message(message)
+       when is_tuple(message) and tuple_size(message) > 0 and is_atom(elem(message, 0)),
+       do: {elem(message, 0), :redacted}
+
+  defp redact_message(_message), do: :redacted
 
   # A LiveView event's payload names the handler's event and its kind alongside the values; the
   # names are what a debugger needs, and the values are what must not be logged.
