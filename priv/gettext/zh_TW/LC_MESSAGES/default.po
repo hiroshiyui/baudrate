@@ -12033,3 +12033,8 @@ msgstr "這一頁有部分回覆未顯示。"
 #, elixir-autogen, elixir-format
 msgid "The block is on %{domain}, and covers its subdomains."
 msgstr "封鎖設定在 %{domain}，並涵蓋其子網域。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "account recovered by an administrator"
+msgstr "帳號已由管理員救援"

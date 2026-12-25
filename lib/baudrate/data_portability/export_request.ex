@@ -38,6 +38,7 @@ defmodule Baudrate.DataPortability.ExportRequest do
   @statuses ~w(pending ready completed cancelled expired)
   @active_statuses ~w(pending ready)
   @sources ~w(self_service sysop)
+  @max_operator_length 100
   @cancel_reasons ~w(user password_changed totp_changed banned suspended signed_out_everywhere account_reset account_deleted)
 
   schema "export_requests" do
@@ -67,6 +68,9 @@ defmodule Baudrate.DataPortability.ExportRequest do
   @doc "Valid cancellation reasons."
   def cancel_reasons, do: @cancel_reasons
 
+  @doc "The longest operator name a request keeps."
+  def max_operator_length, do: @max_operator_length
+
   @doc """
   Changeset for inserting a request. All fields are set by
   `Baudrate.DataPortability`, never cast from user input.
@@ -90,7 +94,7 @@ defmodule Baudrate.DataPortability.ExportRequest do
     |> validate_inclusion(:source, @sources)
     |> validate_number(:download_count, greater_than_or_equal_to: 0, less_than_or_equal_to: 3)
     |> validate_length(:requested_user_agent_family, max: 100)
-    |> validate_length(:operator, max: 100)
+    |> validate_length(:operator, max: @max_operator_length)
     |> foreign_key_constraint(:user_id)
     |> unique_constraint(:user_id,
       name: :export_requests_one_active_per_user_index,

@@ -287,6 +287,20 @@ defmodule Baudrate.BotsTest do
     end
   end
 
+  test "a bot deleted during its fetch is not an exception" do
+    {:ok, bot} =
+      Bots.create_bot(%{
+        "username" => "gonebot_#{System.unique_integer([:positive])}",
+        "feed_url" => "https://example.com/feed.xml",
+        "board_ids" => []
+      })
+
+    Repo.delete!(bot)
+
+    assert {:error, %Ecto.Changeset{}} = Bots.mark_fetch_error(bot, "timeout")
+    assert {:error, %Ecto.Changeset{}} = Bots.mark_fetch_success(bot)
+  end
+
   describe "mark_fetch_error/2" do
     test "increments error count with exponential backoff" do
       {:ok, bot} =

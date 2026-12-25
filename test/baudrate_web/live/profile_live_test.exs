@@ -169,6 +169,15 @@ defmodule BaudrateWeb.ProfileLiveTest do
     end
   end
 
+  test "a signature too long to save is not rendered as a preview", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, "/profile")
+    form = &form(lv, "#profile-signature-form", signature: %{signature: &1})
+
+    assert render_change(form.("**short**")) =~ "<strong>short</strong>"
+    html = render_change(form.("**long** " <> String.duplicate("x", 600)))
+    refute html =~ "<strong>long</strong>"
+  end
+
   describe "a new account's signature" do
     test "cannot gain a link, and the member is told why", %{conn: conn} do
       Repo.insert!(%Setting{key: "new_account_days", value: "3"})

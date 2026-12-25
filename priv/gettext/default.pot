@@ -12074,3 +12074,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "The block is on %{domain}, and covers its subdomains."
 msgstr ""
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "account recovered by an administrator"
+msgstr ""

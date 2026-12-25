@@ -167,12 +167,15 @@ defmodule BaudrateWeb.ProfileLive do
       Baudrate.Setup.User.signature_changeset(user, params)
       |> Map.put(:action, :validate)
 
-    preview = Baudrate.Content.Markdown.to_html(params["signature"] || "")
+    socket = assign(socket, :signature_form, to_form(changeset, as: :signature))
 
-    {:noreply,
-     socket
-     |> assign(:signature_form, to_form(changeset, as: :signature))
-     |> assign(:signature_preview, preview)}
+    # A text that could not be saved is not rendered either.
+    if changeset.valid? do
+      signature = Ecto.Changeset.get_field(changeset, :signature)
+      {:noreply, assign(socket, :signature_preview, Baudrate.Content.Markdown.to_html(signature))}
+    else
+      {:noreply, socket}
+    end
   end
 
   @impl true

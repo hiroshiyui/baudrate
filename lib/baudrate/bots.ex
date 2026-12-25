@@ -242,7 +242,7 @@ defmodule Baudrate.Bots do
 
     bot
     |> Ecto.Changeset.change(changes)
-    |> Repo.update()
+    |> Repo.update(stale_error_field: :id)
   end
 
   @doc """
@@ -272,7 +272,9 @@ defmodule Baudrate.Bots do
 
     changes = if disable?, do: Map.put(changes, :active, false), else: changes
 
-    with {:ok, updated} <- bot |> Ecto.Changeset.change(changes) |> Repo.update() do
+    # The bot may have been deleted while its feed was being fetched.
+    with {:ok, updated} <-
+           bot |> Ecto.Changeset.change(changes) |> Repo.update(stale_error_field: :id) do
       if disable? do
         Logger.warning("bots: bot #{bot.id} switched off after #{new_error_count} failed fetches")
 

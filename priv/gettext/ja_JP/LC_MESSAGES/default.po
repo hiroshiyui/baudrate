@@ -12033,3 +12033,8 @@ msgstr "このページの一部の返信は表示されていません。"
 #, elixir-autogen, elixir-format
 msgid "The block is on %{domain}, and covers its subdomains."
 msgstr "ブロックは %{domain} に対するもので、サブドメインにも適用されます。"
+
+#: lib/baudrate_web/live/data_export_live.ex
+#, elixir-autogen, elixir-format
+msgid "account recovered by an administrator"
+msgstr "管理者によるアカウントの回復"

@@ -53,6 +53,34 @@ defmodule Baudrate.Content.LinkPreview.FetcherTest do
     :ok
   end
 
+  describe "our own rate limit" do
+    setup do
+      BaudrateWeb.RateLimiter.Sandbox.set_response({:deny, 1000})
+    end
+
+    test "is not remembered as the page's failure" do
+      url = "https://example.com/limited"
+      assert {:error, :rate_limited} = Fetcher.fetch_or_get(url)
+      # The row is there for embeds that need only the address.
+      assert Repo.get_by(LinkPreview, url: url)
+
+      BaudrateWeb.RateLimiter.Sandbox.set_response({:allow, 1})
+      assert {:ok, %{status: "fetched", title: "Test Page"}} = Fetcher.fetch_or_get(url)
+    end
+
+    test "leaves a preview somebody already has" do
+      url = "https://example.com/stale"
+      BaudrateWeb.RateLimiter.Sandbox.set_response({:allow, 1})
+      {:ok, preview} = Fetcher.fetch_or_get(url)
+      old = DateTime.add(DateTime.utc_now(:second), -30, :day)
+      preview |> Ecto.Changeset.change(fetched_at: old) |> Repo.update!()
+
+      BaudrateWeb.RateLimiter.Sandbox.set_response({:deny, 1000})
+      assert {:error, :rate_limited} = Fetcher.fetch_or_get(url)
+      assert %{status: "fetched", title: "Test Page"} = Repo.reload!(preview)
+    end
+  end
+
   describe "fetch_or_get/2" do
     test "fetches and stores OG metadata" do
       assert {:ok, %LinkPreview{} = preview} =

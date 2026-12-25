@@ -16,6 +16,16 @@ defmodule BaudrateWeb.DataExportLiveTest do
     {:ok, conn: conn}
   end
 
+  test "every reason a request can be cancelled for has a label" do
+    reasons =
+      ExportRequest.cancel_reasons() ++
+        Baudrate.AccountMigration.AccountMove.cancel_reasons()
+
+    for reason <- reasons do
+      assert BaudrateWeb.DataExportLive.cancel_reason_label(reason), "no label for #{reason}"
+    end
+  end
+
   defp eligible(conn) do
     user = setup_user("user")
     secret = Auth.generate_totp_secret()

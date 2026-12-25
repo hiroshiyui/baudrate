@@ -551,6 +551,7 @@ defmodule Baudrate.DataPortability do
         dest = Path.join(dir, "baudrate-export-#{user.username}-#{stamp}.zip")
 
         with :ok <- copy_exclusive(info.path, dest) do
+          op = Baudrate.Text.truncate(op, ExportRequest.max_operator_length())
           record_sysop_export(user, op, r, dest)
           {:ok, dest}
         end

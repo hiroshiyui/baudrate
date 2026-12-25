@@ -53,6 +53,13 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
         upsert_failed(url, url_hash, domain, inspect(changeset.errors))
         {:error, :changeset_error}
 
+      # Our own limit says nothing about the page, so it is not recorded as
+      # the page's failure for everyone who links it. A row is still made, for
+      # the embeds that need only the address, and is due at once.
+      {:error, :rate_limited} ->
+        insert_due(url, url_hash, domain)
+        {:error, :rate_limited}
+
       {:error, reason} ->
         # Record the failure; use inspect/1 since reason may be a tuple
         upsert_failed(url, url_hash, domain, inspect(reason))
@@ -287,6 +294,21 @@ defmodule Baudrate.Content.LinkPreview.Fetcher do
     e ->
       Logger.warning("link_preview.upsert_failed: url=#{url} error=#{Exception.message(e)}")
       {:error, :upsert_failed}
+  end
+
+  defp insert_due(url, url_hash, domain) do
+    due = DateTime.utc_now(:second) |> DateTime.add(-@failed_retry_hours, :hour)
+
+    %LinkPreview{}
+    |> Ecto.Changeset.change(%{
+      url: url,
+      url_hash: url_hash,
+      domain: domain,
+      status: "failed",
+      error: "rate_limited",
+      fetched_at: due
+    })
+    |> Repo.insert(on_conflict: :nothing, conflict_target: :url_hash)
   end
 
   defp extract_domain(url) do

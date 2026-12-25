@@ -55,6 +55,20 @@ defmodule Baudrate.DataPortability.SysopExportTest do
              Repo.all(from(n in NotificationSchema, where: n.user_id == ^user.id))
   end
 
+  test "an operator name longer than the column is cut, not fatal", %{user: user, dir: dir} do
+    assert {:ok, _} =
+             DataPortability.sysop_export(
+               user.username,
+               dir,
+               opts(operator: String.duplicate("a", 300))
+             )
+
+    assert [%{operator: operator}] =
+             Repo.all(from(r in ExportRequest, where: r.user_id == ^user.id))
+
+    assert String.length(operator) == ExportRequest.max_operator_length()
+  end
+
   test "Release.export_user_data/3 wraps it for bin/baudrate eval", %{user: user, dir: dir} do
     output =
       ExUnit.CaptureIO.capture_io(fn ->
