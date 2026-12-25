@@ -130,4 +130,26 @@ defmodule Baudrate.Federation.AttachmentExtractorTest do
       assert AttachmentExtractor.extract_image_attachments(object) == []
     end
   end
+
+  test "a name or media type that is not a string is dropped, and a name is bounded" do
+    image = %{"type" => "Image", "url" => "https://x.example/a.png"}
+
+    object = %{
+      "attachment" => [
+        Map.merge(image, %{"name" => %{"a" => 1}, "mediaType" => %{"b" => 2}}),
+        Map.put(image, "name", String.duplicate("n", 50_000)),
+        Map.put(image, "name", "<b>Cat</b>")
+      ]
+    }
+
+    assert [bad, long, fine] = AttachmentExtractor.extract_image_attachments(object)
+    assert %{"name" => nil, "media_type" => nil} = bad
+    assert String.length(long["name"]) < 5_000
+    assert fine["name"] == "Cat"
+
+    video = %{"mediaType" => "video/mp4", "url" => "https://x.example/a.mp4", "name" => [1]}
+
+    assert [%{"name" => nil}] =
+             AttachmentExtractor.extract_media_attachments(%{"attachment" => [video]})
+  end
 end

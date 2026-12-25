@@ -22,6 +22,8 @@ defmodule Baudrate.Federation.AttachmentExtractor do
   point was a video looked empty.
   """
 
+  alias Baudrate.Content.ImageAlt
+
   @max_attachments 4
 
   @playable_prefixes ["video/", "audio/"]
@@ -57,7 +59,7 @@ defmodule Baudrate.Federation.AttachmentExtractor do
           true -> nil
         end
 
-      %{"url" => url, "media_type" => att["mediaType"], "name" => att["name"]}
+      describe(url, att)
     end)
     |> Enum.filter(&is_binary(&1["url"]))
     |> Enum.take(@max_attachments)
@@ -93,6 +95,13 @@ defmodule Baudrate.Federation.AttachmentExtractor do
 
   def playable?(_), do: false
 
+  # `name` and `mediaType` are the peer's: a map in either was stored as it came
+  # and raised when the timeline rendered it, for every follower.
+  defp describe(url, att) do
+    media_type = if is_binary(att["mediaType"]), do: att["mediaType"]
+    %{"url" => url, "media_type" => media_type, "name" => ImageAlt.from_remote(att["name"])}
+  end
+
   defp normalize(att) do
     url =
       case att["url"] do
@@ -103,6 +112,6 @@ defmodule Baudrate.Federation.AttachmentExtractor do
         _ -> nil
       end
 
-    %{"url" => url, "media_type" => att["mediaType"], "name" => att["name"]}
+    describe(url, att)
   end
 end

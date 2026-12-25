@@ -570,6 +570,25 @@ defmodule Baudrate.Federation.PublisherTest do
     end
   end
 
+  describe "a board that no longer federates" do
+    test "does not send its new name to the followers it kept" do
+      board = create_board()
+      create_follower(Federation.actor_uri(:board, board.slug), create_remote_actor())
+
+      {:ok, board} = Content.update_board(board, %{name: "Public name"})
+      assert Repo.aggregate(Federation.DeliveryJob, :count) == 1
+      Repo.delete_all(Federation.DeliveryJob)
+
+      # In the same save as the restriction, and in a later one.
+      {:ok, board} =
+        Content.update_board(board, %{name: "Secret plans", min_role_to_view: "moderator"})
+
+      {:ok, board} = Content.update_board(board, %{description: "More secrets"})
+      {:ok, _} = Federation.rotate_keys(:board, board)
+      assert Repo.aggregate(Federation.DeliveryJob, :count) == 0
+    end
+  end
+
   describe "publish_article_deleted/1" do
     test "creates delivery jobs for followers" do
       user = create_user()

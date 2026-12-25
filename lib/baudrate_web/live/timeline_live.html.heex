@@ -519,7 +519,7 @@
             >
               <img
                 src={Baudrate.Media.Proxy.url(att["url"])}
-                alt={att["name"] || gettext("Image attachment")}
+                alt={attachment_name(att) || gettext("Image attachment")}
                 class="w-full aspect-square object-cover rounded-lg border border-base-300"
                 loading="lazy"
               />
@@ -538,7 +538,7 @@
               class="timeline-item-media-link btn btn-ghost btn-xs justify-start gap-2"
             >
               <.icon name="hero-play-circle" class="size-4 shrink-0" />
-              <span class="truncate">{att["name"] || gettext("Media attachment")}</span>
+              <span class="truncate">{attachment_name(att) || gettext("Media attachment")}</span>
             </a>
           </div>
 

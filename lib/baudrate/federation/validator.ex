@@ -32,28 +32,34 @@ defmodule Baudrate.Federation.Validator do
 
   def validate_content_size(nil), do: :ok
 
+  # Activity and object ids are stored in unique indexes; PostgreSQL refuses an
+  # index entry over about 2.7 KB.
+  @max_activity_id_bytes 2048
+
   @doc """
-  Validates that an object's `id` is a valid HTTPS URL.
+  Validates that an object's `id` is a valid HTTPS URL of at most 2048 bytes.
 
   When the object is a map (inline object), validates `object["id"]`.
   When the object is a string (URI reference), validates the string itself.
   Returns `{:ok, id}` or `{:error, :invalid_object_id}`.
   """
   def validate_object_id(%{"id" => id}) when is_binary(id) do
-    if valid_https_url?(id), do: {:ok, id}, else: {:error, :invalid_object_id}
+    valid_object_id(id)
   end
 
   def validate_object_id(%{}), do: {:error, :invalid_object_id}
 
   def validate_object_id(uri) when is_binary(uri) do
-    if valid_https_url?(uri), do: {:ok, uri}, else: {:error, :invalid_object_id}
+    valid_object_id(uri)
   end
 
   def validate_object_id(_), do: {:error, :invalid_object_id}
 
-  # Activity and object ids are stored in unique indexes; PostgreSQL refuses an
-  # index entry over about 2.7 KB.
-  @max_activity_id_bytes 2048
+  defp valid_object_id(id) do
+    if byte_size(id) <= @max_activity_id_bytes and valid_https_url?(id),
+      do: {:ok, id},
+      else: {:error, :invalid_object_id}
+  end
 
   @doc """
   Case-insensitive host equality for two absolute URIs. Returns `false` when

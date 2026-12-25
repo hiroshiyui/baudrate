@@ -262,4 +262,89 @@ defmodule Baudrate.Federation.InboxHandlerMalformedTest do
       assert %{url: ^stored} = Content.get_article_by_ap_id(ap_id)
     end
   end
+
+  test "a Create(Question) with counts too large for the column", ctx do
+    ap_id = "https://remote.example/questions/#{System.unique_integer([:positive])}"
+    board_uri = Federation.actor_uri(:board, ctx.board.slug)
+
+    question = %{
+      "id" => ap_id,
+      "type" => "Question",
+      "name" => "Big poll",
+      "content" => "<p>?</p>",
+      "attributedTo" => ctx.actor.ap_id,
+      "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+      "cc" => [board_uri],
+      "audience" => [board_uri],
+      "votersCount" => 3_000_000_000,
+      "oneOf" => [
+        %{"type" => "Note", "name" => "A", "replies" => %{"totalItems" => 3_000_000_000}},
+        %{"type" => "Note", "name" => "B", "replies" => %{"totalItems" => 1}}
+      ]
+    }
+
+    assert :ok = InboxHandler.handle(activity(ctx.actor, "Create", question), ctx.actor, :shared)
+    poll = Content.get_poll_for_article(Content.get_article_by_ap_id(ap_id).id)
+    assert poll.voters_count == 2_147_483_647
+
+    # A list where a number belongs, on the update path.
+    update = %{question | "votersCount" => [1]}
+    assert :ok = InboxHandler.handle(activity(ctx.actor, "Update", update), ctx.actor, :shared)
+  end
+
+  test "a post whose published is a number and whose url is a list of numbers", ctx do
+    {:ok, follow} = Federation.create_user_follow(ctx.user, ctx.actor)
+    {:ok, _} = Federation.accept_user_follow(follow.ap_id)
+
+    note = %{
+      "id" => note_id(),
+      "type" => "Note",
+      "content" => "<p>hi</p>",
+      "attributedTo" => ctx.actor.ap_id,
+      "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+      "published" => 5,
+      "url" => [5]
+    }
+
+    assert :ok = InboxHandler.handle(activity(ctx.actor, "Create", note), ctx.actor, :shared)
+    assert Repo.exists?(from i in Federation.TimelineItem, where: i.ap_id == ^note["id"])
+  end
+
+  test "an attachment whose name is a map, on a reply", ctx do
+    note = %{
+      "id" => note_id(),
+      "type" => "Note",
+      "content" => "<p>hi</p>",
+      "attributedTo" => ctx.actor.ap_id,
+      "inReplyTo" => ctx.article.ap_id,
+      "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+      "attachment" => [
+        %{
+          "type" => "Document",
+          "mediaType" => "video/mp4",
+          "url" => "https://remote.example/a.mp4",
+          "name" => %{"a" => 1}
+        }
+      ]
+    }
+
+    assert :ok = InboxHandler.handle(activity(ctx.actor, "Create", note), ctx.actor, :shared)
+    assert Content.get_comment_by_ap_id(note["id"]).body_html =~ "Video attachment"
+  end
+
+  test "a like of a comment whose activity id is long", ctx do
+    {:ok, comment} =
+      Content.create_comment(%{
+        "body" => "c",
+        "article_id" => ctx.article.id,
+        "user_id" => ctx.user.id
+      })
+
+    comment = Repo.reload!(comment)
+    id = "https://remote.example/likes/" <> String.duplicate("x", 1_000)
+    like = %{activity(ctx.actor, "Like", comment.ap_id) | "id" => id}
+
+    assert :ok = InboxHandler.handle(like, ctx.actor, :shared)
+    assert Repo.exists?(from l in Content.CommentLike, where: l.ap_id == ^id)
+  end
 end

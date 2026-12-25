@@ -166,7 +166,9 @@ defmodule Baudrate.Federation.DeliveryWorker do
         if probe_slots > 0, do: probe_jobs(now, running_ids, probing, probe_slots), else: []
 
       slots = free - length(probes)
-      jobs = if slots > 0, do: ready_jobs(now, running_ids, slots), else: []
+
+      domains = Enum.map(state.running, fn {_ref, entry} -> entry.domain end)
+      jobs = if slots > 0, do: ready_jobs(now, running_ids, slots, domains), else: []
 
       if jobs != [] or probes != [] do
         Logger.info(
@@ -176,7 +178,9 @@ defmodule Baudrate.Federation.DeliveryWorker do
 
       state = Enum.reduce(probes, state, &start(&2, &1, true))
       state = Enum.reduce(jobs, state, &start(&2, &1, false))
-      %{state | more?: slots > 0 and length(jobs) == slots}
+      # Not only when the slots are full: a domain at its limit may have more
+      # waiting, and only a finished delivery makes room for it.
+      %{state | more?: map_size(state.running) > 0}
     end
   end
 
@@ -208,23 +212,50 @@ defmodule Baudrate.Federation.DeliveryWorker do
     {entry, %{state | running: running}}
   end
 
-  # Waiting jobs that are due, excluding every domain whose circuit has opened.
-  defp ready_jobs(now, running_ids, limit) do
+  @doc false
+  # Waiting jobs that are due, excluding every domain whose circuit has opened,
+  # and at most `delivery_max_per_domain` for one domain, counting `busy_domains`
+  # (one entry per running job): a server that accepts slowly is reachable, so no
+  # circuit opens, and many inboxes on it would take every slot. Public for its
+  # test.
+  def ready_jobs(now, running_ids, limit, busy_domains \\ []) do
+    per_domain = config(:delivery_max_per_domain, 4)
+    running = Enum.frequencies(busy_domains)
+    full = for {domain, n} <- running, n >= per_domain, do: domain
+
+    waiting =
+      from(j in DeliveryJob,
+        as: :job,
+        where: j.id not in ^running_ids,
+        where: is_nil(j.domain) or j.domain not in ^full,
+        where:
+          not exists(
+            from(c in DeliveryCircuit,
+              where: c.domain == parent_as(:job).domain and c.trips > 0,
+              select: 1
+            )
+          ),
+        select: %{
+          id: j.id,
+          rank: over(row_number(), partition_by: j.domain, order_by: [j.inserted_at, j.id])
+        }
+      )
+      |> due(now)
+
+    # A domain with something running may use fewer than `per_domain` of its
+    # rows, never none, so `limit * per_domain` rows always fill the slots.
     from(j in DeliveryJob,
-      as: :job,
-      where: j.id not in ^running_ids,
-      where:
-        not exists(
-          from(c in DeliveryCircuit,
-            where: c.domain == parent_as(:job).domain and c.trips > 0,
-            select: 1
-          )
-        ),
+      join: w in subquery(waiting),
+      on: w.id == j.id,
+      where: w.rank <= ^per_domain,
       order_by: [asc: j.inserted_at, asc: j.id],
-      limit: ^limit
+      limit: ^(limit * per_domain),
+      select: {j, w.rank}
     )
-    |> due(now)
     |> Repo.all()
+    |> Enum.filter(fn {job, rank} -> rank + Map.get(running, job.domain, 0) <= per_domain end)
+    |> Enum.take(limit)
+    |> Enum.map(&elem(&1, 0))
   end
 
   # The oldest due job of each domain whose circuit may be probed now.

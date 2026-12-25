@@ -506,7 +506,15 @@ defmodule Baudrate.Federation.Publisher do
   carries the whole document either way, and a second function would be a
   second thing to remember when a field is added.
   """
-  def publish_actor_updated(actor_type, entity) do
+  # Followers stay when a board stops federating (ADR 0043), so its new name
+  # and description must not go to them.
+  def publish_actor_updated(:board, %Board{} = board) do
+    if Board.federated?(board), do: enqueue_actor_update(:board, board), else: :ok
+  end
+
+  def publish_actor_updated(actor_type, entity), do: enqueue_actor_update(actor_type, entity)
+
+  defp enqueue_actor_update(actor_type, entity) do
     {activity, actor_uri} = build_update_actor(actor_type, entity)
     Delivery.enqueue_for_followers(activity, actor_uri)
   end

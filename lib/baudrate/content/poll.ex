@@ -61,7 +61,10 @@ defmodule Baudrate.Content.Poll do
     |> cast(attrs, [:mode, :closes_at, :voters_count, :ap_id, :article_id])
     |> validate_required([:mode])
     |> validate_inclusion(:mode, @valid_modes)
-    |> validate_number(:voters_count, greater_than_or_equal_to: 0)
+    |> validate_number(:voters_count,
+      greater_than_or_equal_to: 0,
+      less_than_or_equal_to: 2_147_483_647
+    )
     |> cast_assoc(:options, with: &PollOption.remote_changeset/2, required: true)
     |> validate_remote_option_count()
     |> assoc_constraint(:article)

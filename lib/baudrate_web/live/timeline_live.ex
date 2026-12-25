@@ -839,6 +839,10 @@ defmodule BaudrateWeb.TimelineLive do
     Enum.filter(attachments, &Baudrate.Federation.AttachmentExtractor.playable?(&1["media_type"]))
   end
 
+  # A row stored before the name was checked may hold anything here.
+  defp attachment_name(%{"name" => name}) when is_binary(name), do: name
+  defp attachment_name(_), do: nil
+
   defp digest(nil), do: ""
 
   defp digest(text) do

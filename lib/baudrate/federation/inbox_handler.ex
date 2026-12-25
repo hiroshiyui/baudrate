@@ -1682,6 +1682,8 @@ defmodule Baudrate.Federation.InboxHandler do
     end
   end
 
+  defp parse_published(_), do: now_truncated()
+
   defp now_truncated, do: DateTime.utc_now() |> DateTime.truncate(:second)
 
   # --- Content processing helpers ---
@@ -2655,7 +2657,8 @@ defmodule Baudrate.Federation.InboxHandler do
     case html_link do
       %{"href" => href} -> href
       nil when is_binary(first) -> first
-      nil -> Map.get(List.first(urls) || %{}, "href")
+      nil when is_map(first) -> first["href"]
+      nil -> nil
     end
   end
 
@@ -2702,7 +2705,7 @@ defmodule Baudrate.Federation.InboxHandler do
             # at render by `BaudrateWeb.ImageAltFallback`, because the fallback
             # is translated and a string chosen now would freeze this process's
             # locale into the stored row (ADR 0061).
-            alt = Baudrate.Content.ImageAlt.from_remote(att["name"]) || ""
+            alt = att["name"] || ""
 
             ~s(<p><img src="#{escape_attr(url)}" alt="#{escape_attr(alt)}" loading="lazy" /></p>)
           end)
@@ -2724,8 +2727,7 @@ defmodule Baudrate.Federation.InboxHandler do
       |> AttachmentExtractor.extract_media_attachments()
       |> Enum.filter(&https_url?(&1["url"]))
       |> Enum.map_join("", fn att ->
-        label = Baudrate.Sanitizer.Native.strip_tags(att["name"] || "") |> String.trim()
-        label = if label == "", do: media_label(att["media_type"]), else: label
+        label = att["name"] || media_label(att["media_type"])
 
         ~s(<p><a href="#{escape_attr(att["url"])}" rel="nofollow noopener noreferrer" ) <>
           ~s(target="_blank" class="attachment-media-link">#{escape_attr(label)}</a></p>)
@@ -2755,6 +2757,9 @@ defmodule Baudrate.Federation.InboxHandler do
 
   defp escape_attr(_), do: ""
 
+  # The columns are int4, and a larger number raises in the adapter.
+  @max_count 2_147_483_647
+
   # Extracts poll data from a Question object or an Article with a Question attachment.
   defp extract_poll_from_object(object, ap_id) do
     poll_data = find_poll_in_object(object)
@@ -2762,7 +2767,7 @@ defmodule Baudrate.Federation.InboxHandler do
     if poll_data do
       {mode, options} = extract_poll_options(poll_data)
       closes_at = parse_end_time(poll_data["endTime"])
-      voters_count = poll_data["votersCount"] || 0
+      voters_count = remote_count(poll_data["votersCount"])
 
       option_attrs =
         options
@@ -2809,8 +2814,13 @@ defmodule Baudrate.Federation.InboxHandler do
     end
   end
 
-  defp option_votes(%{"replies" => %{"totalItems" => n}}) when is_integer(n) and n >= 0, do: n
+  defp option_votes(%{"replies" => %{"totalItems" => n}}) when is_integer(n) and n >= 0,
+    do: min(n, @max_count)
+
   defp option_votes(_opt), do: 0
+
+  defp remote_count(n) when is_integer(n) and n >= 0, do: min(n, @max_count)
+  defp remote_count(_), do: 0
 
   defp parse_end_time(nil), do: nil
 
@@ -2836,7 +2846,7 @@ defmodule Baudrate.Federation.InboxHandler do
 
         if poll.article && poll.article.remote_actor_id == remote_actor.id do
           {_mode, options} = extract_poll_options(object)
-          voters_count = object["votersCount"] || 0
+          voters_count = remote_count(object["votersCount"])
 
           option_counts =
             Enum.map(options, fn opt ->

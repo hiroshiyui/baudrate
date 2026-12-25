@@ -1150,4 +1150,25 @@ defmodule BaudrateWeb.TimelineLiveTest do
 
     article
   end
+
+  test "a stored attachment with a malformed name does not break the page", %{
+    conn: conn,
+    user: user
+  } do
+    actor = create_remote_actor()
+    create_accepted_follow(user, actor)
+
+    create_timeline_item(actor, %{
+      body: "still readable",
+      body_html: "<p>still readable</p>",
+      attachments: [
+        %{"url" => "https://x.example/a.png", "media_type" => "image/png", "name" => %{"a" => 1}},
+        %{"url" => "https://x.example/a.mp4", "media_type" => "video/mp4", "name" => [1]}
+      ]
+    })
+
+    {:ok, _lv, html} = live(conn, "/timeline")
+    assert html =~ "still readable"
+    assert html =~ "Image attachment"
+  end
 end

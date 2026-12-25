@@ -460,19 +460,23 @@ defmodule Baudrate.Content.Permissions do
   loaded" means, and it also stops a `%User{}` whose `:role` was never
   preloaded from failing the admin clause and being judged a non-moderator.
 
+  The article's boards are reloaded for the same reason: forwarding or removing
+  it elsewhere does not reach an open page, and a moderator's right is over
+  every board it is in *now* (P1-D5).
+
   Each returns `:ok` or `{:error, :unauthorized}`.
   """
   @spec authorize_pin(actor(), %Article{}) :: :ok | {:error, :unauthorized}
   def authorize_pin(actor, %Article{} = article),
-    do: check(actor, &can_pin_article?(&1, article))
+    do: check(actor, &can_pin_article?(&1, with_current_boards(article)))
 
   @spec authorize_lock(actor(), %Article{}) :: :ok | {:error, :unauthorized}
   def authorize_lock(actor, %Article{} = article),
-    do: check(actor, &can_lock_article?(&1, article))
+    do: check(actor, &can_lock_article?(&1, with_current_boards(article)))
 
   @spec authorize_delete_article(actor(), %Article{}) :: :ok | {:error, :unauthorized}
   def authorize_delete_article(actor, %Article{} = article),
-    do: check(actor, &can_delete_article?(&1, article))
+    do: check(actor, &can_delete_article?(&1, with_current_boards(article)))
 
   @spec authorize_edit_article(actor(), %Article{}) :: :ok | {:error, :unauthorized}
   def authorize_edit_article(actor, %Article{} = article),
@@ -493,6 +497,8 @@ defmodule Baudrate.Content.Permissions do
       user -> if predicate.(user), do: :ok, else: {:error, :unauthorized}
     end
   end
+
+  defp with_current_boards(article), do: Repo.preload(article, :boards, force: true)
 
   defp reload(%Setup.User{id: id}), do: Auth.get_user(id)
   defp reload(id) when is_integer(id) and id > 0, do: Auth.get_user(id)

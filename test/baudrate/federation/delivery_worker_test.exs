@@ -90,6 +90,31 @@ defmodule Baudrate.Federation.DeliveryWorkerTest do
     end
   end
 
+  describe "one slow domain" do
+    test "gets at most four slots, and never fewer than are free", %{actor_uri: actor_uri} do
+      slow = for i <- 1..12, do: insert_job(actor_uri, "https://slow.example/inbox/#{i}").id
+      other = insert_job(actor_uri, "https://other.example/inbox").id
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+      pick = fn limit, busy ->
+        Enum.map(DeliveryWorker.ready_jobs(now, [], limit, busy), & &1.id)
+      end
+
+      assert pick.(10, []) == Enum.take(slow, 4) ++ [other]
+      assert length(pick.(10, List.duplicate("slow.example", 3))) == 2
+      assert pick.(10, List.duplicate("slow.example", 4)) == [other]
+      assert length(pick.(2, [])) == 2
+    end
+
+    test "all its jobs are still delivered", %{actor_uri: actor_uri} do
+      jobs = for i <- 1..12, do: insert_job(actor_uri, "https://slow.example/inbox/#{i}")
+      stub_inbox(202)
+      poll_and_wait()
+
+      for job <- jobs, do: assert(Repo.get!(DeliveryJob, job.id).status == "delivered")
+    end
+  end
+
   describe "waking up" do
     test "a notification starts delivery without waiting for the poll", %{actor_uri: actor_uri} do
       job = insert_job(actor_uri, "https://remote.example/inbox")

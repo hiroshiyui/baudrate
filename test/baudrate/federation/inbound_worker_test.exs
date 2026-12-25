@@ -37,6 +37,26 @@ defmodule Baudrate.Federation.InboundWorkerTest do
       assert ids(InboundWorker.next_activities([], 1)) == [a1]
     end
 
+    test "one domain gets at most two slots, however many actors it serves", %{user: user} do
+      slow = for _ <- 1..5, do: create_remote_actor()
+      slow_ids = for a <- slow, do: stored_id(follow(a, user), a)
+      other = create_remote_actor("other.example")
+      other_id = stored_id(follow(other, user), other)
+
+      assert ids(InboundWorker.next_activities([], 4)) == Enum.take(slow_ids, 2) ++ [other_id]
+
+      [first | _] = slow
+      one = ["remote.example"]
+
+      assert ids(InboundWorker.next_activities([first.id], 4, one)) == [
+               Enum.at(slow_ids, 1),
+               other_id
+             ]
+
+      assert ids(InboundWorker.next_activities([first.id], 4, one ++ one)) == [other_id]
+      assert length(InboundWorker.next_activities([], 1)) == 1
+    end
+
     test "an activity waiting for a retry holds back the actor's later ones", %{user: user} do
       a = create_remote_actor()
       a1 = stored_id(follow(a, user), a)
@@ -172,16 +192,16 @@ defmodule Baudrate.Federation.InboundWorkerTest do
     user
   end
 
-  defp create_remote_actor do
+  defp create_remote_actor(domain \\ "remote.example") do
     id = uid()
 
     %RemoteActor{}
     |> RemoteActor.changeset(%{
-      ap_id: "https://remote.example/users/inworker-#{id}",
+      ap_id: "https://#{domain}/users/inworker-#{id}",
       username: "inworker_#{id}",
-      domain: "remote.example",
+      domain: domain,
       public_key_pem: elem(KeyStore.generate_keypair(), 0),
-      inbox: "https://remote.example/users/inworker-#{id}/inbox",
+      inbox: "https://#{domain}/users/inworker-#{id}/inbox",
       actor_type: "Person",
       fetched_at: DateTime.utc_now() |> DateTime.truncate(:second)
     })

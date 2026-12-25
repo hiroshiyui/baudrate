@@ -348,4 +348,10 @@ defmodule Baudrate.Federation.ValidatorTest do
              )
     end
   end
+
+  test "an object id longer than an index entry may be is refused" do
+    long = "https://remote.example/" <> String.duplicate("x", 3_000)
+    assert {:error, :invalid_object_id} = Validator.validate_object_id(long)
+    assert {:error, :invalid_object_id} = Validator.validate_object_id(%{"id" => long})
+  end
 end

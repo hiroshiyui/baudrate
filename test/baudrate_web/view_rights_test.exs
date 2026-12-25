@@ -394,4 +394,32 @@ defmodule BaudrateWeb.ViewRightsTest do
     assert {:error, _} = Content.update_comment(comment, %{"body" => "again"}, user)
     refute Repo.reload!(comment).body =~ "again"
   end
+
+  describe "a moderator's open page" do
+    test "gives no right over a board the article has since joined", ctx do
+      mod = ctx.user
+      {:ok, _} = Content.add_board_moderator(ctx.open.id, mod.id)
+      stale = Repo.preload(article(setup_user("user"), [ctx.open]), :boards)
+
+      assert {:ok, _} = Content.toggle_pin_article(stale, mod)
+      link(stale, board("Annex"))
+
+      assert {:error, :unauthorized} = Content.toggle_pin_article(stale, mod)
+      assert {:error, :unauthorized} = Content.toggle_lock_article(stale, mod)
+      assert {:error, :unauthorized} = Content.soft_delete_article(stale, deleted_by: mod)
+      refute Repo.reload!(stale).deleted_at
+    end
+  end
+
+  test "a guest cannot make a profile load more than it offers", ctx do
+    article(ctx.user, [ctx.open])
+    {:ok, lv, _} = live(build_conn(), "/users/#{ctx.user.username}")
+
+    for event <- ["load_more_activity", "load_more_boosted"],
+        _ <- 1..3,
+        do: render_click(lv, event)
+
+    assigns = :sys.get_state(lv.pid).socket.assigns
+    assert {assigns.activity_limit, assigns.boosted_limit} == {10, 10}
+  end
 end

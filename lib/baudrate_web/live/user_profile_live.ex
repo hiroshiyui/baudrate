@@ -22,6 +22,9 @@ defmodule BaudrateWeb.UserProfileLive do
   import BaudrateWeb.Helpers, only: [translate_role: 1]
 
   @per_page 10
+  # Each "load more" reads and renders the list from its start, and a guest may
+  # send it. The full lists are paginated at /users/:name/articles and /comments.
+  @max_items 100
 
   @impl true
   def mount(%{"username" => username}, _session, socket) do
@@ -288,7 +291,7 @@ defmodule BaudrateWeb.UserProfileLive do
   end
 
   @impl true
-  def handle_event("load_more_activity", _params, socket) do
+  def handle_event("load_more_activity", _params, %{assigns: %{has_more_activity: true}} = socket) do
     new_limit = socket.assigns.activity_limit + @per_page
     user_id = socket.assigns.profile_user.id
 
@@ -298,8 +301,11 @@ defmodule BaudrateWeb.UserProfileLive do
      |> load_activity(user_id, new_limit)}
   end
 
+  # The button is gone, but anyone may still send the event.
+  def handle_event("load_more_activity", _params, socket), do: {:noreply, socket}
+
   @impl true
-  def handle_event("load_more_boosted", _params, socket) do
+  def handle_event("load_more_boosted", _params, %{assigns: %{has_more_boosted: true}} = socket) do
     new_limit = socket.assigns.boosted_limit + @per_page
     user_id = socket.assigns.profile_user.id
 
@@ -308,6 +314,9 @@ defmodule BaudrateWeb.UserProfileLive do
      |> assign(:boosted_limit, new_limit)
      |> load_boosted(user_id, new_limit)}
   end
+
+  # The button is gone, but anyone may still send the event.
+  def handle_event("load_more_boosted", _params, socket), do: {:noreply, socket}
 
   @impl true
   def handle_event("open_report_modal", %{"type" => type, "id" => id} = params, socket) do
@@ -374,7 +383,7 @@ defmodule BaudrateWeb.UserProfileLive do
   defp load_activity(socket, user_id, limit) do
     viewer = socket.assigns[:current_user]
     results = Content.list_recent_activity_by_user(user_id, limit + 1, viewer: viewer)
-    has_more = length(results) > limit
+    has_more = length(results) > limit and limit < @max_items
 
     assign(socket,
       recent_activity: Enum.take(results, limit),
@@ -385,7 +394,7 @@ defmodule BaudrateWeb.UserProfileLive do
   defp load_boosted(socket, user_id, limit) do
     viewer = socket.assigns[:current_user]
     results = Content.list_recent_boosted_by_user(user_id, limit + 1, viewer: viewer)
-    has_more = length(results) > limit
+    has_more = length(results) > limit and limit < @max_items
 
     assign(socket,
       boosted_activity: Enum.take(results, limit),

@@ -314,7 +314,10 @@ defmodule Baudrate.Content.Polls do
       :poll,
       poll
       |> Ecto.Changeset.cast(%{voters_count: data[:voters_count] || 0}, [:voters_count])
-      |> Ecto.Changeset.validate_number(:voters_count, greater_than_or_equal_to: 0)
+      |> Ecto.Changeset.validate_number(:voters_count,
+        greater_than_or_equal_to: 0,
+        less_than_or_equal_to: 2_147_483_647
+      )
     )
     |> Ecto.Multi.run(:options, fn repo, _ ->
       option_counts = data[:option_counts] || []
@@ -328,7 +331,10 @@ defmodule Baudrate.Content.Polls do
             changeset =
               option
               |> Ecto.Changeset.cast(%{votes_count: count}, [:votes_count])
-              |> Ecto.Changeset.validate_number(:votes_count, greater_than_or_equal_to: 0)
+              |> Ecto.Changeset.validate_number(:votes_count,
+                greater_than_or_equal_to: 0,
+                less_than_or_equal_to: 2_147_483_647
+              )
 
             case repo.update(changeset) do
               {:ok, _} -> {:cont, acc}

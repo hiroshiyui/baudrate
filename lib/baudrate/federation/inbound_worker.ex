@@ -16,7 +16,10 @@ defmodule Baudrate.Federation.InboundWorker do
   Activities from one remote actor are processed one at a time, oldest first:
   a `Create` and the `Delete` sent right after it must not run the other way
   round. The worker takes the oldest pending activity of each actor that has
-  nothing in flight, so a single busy actor also cannot take every slot. If
+  nothing in flight, so a single busy actor also cannot take every slot. Nor can
+  one domain, however many actors it serves: at most `inbound_max_per_domain`
+  (default 2) of its activities run at once, so a server that answers our
+  fetches slowly holds up only itself. If
   that oldest activity is waiting to be retried after a crash, the actor's
   later activities wait behind it (for at most a few minutes).
 
@@ -124,8 +127,10 @@ defmodule Baudrate.Federation.InboundWorker do
     if free > 0 and Baudrate.Setup.federation_enabled?() do
       busy = Enum.map(state.running, fn {_ref, entry} -> entry.actor_id end)
 
+      domains = Enum.map(state.running, fn {_ref, entry} -> entry.domain end)
+
       busy
-      |> next_activities(free)
+      |> next_activities(free, domains)
       |> Enum.reduce(state, &start(&2, &1))
     else
       state
@@ -134,31 +139,53 @@ defmodule Baudrate.Federation.InboundWorker do
 
   @doc false
   # The oldest pending activity of each actor with nothing in flight (`busy`),
-  # taken only if it is due. Public for its test.
-  def next_activities(busy, limit) do
+  # taken only if it is due, and at most `inbound_max_per_domain` for one domain,
+  # counting `busy_domains` (one entry per running activity). Public for its test.
+  def next_activities(busy, limit, busy_domains \\ []) do
+    per_domain = config(:inbound_max_per_domain, 2)
+    running = Enum.frequencies(busy_domains)
+    full = for {domain, n} <- running, n >= per_domain, do: domain
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     heads =
       from(a in InboundActivity,
+        join: r in assoc(a, :remote_actor),
         where: a.status == "pending" and a.remote_actor_id not in ^busy,
+        where: r.domain not in ^full,
         distinct: [asc: a.remote_actor_id],
         order_by: [asc: a.id],
         select: %{
           id: a.id,
           remote_actor_id: a.remote_actor_id,
+          domain: r.domain,
           next_attempt_at: a.next_attempt_at
         }
       )
 
-    from(h in subquery(heads),
-      where: is_nil(h.next_attempt_at) or h.next_attempt_at <= ^now,
+    ranked =
+      from(h in subquery(heads),
+        where: is_nil(h.next_attempt_at) or h.next_attempt_at <= ^now,
+        select: %{
+          id: h.id,
+          remote_actor_id: h.remote_actor_id,
+          domain: h.domain,
+          rank: over(row_number(), partition_by: h.domain, order_by: h.id)
+        }
+      )
+
+    # A domain with something running may use fewer than `per_domain` of its
+    # rows, never none, so `limit * per_domain` rows always fill the slots.
+    from(h in subquery(ranked),
+      where: h.rank <= ^per_domain,
       order_by: [asc: h.id],
-      limit: ^limit
+      limit: ^(limit * per_domain)
     )
     |> Repo.all()
+    |> Enum.filter(&(&1.rank + Map.get(running, &1.domain, 0) <= per_domain))
+    |> Enum.take(limit)
   end
 
-  defp start(state, %{id: id, remote_actor_id: actor_id}) do
+  defp start(state, %{id: id, remote_actor_id: actor_id, domain: domain}) do
     task =
       Task.Supervisor.async_nolink(Baudrate.Federation.TaskSupervisor, fn ->
         Inbound.process(id)
@@ -171,7 +198,7 @@ defmodule Baudrate.Federation.InboundWorker do
         config(:inbound_task_timeout, 300_000)
       )
 
-    entry = %{id: id, actor_id: actor_id, pid: task.pid, deadline: deadline}
+    entry = %{id: id, actor_id: actor_id, domain: domain, pid: task.pid, deadline: deadline}
     %{state | running: Map.put(state.running, task.ref, entry)}
   end
 
