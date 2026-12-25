@@ -124,6 +124,8 @@ defmodule BaudrateWeb.ConversationLive do
           |> assign(:message_form, to_form(%{"body" => ""}, as: :message))
           |> assign(:history_announcement, "")
           |> assign(:found_message_id, nil)
+          |> assign_other_safety_state()
+          |> SafetyActions.assign_report_modal()
           |> allow_dm_images(recipient)
 
         {:ok, socket}
@@ -158,35 +160,40 @@ defmodule BaudrateWeb.ConversationLive do
     if body == "" and image_ids == [] do
       {:noreply, assign(socket, :message_form, to_form(%{"body" => ""}, as: :message))}
     else
-      socket = ensure_conversation(socket, user)
-      conversation = socket.assigns.conversation
+      with :ok <- RateLimits.check_dm_send(user.id),
+           {:ok, socket} <- ensure_conversation(socket, user) do
+        conversation = socket.assigns.conversation
 
-      case RateLimits.check_dm_send(user.id) do
-        :ok ->
-          case Messaging.create_message(conversation, user, %{body: body, image_ids: image_ids}) do
-            {:ok, message} ->
-              messages =
-                (socket.assigns.messages ++ [Messaging.get_message(message.id)])
-                |> Enum.take(-@max_loaded)
+        case Messaging.create_message(conversation, user, %{body: body, image_ids: image_ids}) do
+          {:ok, message} ->
+            messages =
+              (socket.assigns.messages ++ [Messaging.get_message(message.id)])
+              |> Enum.take(-@max_loaded)
 
-              mark_read(conversation, user, messages)
+            mark_read(conversation, user, messages)
 
-              {:noreply,
-               socket
-               |> assign_messages(messages)
-               |> assign(:uploaded_dm_images, [])
-               |> assign(:message_form, to_form(%{"body" => ""}, as: :message))
-               |> assign(:history_announcement, "")}
+            {:noreply,
+             socket
+             |> assign_messages(messages)
+             |> assign(:uploaded_dm_images, [])
+             |> assign(:message_form, to_form(%{"body" => ""}, as: :message))
+             |> assign(:history_announcement, "")}
 
-            {:error, reason} when is_atom(reason) ->
-              {:noreply, put_flash(socket, :error, send_refusal(reason, user))}
+          {:error, reason} when is_atom(reason) ->
+            {:noreply, put_flash(socket, :error, send_refusal(reason, user))}
 
-            {:error, _changeset} ->
-              {:noreply, put_flash(socket, :error, gettext("Failed to send message."))}
-          end
-
+          {:error, _changeset} ->
+            {:noreply, put_flash(socket, :error, gettext("Failed to send message."))}
+        end
+      else
         {:error, :rate_limited} ->
           {:noreply, put_flash(socket, :error, gettext("Too many messages. Please slow down."))}
+
+        {:error, reason} when is_atom(reason) ->
+          {:noreply, put_flash(socket, :error, send_refusal(reason, user))}
+
+        {:error, _changeset} ->
+          {:noreply, put_flash(socket, :error, gettext("Failed to send message."))}
       end
     end
   end
@@ -252,7 +259,13 @@ defmodule BaudrateWeb.ConversationLive do
       {:noreply, socket |> assign(:search_query, query) |> assign(:search_results, [])}
     else
       user = socket.assigns.current_user
-      results = Auth.search_users(query, exclude_id: user.id)
+
+      # Over the limit the last results stay, as the @mention list does.
+      results =
+        if RateLimits.check_suggest(user.id) == :ok,
+          do: Auth.search_users(query, exclude_id: user.id),
+          else: socket.assigns.search_results
+
       {:noreply, socket |> assign(:search_query, query) |> assign(:search_results, results)}
     end
   end
@@ -481,22 +494,25 @@ defmodule BaudrateWeb.ConversationLive do
 
   defp resolve_conversation(_params, _user), do: :select_recipient
 
-  defp ensure_conversation(socket, user) do
-    if socket.assigns.new_conversation do
-      other = socket.assigns.other_participant
-      {:ok, conversation} = Messaging.find_or_create_conversation(user, other)
+  # The row is written only for a message that may be sent, and from then on
+  # the page is an ordinary conversation.
+  defp ensure_conversation(%{assigns: %{new_conversation: true}} = socket, user) do
+    other = socket.assigns.other_participant
 
-      if connected?(socket) do
-        MessagingPubSub.subscribe_conversation(conversation.id)
-      end
+    with :ok <- Messaging.dm_permission(user, other),
+         {:ok, conversation} <- Messaging.find_or_create_conversation(user, other) do
+      MessagingPubSub.subscribe_conversation(conversation.id)
 
-      socket
-      |> assign(:conversation, conversation)
-      |> assign(:new_conversation, false)
-    else
-      socket
+      {:ok,
+       socket
+       |> assign(:mode, :conversation)
+       |> assign(:conversation, conversation)
+       |> assign(:new_conversation, false)
+       |> assign(:page_title, participant_name(other))}
     end
   end
+
+  defp ensure_conversation(socket, _user), do: {:ok, socket}
 
   defp mark_read(_conversation, _user, []), do: :ok
 

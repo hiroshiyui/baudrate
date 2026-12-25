@@ -643,4 +643,29 @@ defmodule BaudrateWeb.Admin.BotsLiveTest do
       assert render(lv) =~ "has no letters or numbers"
     end
   end
+
+  test "a refused form keeps the boards and the address that were given", %{conn: conn} do
+    board =
+      Repo.insert!(
+        Baudrate.Content.Board.changeset(%Baudrate.Content.Board{}, %{name: "B", slug: "bot-keep"})
+      )
+
+    taken = setup_user("user")
+    {:ok, lv, _html} = conn |> log_in_admin(setup_user("admin")) |> live("/admin/bots")
+    lv |> element("button[phx-click=\"new\"]") |> render_click()
+
+    params = %{
+      "username" => taken.username,
+      "feed_url" => "https://feeds.example/a.xml",
+      "board_ids" => ["#{board.id}"]
+    }
+
+    for event <- ["validate", "save"] do
+      html = render_hook(lv, event, %{"bot" => params})
+      assert has_element?(lv, "#admin-bots-board-checkbox-#{board.id}[checked]")
+      assert html =~ "https://feeds.example/a.xml"
+    end
+
+    assert Bots.list_bots() == []
+  end
 end

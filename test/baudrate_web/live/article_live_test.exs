@@ -1845,4 +1845,74 @@ defmodule BaudrateWeb.ArticleLiveTest do
       refute has_element?(lv, "#article-body-rest")
     end
   end
+
+  describe "a page open while the article is locked" do
+    test "loses its comment form, and gets it back", %{conn: conn} do
+      author = setup_user("user")
+
+      board =
+        Repo.insert!(
+          Baudrate.Content.Board.changeset(%Baudrate.Content.Board{}, %{
+            name: "Lock",
+            slug: "lock-live"
+          })
+        )
+
+      {:ok, %{article: article}} =
+        Content.create_article(
+          %{title: "T", body: "B", slug: "lock-live-a", user_id: author.id},
+          [board.id]
+        )
+
+      admin = setup_user("admin")
+      {:ok, locked} = Content.toggle_lock_article(article, admin)
+
+      # Opened on a locked article: the upload the form needs is not there yet.
+      {:ok, lv, _html} = conn |> log_in_user(author) |> live("/articles/#{article.slug}")
+      refute has_element?(lv, ".article-comment-form-wrapper")
+
+      {:ok, open} = Content.toggle_lock_article(locked, admin)
+      assert has_element?(lv, ".article-comment-form-wrapper")
+
+      {:ok, _} = Content.toggle_lock_article(open, admin)
+      refute has_element?(lv, ".article-comment-form-wrapper")
+    end
+  end
+
+  test "a thread too large for one page offers the rest of its replies", %{conn: conn} do
+    author = setup_user("user")
+    now = DateTime.utc_now(:second)
+
+    article =
+      Repo.insert!(%Baudrate.Content.Article{
+        title: "T",
+        body: "B",
+        slug: "many-replies",
+        user_id: author.id
+      })
+
+    root =
+      Repo.insert!(%Baudrate.Content.Comment{
+        body: "root",
+        article_id: article.id,
+        user_id: author.id
+      })
+
+    row = %{
+      body: "reply",
+      article_id: article.id,
+      user_id: author.id,
+      parent_id: root.id,
+      inserted_at: now,
+      updated_at: now
+    }
+
+    Repo.insert_all(Baudrate.Content.Comment, List.duplicate(row, 120))
+    {:ok, lv, _html} = live(conn, "/articles/many-replies")
+
+    assert has_element?(lv, "#comments-more-replies")
+    lv |> element("#comments-show-more-replies") |> render_click()
+    refute has_element?(lv, "#comments-more-replies")
+    assert_push_event(lv, "focus", %{id: "comment-" <> _})
+  end
 end

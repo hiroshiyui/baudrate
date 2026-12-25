@@ -278,15 +278,17 @@ defmodule Baudrate.Auth.Users do
   end
 
   @doc """
-  Returns all users with `status: "pending"`, ordered by registration date.
+  A page of the accounts waiting for approval, oldest first: `%{users: [...],
+  total: n, page: n, per_page: n, total_pages: n}`. Anyone may register, so
+  their number is not the moderators' choice.
   """
-  def list_pending_users do
-    from(u in User,
-      where: u.status == "pending",
-      order_by: [asc: u.inserted_at, asc: u.id],
-      preload: :role
+  def paginate_pending_users(opts \\ []) do
+    from(u in User, where: u.status == "pending")
+    |> Pagination.paginate_query(Pagination.paginate_opts(opts, 50),
+      result_key: :users,
+      order_by: [asc: :inserted_at, asc: :id],
+      preloads: [:role]
     )
-    |> Repo.all()
   end
 
   @doc """

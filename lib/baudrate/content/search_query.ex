@@ -83,7 +83,9 @@ defmodule Baudrate.Content.SearchQuery do
   @spec parse(String.t()) :: {String.t(), map()}
   def parse(query_string) when is_binary(query_string) do
     # Every lexeme costs a GIN lookup; a query is a line, not a document.
-    query_string = String.slice(query_string, 0, @max_length)
+    # PostgreSQL refuses a NUL outright.
+    query_string =
+      query_string |> String.replace("\0", " ") |> Baudrate.Text.truncate(@max_length)
 
     operators =
       @operator_re
@@ -95,7 +97,8 @@ defmodule Baudrate.Content.SearchQuery do
 
           key in @date_keys ->
             case Date.from_iso8601(value) do
-              {:ok, date} -> Map.put(acc, key, date)
+              # Years PostgreSQL's timestamps can hold.
+              {:ok, %Date{year: year} = date} when year in 1..9999 -> Map.put(acc, key, date)
               _ -> acc
             end
         end

@@ -19,17 +19,21 @@ defmodule BaudrateWeb.Admin.PendingUsersLive do
   alias Baudrate.Setup
   alias BaudrateWeb.RateLimits
 
-  import BaudrateWeb.Helpers, only: [parse_id: 1]
+  import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1]
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:pending_users, Auth.list_pending_users())
      |> assign(:can_approve?, permitted?(socket, "admin.manage_users"))
      |> assign(:can_refuse?, permitted?(socket, "moderator.sanction_user"))
      |> assign(:refusing, nil)
      |> assign(:page_title, gettext("Admin Pending Users"))}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply, socket |> assign(:page, parse_page(params["page"])) |> load()}
   end
 
   @impl true
@@ -100,9 +104,16 @@ defmodule BaudrateWeb.Admin.PendingUsersLive do
     end
   end
 
+  defp load(socket) do
+    %{users: users, total_pages: total_pages} =
+      Auth.paginate_pending_users(page: socket.assigns.page)
+
+    assign(socket, pending_users: users, total_pages: total_pages)
+  end
+
   defp refresh(socket) do
     socket
-    |> assign(:pending_users, Auth.list_pending_users())
+    |> load()
     |> focus_heading()
   end
 

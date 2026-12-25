@@ -48,13 +48,13 @@ defmodule BaudrateWeb.BookmarksLive do
     end
   end
 
-  defp bookmark_target_link(bookmark) do
+  defp bookmark_target_link(bookmark, user) do
     cond do
       bookmark.article ->
         ~p"/articles/#{bookmark.article.slug}"
 
       bookmark.comment && bookmark.comment.article ->
-        ~p"/articles/#{bookmark.comment.article.slug}"
+        BaudrateWeb.Helpers.comment_link(bookmark.comment.article, bookmark.comment, user)
 
       true ->
         nil

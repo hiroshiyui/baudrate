@@ -174,15 +174,15 @@
 
           <%!-- Target link (article title or announcement message) --%>
           <.link
-            :if={target_link(notif, @current_user) && target_title(notif)}
+            :if={@target_links[notif.id] && target_title(notif)}
             id={"notification-target-#{notif.id}"}
-            navigate={target_link(notif, @current_user)}
+            navigate={@target_links[notif.id]}
             class="notification-target text-sm link link-hover text-base-content/80 truncate block mt-1"
           >
             {target_title(notif)}
           </.link>
           <p
-            :if={!target_link(notif, @current_user) && target_title(notif)}
+            :if={!@target_links[notif.id] && target_title(notif)}
             class="notification-target text-sm text-base-content/80 truncate mt-1"
           >
             {target_title(notif)}

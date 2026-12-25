@@ -29,7 +29,7 @@
           <div :if={bookmark.article}>
             <.link
               id={"bookmark-article-link-#{bookmark.id}"}
-              navigate={bookmark_target_link(bookmark)}
+              navigate={bookmark_target_link(bookmark, @current_user)}
               class="bookmark-title font-semibold link link-hover"
             >
               {bookmark.article.title}
@@ -76,9 +76,9 @@
           <%!-- Comment bookmark --%>
           <div :if={bookmark.comment}>
             <.link
-              :if={bookmark_target_link(bookmark)}
+              :if={bookmark_target_link(bookmark, @current_user)}
               id={"bookmark-comment-link-#{bookmark.id}"}
-              navigate={bookmark_target_link(bookmark)}
+              navigate={bookmark_target_link(bookmark, @current_user)}
               class="bookmark-title font-semibold link link-hover"
             >
               {if bookmark.comment.article,
@@ -86,7 +86,7 @@
                 else: gettext("Comment")}
             </.link>
             <p class="text-sm text-base-content/70 mt-1 line-clamp-2">
-              {String.slice(bookmark.comment.body || "", 0..200)}
+              {post_excerpt(bookmark.comment)}
             </p>
             <div class="flex items-center gap-2 text-sm text-base-content/70 mt-1">
               <span :if={bookmark.comment.user}>

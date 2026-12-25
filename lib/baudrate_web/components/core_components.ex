@@ -27,6 +27,8 @@ defmodule BaudrateWeb.CoreComponents do
 
   """
   use Phoenix.Component
+
+  alias Baudrate.Moderation.PatternMatcher
   use Gettext, backend: BaudrateWeb.Gettext
 
   # `~p` for the one component here that posts to a route of its own
@@ -52,6 +54,9 @@ defmodule BaudrateWeb.CoreComponents do
   See `BaudrateWeb.Helpers.image_link_label/2`.
   """
   defdelegate image_link_label(image, images), to: BaudrateWeb.Helpers
+
+  @doc "What a list shows of a post: see `BaudrateWeb.LinkedData.post_excerpt/1`."
+  defdelegate post_excerpt(post), to: BaudrateWeb.LinkedData
 
   @doc "Whether to render a like/boost toggle. See `BaudrateWeb.Helpers.interaction_toggle?/3`."
   defdelegate interaction_toggle?(user, author_id, active), to: BaudrateWeb.Helpers
@@ -1124,6 +1129,33 @@ defmodule BaudrateWeb.CoreComponents do
   end
 
   @doc """
+  The images attached to an article, as thumbnails for a list. A list shows
+  none of an article behind a content warning (ADR 0052): its page does, once
+  the reader opens the warning.
+  """
+  attr :article, :map, required: true
+  attr :class, :any, default: "grid-cols-2 sm:grid-cols-4"
+
+  def article_thumbnails(assigns) do
+    ~H"""
+    <div
+      :if={@article.article_images != [] and !Baudrate.Content.ContentWarning.warned?(@article)}
+      class={["article-thumbnails grid gap-2 mt-2", @class]}
+    >
+      <img
+        :for={img <- @article.article_images}
+        src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+        width={img.width}
+        height={img.height}
+        class="article-thumbnail w-full aspect-square object-cover rounded-lg border border-base-300"
+        loading="lazy"
+        alt={Baudrate.Content.ImageAlt.describe(img) || gettext("Image attachment")}
+      />
+    </div>
+    """
+  end
+
+  @doc """
   Renders someone else's post collapsed when it matches one of the viewer's
   muted words (ADR 0073), and untouched otherwise.
 
@@ -1134,7 +1166,8 @@ defmodule BaudrateWeb.CoreComponents do
 
   `matchers` is the viewer's compiled list (`@muted_matchers`, assigned by
   `BaudrateWeb.AuthHooks`); `texts` are what the post shows — title, content
-  warning, stripped body. Pass `own` for the viewer's own post, which is
+  warning, and the body as `{:html, body}`, whose markup is stripped only when
+  there is a word to look for. Pass `own` for the viewer's own post, which is
   never collapsed. With no matchers nothing is built.
   """
   attr :id, :string, required: true
@@ -1149,8 +1182,8 @@ defmodule BaudrateWeb.CoreComponents do
       assign(
         assigns,
         :muted?,
-        assigns.own != true and
-          Baudrate.Moderation.PatternMatcher.any_match?(assigns.matchers, assigns.texts)
+        assigns.own != true and assigns.matchers != [] and
+          PatternMatcher.any_match?(assigns.matchers, Enum.map(assigns.texts, &muted_text/1))
       )
 
     ~H"""
@@ -1173,6 +1206,9 @@ defmodule BaudrateWeb.CoreComponents do
     <% end %>
     """
   end
+
+  defp muted_text({:html, html}), do: PatternMatcher.text_of(html)
+  defp muted_text(text), do: text
 
   @doc """
   Renders the password policy checklist with a strength meter.

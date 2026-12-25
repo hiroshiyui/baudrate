@@ -53,7 +53,7 @@
       <p class="article-edit-images-hint text-sm text-base-content/70 mb-2">
         {gettext("Max %{count} images, %{size} MB each. Images displayed at the end of article.",
           count: 4,
-          size: 5
+          size: 8
         )}
       </p>
 
@@ -160,14 +160,14 @@
     </div>
 
     <div
-      :if={@article.boards != []}
+      :if={Baudrate.Content.visible_boards(@article, @current_user) != []}
       id="article-edit-boards"
       class="article-edit-boards fieldset mb-2"
     >
       <span class="label mb-1 text-lg font-semibold">{gettext("Board")}</span>
       <div class="flex flex-wrap gap-2">
         <span
-          :for={board <- @article.boards}
+          :for={board <- Baudrate.Content.visible_boards(@article, @current_user)}
           id={"article-edit-board-#{board.id}"}
           class="article-edit-board badge badge-outline gap-1"
         >

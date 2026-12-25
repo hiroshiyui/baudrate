@@ -100,4 +100,35 @@ defmodule BaudrateWeb.FollowersLiveTest do
 
     Repo.preload(follower, :remote_actor)
   end
+
+  test "a long list is shown a hundred at a time", %{conn: conn, user: user} do
+    now = DateTime.utc_now(:second)
+    role = Repo.get_by!(Baudrate.Setup.Role, name: "user").id
+    n = System.unique_integer([:positive])
+
+    {_, fans} =
+      Repo.insert_all(
+        Baudrate.Setup.User,
+        for i <- 1..101 do
+          %{
+            username: "fan#{n}x#{i}",
+            hashed_password: "x",
+            role_id: role,
+            inserted_at: now,
+            updated_at: now
+          }
+        end,
+        returning: [:id]
+      )
+
+    for fan <- fans, do: {:ok, _} = Federation.create_local_follow(Repo.reload!(fan), user)
+
+    {:ok, lv, html} = live(conn, "/followers")
+    assert has_element?(lv, ".followers-local-count", "101")
+    assert length(Regex.scan(~r/id="follower-local-\d+"/, html)) == 100
+
+    html = lv |> element("#followers-show-more") |> render_click()
+    assert length(Regex.scan(~r/id="follower-local-\d+"/, html)) == 101
+    refute has_element?(lv, "#followers-show-more")
+  end
 end

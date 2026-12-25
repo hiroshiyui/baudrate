@@ -133,14 +133,25 @@ defmodule BaudrateWeb.Helpers do
       iex> BaudrateWeb.Helpers.parse_page("99999999999999999999")
       1_000_000
   """
-  def parse_page(nil), do: 1
-
   def parse_page(str) when is_binary(str) do
     case Integer.parse(str) do
       {n, ""} when n > 0 -> min(n, Baudrate.Pagination.max_page())
       _ -> 1
     end
   end
+
+  def parse_page(_), do: 1
+
+  @doc """
+  A text parameter as text. A client may send `q[]=x` where a string belongs,
+  which must not raise, or a NUL, which PostgreSQL refuses.
+
+      iex> BaudrateWeb.Helpers.text_param(["x"])
+      ""
+  """
+  @spec text_param(term()) :: String.t()
+  def text_param(value) when is_binary(value), do: String.replace(value, "\0", "")
+  def text_param(_), do: ""
 
   @doc """
   Evaluates password strength criteria for UI feedback.
@@ -149,6 +160,8 @@ defmodule BaudrateWeb.Helpers do
   `:length`, `:lowercase`, `:uppercase`, `:digit`, `:special`.
   """
   def password_strength(password) do
+    password = text_param(password)
+
     %{
       length: String.length(password) >= 12,
       lowercase: Regex.match?(~r/[a-z]/, password),

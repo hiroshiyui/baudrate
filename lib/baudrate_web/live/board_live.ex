@@ -32,7 +32,12 @@ defmodule BaudrateWeb.BoardLive do
       can_create = Content.can_post_in_board?(board, current_user)
       can_moderate = Content.board_moderator?(board, current_user)
       can_manage_follows = board.ap_enabled && can_moderate
-      ancestors = Content.board_ancestors(board)
+      # A board's parent may be closed to this reader, and its name with it.
+      ancestors =
+        board
+        |> Content.board_ancestors()
+        |> Enum.filter(&(&1.id == board.id or Content.can_view_board?(&1, current_user)))
+
       sub_boards = Content.list_visible_sub_boards(board, current_user)
       board_moderators = Content.list_board_moderators(board)
 
@@ -41,11 +46,12 @@ defmodule BaudrateWeb.BoardLive do
 
       syndication_slug = if Board.public?(board), do: board.slug
 
+      # As a guest sees it: the metadata is read by crawlers.
       parent_slug =
-        case ancestors do
-          [_ | _] -> List.last(ancestors).slug
-          _ -> nil
-        end
+        Enum.find_value(ancestors, fn ancestor ->
+          if ancestor.id == board.parent_id and Content.can_view_board?(ancestor, nil),
+            do: ancestor.slug
+        end)
 
       jsonld =
         LinkedData.board_jsonld(board, parent_slug: parent_slug) |> LinkedData.encode_jsonld()
@@ -82,12 +88,11 @@ defmodule BaudrateWeb.BoardLive do
   def handle_event("show_new_articles", _params, socket) do
     # From a later page, patch back to the first — `handle_params` loads it,
     # and the URL loses its `?page=N`. On the first page, just reload it.
-    socket =
-      if socket.assigns.page > 1,
-        do: push_patch(socket, to: ~p"/boards/#{socket.assigns.board.slug}"),
-        else: load_articles(socket, 1)
+    socket = push_event(socket, "focus", %{id: "articles"})
 
-    {:noreply, push_event(socket, "focus", %{id: "articles"})}
+    if socket.assigns.page > 1,
+      do: {:noreply, push_patch(socket, to: ~p"/boards/#{socket.assigns.board.slug}")},
+      else: with_access(socket, &load_articles(&1, 1))
   end
 
   @impl true
@@ -113,7 +118,7 @@ defmodule BaudrateWeb.BoardLive do
 
     Content.mark_board_read(current_user.id, board.id)
 
-    {:noreply, load_articles(socket, socket.assigns.page)}
+    with_access(socket, &load_articles(&1, &1.assigns.page))
   end
 
   @impl true
@@ -232,20 +237,5 @@ defmodule BaudrateWeb.BoardLive do
       new_article_count: 0,
       new_articles_status: ""
     )
-  end
-
-  defp digest(text) do
-    plain =
-      text
-      |> Baudrate.Sanitizer.Native.strip_tags()
-      |> Baudrate.Sanitizer.Native.decode_html_entities()
-      |> String.replace(~r/\s+/, " ")
-      |> String.trim()
-
-    if String.length(plain) > 200 do
-      String.slice(plain, 0, 200) <> "…"
-    else
-      plain
-    end
   end
 end

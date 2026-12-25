@@ -22,6 +22,7 @@ defmodule BaudrateWeb.BoardFollowsLive do
   alias Baudrate.Content.Board
   alias Baudrate.Federation
   alias Baudrate.Federation.KeyStore
+  alias BaudrateWeb.RateLimits
 
   @impl true
   def mount(%{"slug" => slug}, _session, socket) do
@@ -126,6 +127,13 @@ defmodule BaudrateWeb.BoardFollowsLive do
              "This is a local user. To have a bot post to this board, configure the bot's target boards in Admin → Bots."
            )
          )}
+
+      remote_actor_query?(query) and
+          RateLimits.check_search(socket.assigns.current_user.id) != :ok ->
+        {:noreply,
+         socket
+         |> assign(:search_query, query)
+         |> assign(:search_error, gettext("Too many searches. Please try again later."))}
 
       remote_actor_query?(query) ->
         send(self(), {:lookup_remote_actor, query})

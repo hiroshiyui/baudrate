@@ -210,7 +210,7 @@ defmodule Baudrate.Content.Search do
               )
             )
         )
-        |> apply_search_operators(operators)
+        |> apply_search_operators(operators, {allowed_roles, federated_only})
         |> exclude_unlisted(user)
         |> Filters.apply_hidden_filters(hidden_uids, hidden_ap_ids)
         |> Filters.exclude_unservable_remote()
@@ -314,12 +314,12 @@ defmodule Baudrate.Content.Search do
     end
   end
 
-  defp apply_search_operators(query, operators) when operators == %{}, do: query
+  defp apply_search_operators(query, operators, _boards) when operators == %{}, do: query
 
-  defp apply_search_operators(query, operators) do
+  defp apply_search_operators(query, operators, boards) do
     query
     |> apply_author_filter(Map.get(operators, "author", []))
-    |> apply_board_filter(Map.get(operators, "board", []))
+    |> apply_board_filter(Map.get(operators, "board", []), boards)
     |> apply_tag_filter(Map.get(operators, "tag", []))
     |> apply_has_filter(Map.get(operators, "has", []))
     |> apply_date_filters(Map.get(operators, "before"), Map.get(operators, "after"))
@@ -336,16 +336,21 @@ defmodule Baudrate.Content.Search do
     )
   end
 
-  defp apply_board_filter(query, []), do: query
+  defp apply_board_filter(query, [], _boards), do: query
 
-  defp apply_board_filter(query, slugs) do
+  # Only boards the searcher may open count: an article also filed in a closed
+  # board must not answer to that board's name.
+  defp apply_board_filter(query, slugs, {allowed_roles, federated_only}) do
     from(a in query,
       where:
         exists(
           from(ba in BoardArticle,
             join: b in Board,
             on: b.id == ba.board_id,
-            where: ba.article_id == parent_as(:article).id and b.slug in ^slugs
+            where:
+              ba.article_id == parent_as(:article).id and b.slug in ^slugs and
+                b.min_role_to_view in ^allowed_roles and
+                (not (^federated_only) or b.ap_enabled)
           )
         )
     )
@@ -474,7 +479,7 @@ defmodule Baudrate.Content.Search do
             is_nil(a.remote_actor_id) or
               a.remote_actor_id not in subquery(Filters.hidden_actor_ids())
         )
-        |> apply_comment_operators(operators)
+        |> apply_comment_operators(operators, allowed_roles)
         |> Filters.apply_hidden_filters(hidden_uids, hidden_ap_ids)
         |> Filters.exclude_unservable_remote()
         |> exclude_comments_on_unlisted(user)
@@ -510,12 +515,12 @@ defmodule Baudrate.Content.Search do
 
   defp comment_newest, do: [desc: dynamic([c], c.inserted_at), desc: dynamic([c], c.id)]
 
-  defp apply_comment_operators(query, operators) when operators == %{}, do: query
+  defp apply_comment_operators(query, operators, _roles) when operators == %{}, do: query
 
-  defp apply_comment_operators(query, operators) do
+  defp apply_comment_operators(query, operators, allowed_roles) do
     query
     |> comment_author_filter(Map.get(operators, "author", []))
-    |> comment_board_filter(Map.get(operators, "board", []))
+    |> comment_board_filter(Map.get(operators, "board", []), allowed_roles)
     |> comment_tag_filter(Map.get(operators, "tag", []))
     |> comment_has_filter(Map.get(operators, "has", []))
     |> comment_date_filters(Map.get(operators, "before"), Map.get(operators, "after"))
@@ -532,16 +537,18 @@ defmodule Baudrate.Content.Search do
     )
   end
 
-  defp comment_board_filter(query, []), do: query
+  defp comment_board_filter(query, [], _roles), do: query
 
-  defp comment_board_filter(query, slugs) do
+  defp comment_board_filter(query, slugs, allowed_roles) do
     from(c in query,
       where:
         exists(
           from(ba in BoardArticle,
             join: b in Board,
             on: b.id == ba.board_id,
-            where: ba.article_id == parent_as(:article).id and b.slug in ^slugs
+            where:
+              ba.article_id == parent_as(:article).id and b.slug in ^slugs and
+                b.min_role_to_view in ^allowed_roles
           )
         )
     )

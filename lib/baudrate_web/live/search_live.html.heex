@@ -378,7 +378,7 @@
             >
               {article.title}
             </.link>
-            <p class="text-sm mt-1 line-clamp-3">{String.slice(article.body || "", 0..300)}</p>
+            <p class="text-sm mt-1 line-clamp-3">{post_excerpt(article)}</p>
             <div class="flex items-center gap-2 mt-2 text-xs text-base-content/70">
               <span class="badge badge-outline badge-xs">{gettext("Remote post")}</span>
               <span class="badge badge-outline badge-xs">{translate_visibility(article.visibility)}</span>
@@ -454,7 +454,7 @@
               </span>
             </div>
             <h3 class="search-remote-object-title font-bold text-base">{preview.title}</h3>
-            <p class="text-sm mt-1 line-clamp-3">{String.slice(preview.body || "", 0..300)}</p>
+            <p class="text-sm mt-1 line-clamp-3">{post_excerpt(preview)}</p>
             <div class="flex items-center gap-2 mt-2 text-xs text-base-content/70">
               <span class="badge badge-outline badge-xs">{gettext("Remote post")}</span>
               <span class="badge badge-outline badge-xs">{translate_visibility(preview.visibility)}</span>
@@ -711,12 +711,12 @@
       <div class="card-body p-4">
         <.link
           id={"search-comment-title-#{comment.id}"}
-          navigate={~p"/articles/#{comment.article.slug}"}
+          navigate={comment_link(comment.article, comment, @current_user)}
           class="search-result-title card-title text-base link link-hover"
         >
           {comment.article.title}
         </.link>
-        <p class="text-sm line-clamp-2">{String.slice(comment.body, 0..200)}</p>
+        <p class="text-sm line-clamp-2">{post_excerpt(comment)}</p>
         <div class="text-sm text-base-content/70">
           <span :if={comment.user}>
             {gettext("by %{author}", author: display_name(comment.user))} &middot;
@@ -776,7 +776,10 @@
         <p :if={board.description && board.description != ""} class="text-sm line-clamp-2">
           {board.description}
         </p>
-        <div :if={board.parent} class="text-sm text-base-content/70">
+        <div
+          :if={board.parent && Content.can_view_board?(board.parent, @current_user)}
+          class="text-sm text-base-content/70"
+        >
           <span class="badge badge-outline badge-sm">
             {board.parent.name}
           </span>

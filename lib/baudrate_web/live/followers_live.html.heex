@@ -34,7 +34,7 @@
     <h2 id="follow-requests-heading" class="follow-requests-heading text-lg font-semibold">
       {gettext("Requests")}
       <span class="follow-requests-count badge badge-primary ml-1">
-        {length(@local_requests) + length(@remote_requests)}
+        {@requests_count}
       </span>
     </h2>
     <ul id="follow-requests-list" class="follow-requests-list space-y-2">
@@ -111,7 +111,7 @@
   >
     <h2 id="followers-local-heading" class="followers-local-heading text-lg font-semibold">
       {gettext("Members here")}
-      <span class="followers-local-count badge badge-neutral ml-1">{length(@local_followers)}</span>
+      <span class="followers-local-count badge badge-neutral ml-1">{@local_count}</span>
     </h2>
     <p
       :if={@local_followers == []}
@@ -159,7 +159,7 @@
   >
     <h2 id="followers-remote-heading" class="followers-remote-heading text-lg font-semibold">
       {gettext("Accounts on other servers")}
-      <span class="followers-remote-count badge badge-neutral ml-1">{length(@remote_followers)}</span>
+      <span class="followers-remote-count badge badge-neutral ml-1">{@remote_count}</span>
     </h2>
     <p
       :if={@remote_followers == []}
@@ -214,4 +214,14 @@
       </div>
     </div>
   </section>
+
+  <button
+    :if={@more?}
+    id="followers-show-more"
+    type="button"
+    phx-click="show_more"
+    class="followers-show-more btn btn-sm btn-outline"
+  >
+    {gettext("Show more followers")}
+  </button>
 </section>

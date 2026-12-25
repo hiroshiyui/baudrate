@@ -470,4 +470,79 @@ defmodule BaudrateWeb.ViewRightsTest do
     payload = Baudrate.Notification.WebPush.build_payload(shown)
     refute inspect(payload) =~ "Secret" or payload.url =~ kept.slug
   end
+
+  describe "a closed board's name" do
+    setup ctx do
+      child = board("Annexe", parent_id: ctx.staff.id)
+      cross = article(ctx.user, [ctx.open])
+      link(cross, ctx.staff)
+      Map.merge(ctx, %{child: child, cross: cross})
+    end
+
+    test "is not in the breadcrumb, metadata or search result of a board under it", ctx do
+      {:ok, _lv, html} = live(ctx.conn, "/boards/#{ctx.child.slug}")
+      refute html =~ ctx.staff_name
+
+      page = ctx.conn |> get("/boards/#{ctx.child.slug}") |> html_response(200)
+      refute page =~ ctx.staff_name
+      refute page =~ ctx.staff.slug
+
+      {:ok, _lv, html} = live(ctx.conn, "/search?tab=boards&q=Annexe")
+      assert html =~ "Annexe"
+      refute html =~ ctx.staff_name
+    end
+
+    test "is not on the edit page of an article filed there too", ctx do
+      {:ok, _lv, html} =
+        ctx.conn |> log_in_user(ctx.user) |> live("/articles/#{ctx.cross.slug}/edit")
+
+      assert html =~ "Lobby"
+      refute html =~ ctx.staff_name
+    end
+
+    test "finds nothing as a search filter, unlike an open one's", ctx do
+      ids = fn slug, user ->
+        "board:#{slug} Post"
+        |> Content.search_articles(user: user)
+        |> Map.fetch!(:articles)
+        |> Enum.map(& &1.id)
+      end
+
+      staff = setup_user("moderator") |> Repo.preload(:role)
+      assert ctx.cross.id in ids.(ctx.open.slug, nil)
+      refute ctx.cross.id in ids.(ctx.staff.slug, nil)
+      assert ctx.cross.id in ids.(ctx.staff.slug, staff)
+
+      {:ok, comment} =
+        Content.create_comment(%{
+          "body" => "needle",
+          "article_id" => ctx.cross.id,
+          "user_id" => ctx.user.id
+        })
+
+      found = fn slug ->
+        "board:#{slug} needle" |> Content.search_comments(user: nil) |> Map.fetch!(:comments)
+      end
+
+      assert [%{id: id}] = found.(ctx.open.slug)
+      assert id == comment.id
+      assert [] = found.(ctx.staff.slug)
+    end
+
+    test "a board's metadata names its real parent", ctx do
+      open_child = board("Annexe two", parent_id: ctx.open.id)
+      page = ctx.conn |> get("/boards/#{open_child.slug}") |> html_response(200)
+      [_, jsonld] = Regex.run(~r/"sioc:has_parent":(\{[^}]*\})/, page)
+      assert jsonld =~ ctx.open.slug
+    end
+  end
+
+  test "an open board that was closed answers none of the reader's events", ctx do
+    article(ctx.user, [ctx.open])
+    {:ok, lv, _html} = ctx.conn |> log_in_user(ctx.user) |> live("/boards/#{ctx.open.slug}")
+    Repo.update!(Ecto.Changeset.change(ctx.open, min_role_to_view: "moderator"))
+
+    render_hook(lv, "show_new_articles", %{})
+    assert_redirect(lv, "/")
+  end
 end

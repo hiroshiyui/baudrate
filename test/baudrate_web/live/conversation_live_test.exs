@@ -366,4 +366,27 @@ defmodule BaudrateWeb.ConversationLiveTest do
       assert html =~ "New accounts can send direct messages only"
     end
   end
+
+  describe "a conversation started from a profile" do
+    test "is an ordinary one once the first message is sent", ctx do
+      {:ok, lv, _html} =
+        ctx.conn |> log_in_user(ctx.user) |> live("/messages/new?to=#{ctx.other.username}")
+
+      render_submit(lv, "send_message", %{"message" => %{"body" => "Hello"}})
+
+      conv = Baudrate.Repo.one!(Messaging.Conversation)
+      {:ok, theirs} = Messaging.create_message(conv, ctx.other, %{body: "Hi"})
+      render_click(lv, "open_report_modal", %{"type" => "message", "id" => "#{theirs.id}"})
+      assert has_element?(lv, "#report-modal, [id*=report][role=dialog], dialog[id*=report]")
+    end
+
+    test "leaves no row behind when the message is refused", ctx do
+      {:ok, lv, _html} =
+        ctx.conn |> log_in_user(ctx.user) |> live("/messages/new?to=#{ctx.other.username}")
+
+      {:ok, _} = Baudrate.Auth.block_user(ctx.other, ctx.user)
+      render_submit(lv, "send_message", %{"message" => %{"body" => "Hello"}})
+      assert Baudrate.Repo.aggregate(Messaging.Conversation, :count) == 0
+    end
+  end
 end

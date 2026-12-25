@@ -55,11 +55,16 @@ defmodule BaudrateWeb.CommentComponents do
     <div
       id={"comment-#{@comment.id}"}
       role="listitem"
-      class={[
-        "comment-item comment border-l-2 pl-4",
-        if(@new?, do: "comment-new border-primary", else: "border-base-300"),
-        @depth > 0 && "ml-4"
-      ]}
+      class={
+        [
+          "comment-item comment",
+          # Deeper replies (from other servers; the Reply button stops at five)
+          # keep the fifth level's indent, or a long chain leaves no room for text.
+          @depth <= 5 && "border-l-2 pl-4",
+          if(@new?, do: "comment-new border-primary", else: "border-base-300"),
+          @depth in 1..5 && "ml-4"
+        ]
+      }
     >
       <%!-- A deleted comment stays as a placeholder so its replies stay visible.
            Nothing about it is shown: not the author, body, date or actions. --%>
@@ -230,60 +235,21 @@ defmodule BaudrateWeb.CommentComponents do
           own={@current_user && @comment.user_id == @current_user.id}
           texts={[
             @comment.summary,
-            Baudrate.Moderation.PatternMatcher.text_of(@comment.body_html || @comment.body)
+            {:html, @comment.body_html || @comment.body}
           ]}
         >
           <.content_warning
-            :if={!@editing_this and Baudrate.Content.ContentWarning.warned?(@comment)}
+            :if={Baudrate.Content.ContentWarning.warned?(@comment)}
             id={"comment-#{@comment.id}-content-warning"}
             summary={@comment.summary}
           >
-            <div class="comment-body prose prose-sm max-w-none">
-              {comment_body(@comment)}
-            </div>
+            <.comment_content comment={@comment} />
           </.content_warning>
-          <div
-            :if={!@editing_this and !Baudrate.Content.ContentWarning.warned?(@comment)}
-            class="comment-body prose prose-sm max-w-none"
-          >
-            {comment_body(@comment)}
-          </div>
+          <.comment_content
+            :if={!Baudrate.Content.ContentWarning.warned?(@comment)}
+            comment={@comment}
+          />
         </.muted_collapse>
-
-        <.link_preview
-          :if={@comment.link_preview && @comment.link_preview.status in ["fetched", "failed"]}
-          id={"comment-#{@comment.id}-link-preview"}
-          preview={@comment.link_preview}
-        />
-
-        <%!-- Comment image gallery --%>
-        <div
-          :if={is_list(@comment.images) && @comment.images != []}
-          class={[
-            "comment-image-gallery grid gap-2 mt-2",
-            length(@comment.images) == 1 && "grid-cols-1",
-            length(@comment.images) >= 2 && "grid-cols-2"
-          ]}
-        >
-          <a
-            :for={img <- @comment.images}
-            href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-            target="_blank"
-            rel="noopener"
-            class="comment-image-link block overflow-hidden rounded-lg"
-            aria-label={image_link_label(img, @comment.images)}
-          >
-            <%!-- alt="" — the link carries the description (see `image_link_label/2`). --%>
-            <img
-              src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-              width={img.width}
-              height={img.height}
-              loading="lazy"
-              class="w-full h-auto object-cover rounded-lg border border-base-300 hover:scale-[1.02] transition-transform duration-200"
-              alt=""
-            />
-          </a>
-        </div>
 
         <div
           :if={@comment.user && @comment.user.signature && @comment.user.signature != ""}
@@ -779,6 +745,51 @@ defmodule BaudrateWeb.CommentComponents do
           {upload_error_to_string(err)}
         </div>
       </div>
+    </div>
+    """
+  end
+
+  # Everything the author posted: a content warning or a muted word covers the
+  # link's preview and the images with the text (ADR 0052).
+  attr :comment, :map, required: true
+
+  defp comment_content(assigns) do
+    ~H"""
+    <div class="comment-body prose prose-sm max-w-none">{comment_body(@comment)}</div>
+
+    <.link_preview
+      :if={@comment.link_preview && @comment.link_preview.status in ["fetched", "failed"]}
+      id={"comment-#{@comment.id}-link-preview"}
+      preview={@comment.link_preview}
+    />
+
+    <%!-- Comment image gallery --%>
+    <div
+      :if={is_list(@comment.images) && @comment.images != []}
+      class={[
+        "comment-image-gallery grid gap-2 mt-2",
+        length(@comment.images) == 1 && "grid-cols-1",
+        length(@comment.images) >= 2 && "grid-cols-2"
+      ]}
+    >
+      <a
+        :for={img <- @comment.images}
+        href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+        target="_blank"
+        rel="noopener"
+        class="comment-image-link block overflow-hidden rounded-lg"
+        aria-label={image_link_label(img, @comment.images)}
+      >
+        <%!-- alt="" — the link carries the description (see `image_link_label/2`). --%>
+        <img
+          src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+          width={img.width}
+          height={img.height}
+          loading="lazy"
+          class="w-full h-auto object-cover rounded-lg border border-base-300 hover:scale-[1.02] transition-transform duration-200"
+          alt=""
+        />
+      </a>
     </div>
     """
   end

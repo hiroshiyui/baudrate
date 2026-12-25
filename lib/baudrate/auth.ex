@@ -57,7 +57,7 @@ defmodule Baudrate.Auth do
   defdelegate onboarded?(user), to: Users
   defdelegate mark_onboarded(user), to: Users
   defdelegate dismiss_recovery_notice(user), to: Users
-  defdelegate list_pending_users, to: Users
+  defdelegate paginate_pending_users(opts \\ []), to: Users
   defdelegate list_invitees(user_id, limit \\ 20), to: Users
   defdelegate invite_tree(user_id), to: Baudrate.Auth.Users
   defdelegate user_active?(user), to: Users

@@ -148,18 +148,7 @@ defmodule BaudrateWeb.ArticleLive do
         )
         |> assign_poll_data(article, current_user)
 
-      socket =
-        if can_comment do
-          allow_upload(socket, :comment_images,
-            accept: ~w(.jpg .jpeg .png .webp .gif),
-            max_entries: 4,
-            max_file_size: 8_000_000,
-            auto_upload: true,
-            progress: &handle_comment_image_progress/3
-          )
-        else
-          socket
-        end
+      socket = if can_comment, do: allow_comment_images(socket), else: socket
 
       # What counts as new is fixed for the whole visit: read the floor before
       # this visit overwrites it, or every comment would already be read.
@@ -188,7 +177,7 @@ defmodule BaudrateWeb.ArticleLive do
     # The first call follows `mount/3`, which has just checked.
     if socket.assigns.loaded and not still_visible?(socket),
       do: leave(socket),
-      else: {:noreply, socket |> assign(:loaded, true) |> load_comments(comment_page)}
+      else: {:noreply, load_replies(socket, comment_page, parse_page(params["replies"]))}
   end
 
   @impl true
@@ -283,12 +272,8 @@ defmodule BaudrateWeb.ArticleLive do
           )
 
           updated = Baudrate.Repo.preload(updated, :boards)
-          can_comment = Content.can_comment_on_article?(socket.assigns.current_user, updated)
 
-          {:noreply,
-           socket
-           |> assign(:article, updated)
-           |> assign(:can_comment, can_comment)}
+          {:noreply, socket |> assign(:article, updated) |> assign_can_comment(updated)}
 
         {:error, _} ->
           {:noreply, put_flash(socket, :error, gettext("Failed to update article."))}
@@ -769,6 +754,7 @@ defmodule BaudrateWeb.ArticleLive do
 
     with {:ok, board_id} <- parse_id(board_id_str),
          {:ok, board} <- Content.get_board(board_id),
+         true <- is_integer(comment_id),
          %Baudrate.Content.Comment{} = comment <-
            Baudrate.Repo.get(Baudrate.Content.Comment, comment_id) || {:error, :not_found},
          :ok <- check_forward_rate_limit(user),
@@ -1043,7 +1029,29 @@ defmodule BaudrateWeb.ArticleLive do
      socket
      |> assign(:article, article)
      |> assign(:can_forward, Content.can_forward_article?(socket.assigns.current_user, article))
+     |> assign_can_comment(article)
      |> assign_poll_data(article, socket.assigns.current_user)}
+  end
+
+  # The comment form needs its upload, which a page opened on a locked article
+  # does not have yet.
+  defp assign_can_comment(socket, article) do
+    can_comment = Content.can_comment_on_article?(socket.assigns.current_user, article)
+    socket = assign(socket, :can_comment, can_comment)
+
+    if can_comment and not is_map_key(socket.assigns[:uploads] || %{}, :comment_images),
+      do: allow_comment_images(socket),
+      else: socket
+  end
+
+  defp allow_comment_images(socket) do
+    allow_upload(socket, :comment_images,
+      accept: ~w(.jpg .jpeg .png .webp .gif),
+      max_entries: 4,
+      max_file_size: 8_000_000,
+      auto_upload: true,
+      progress: &handle_comment_image_progress/3
+    )
   end
 
   # Authors are held to the ordinary deletion limit; moderators removing other
@@ -1366,12 +1374,39 @@ defmodule BaudrateWeb.ArticleLive do
     |> Enum.find(&(&1.id == id))
   end
 
+  # "Show more replies" may be gone once they are shown, so focus goes to the
+  # first of them.
+  defp load_replies(%{assigns: %{loaded: loaded}} = socket, page, steps) do
+    more? = loaded and page == socket.assigns.comment_page and steps > socket.assigns.reply_steps
+    before = if more?, do: shown_comment_ids(socket)
+    socket = socket |> assign(loaded: true, reply_steps: steps) |> load_comments(page)
+
+    with true <- more?, [first | _] <- shown_comment_ids(socket) -- before do
+      push_event(socket, "focus", %{id: "comment-#{first}"})
+    else
+      _ -> socket
+    end
+  end
+
+  # In the order they stand on the page.
+  defp shown_comment_ids(%{assigns: %{comment_roots: roots, children_map: children}}),
+    do: Enum.flat_map(roots, &thread_ids(&1, children))
+
+  defp thread_ids(comment, children),
+    do: [
+      comment.id | children |> Map.get(comment.id, []) |> Enum.flat_map(&thread_ids(&1, children))
+    ]
+
   defp load_comments(socket, page) do
     article = socket.assigns.article
     current_user = socket.assigns.current_user
 
     %{comments: comments, page: comment_page, total_pages: comment_total_pages} =
-      Content.paginate_comments_for_article(article, current_user, page: page)
+      result =
+      Content.paginate_comments_for_article(article, current_user,
+        page: page,
+        reply_steps: socket.assigns.reply_steps
+      )
 
     {roots, children_map} = build_comment_tree(comments)
 
@@ -1424,6 +1459,9 @@ defmodule BaudrateWeb.ArticleLive do
       revision_counts: Content.count_comment_revisions_for(all_comment_ids),
       comment_page: comment_page,
       comment_total_pages: comment_total_pages,
+      reply_steps: result.reply_steps,
+      replies_hidden?: result.replies_hidden?,
+      more_replies?: result.more_replies?,
       comment_total: Content.count_comments_for_article(article),
       new_comment_ids: new_comment_ids,
       first_new_comment_path: first_new_comment_path(article, current_user, unread_since),
@@ -1467,6 +1505,55 @@ defmodule BaudrateWeb.ArticleLive do
   # Swap the saved row back into the list the composer renders, so the
   # thumbnail's own alt text matches what was just typed. The input itself is
   # `phx-update="ignore"` and is not patched by this.
+  # Everything the author posted, so that one content warning or muted word
+  # covers the body, the link's preview and the images alike (ADR 0052).
+  attr :article, :map, required: true
+  attr :images, :list, required: true
+
+  defp article_content(assigns) do
+    ~H"""
+    <.article_body article={@article} />
+
+    <.link_preview
+      :if={@article.link_preview && @article.link_preview.status in ["fetched", "failed"]}
+      id={"article-#{@article.id}-link-preview"}
+      preview={@article.link_preview}
+    />
+
+    <div :if={@images != []} id="article-images" class="mt-6">
+      <div class={[
+        "grid gap-2",
+        length(@images) == 1 && "grid-cols-1",
+        length(@images) == 2 && "grid-cols-2",
+        length(@images) >= 3 && "grid-cols-2"
+      ]}>
+        <a
+          :for={img <- @images}
+          id={"article-image-#{img.id}"}
+          href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+          target="_blank"
+          rel="noopener"
+          class="article-image-link block overflow-hidden rounded-lg"
+          aria-label={image_link_label(img, @images)}
+        >
+          <%!--
+            alt="" on purpose: the link above already carries the description,
+            and text in both announces the same image twice.
+          --%>
+          <img
+            src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+            width={img.width}
+            height={img.height}
+            loading="lazy"
+            class="w-full h-full object-cover hover:scale-105 transition-transform duration-200 border border-base-300"
+            alt=""
+          />
+        </a>
+      </div>
+    </div>
+    """
+  end
+
   attr :article, :map, required: true
 
   # An article's body. A syndicated (feed bot) article shows its first paragraph

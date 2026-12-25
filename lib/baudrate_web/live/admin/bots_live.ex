@@ -40,6 +40,7 @@ defmodule BaudrateWeb.Admin.BotsLive do
   alias Baudrate.Bots.FaviconFetcher
   alias Baudrate.Content
   alias Baudrate.Moderation
+  alias Baudrate.Setup.User
   import BaudrateWeb.Helpers, only: [parse_id: 1]
 
   @impl true
@@ -369,6 +370,13 @@ defmodule BaudrateWeb.Admin.BotsLive do
         {:noreply,
          put_flash(socket, :error, gettext("User role not found. Please run setup first."))}
 
+      # A refused username comes back as the account's changeset, which knows
+      # none of the bot's fields; the form keeps what was typed.
+      {:error, %Ecto.Changeset{data: %User{}} = refused} ->
+        changeset = Bot.create_changeset(%Bot{}, attrs)
+        changeset = %{changeset | errors: refused.errors ++ changeset.errors, action: :insert}
+        {:noreply, assign(socket, form: to_form(changeset, as: :bot))}
+
       {:error, changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :bot))}
     end
@@ -401,6 +409,11 @@ defmodule BaudrateWeb.Admin.BotsLive do
       {:error, changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :bot))}
     end
+  end
+
+  # The form holds integers when it is opened and strings once it has changed.
+  defp board_chosen?(form, board_id) do
+    form[:board_ids].value |> List.wrap() |> Enum.any?(&(&1 in [board_id, "#{board_id}"]))
   end
 
   defp parse_board_ids(nil), do: []

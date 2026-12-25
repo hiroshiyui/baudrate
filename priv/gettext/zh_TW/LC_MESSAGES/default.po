@@ -1084,7 +1084,7 @@ msgstr "沒有狀態為「%{status}」的檢舉。"
 #: lib/baudrate_web/live/admin/federation_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #: lib/baudrate_web/live/search_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Pending"
@@ -3289,6 +3289,7 @@ msgstr "您還沒有產生任何邀請碼。"
 msgid "Too many actions. Please try again later."
 msgstr "操作過於頻繁，請稍後再試。"
 
+#: lib/baudrate_web/live/board_follows_live.ex
 #: lib/baudrate_web/live/search_live.ex
 #, elixir-autogen, elixir-format
 msgid "Too many searches. Please try again later."
@@ -3346,7 +3347,7 @@ msgid_plural "%{count} unread messages"
 msgstr[0] "%{count} 則未讀訊息"
 
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #, elixir-autogen, elixir-format
 msgid "Accepted"
 msgstr "已接受"
@@ -3399,7 +3400,7 @@ msgid "Looking up remote actor..."
 msgstr "正在查詢遠端使用者⋯"
 
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #, elixir-autogen, elixir-format
 msgid "Rejected"
 msgstr "已拒絕"
@@ -4893,7 +4894,8 @@ msgstr "新增圖片"
 msgid "boosted"
 msgstr "轉發了"
 
-#: lib/baudrate_web/live/timeline_live.html.heex
+#: lib/baudrate_web/components/core_components.ex
+#: lib/baudrate_web/live/timeline_live.ex
 #, elixir-autogen, elixir-format
 msgid "Image attachment"
 msgstr "圖片附件"
@@ -8354,7 +8356,9 @@ msgstr "播放影片。播放器將從 YouTube 載入。"
 msgid "Play “%{title}”. The player loads from YouTube."
 msgstr "播放「%{title}」。播放器將從 YouTube 載入。"
 
+#: lib/baudrate_web/controllers/syndication_feed_xml.ex
 #: lib/baudrate_web/live/article_edit_live.html.heex
+#: lib/baudrate_web/live/article_history_live.html.heex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
@@ -8370,7 +8374,7 @@ msgstr "內容警告"
 msgid "Content warning (optional)"
 msgstr "內容警告（選填）"
 
-#: lib/baudrate_web/live/timeline_live.html.heex
+#: lib/baudrate_web/live/timeline_live.ex
 #, elixir-autogen, elixir-format
 msgid "Media attachment"
 msgstr "媒體附件"
@@ -8382,6 +8386,7 @@ msgid "Optional — what should a reader know before opening this?"
 msgstr "選填——讀者在展開之前應該先知道什麼？"
 
 #: lib/baudrate_web/components/core_components.ex
+#: lib/baudrate_web/linked_data.ex
 #, elixir-autogen, elixir-format
 msgid "Sensitive content"
 msgstr "敏感內容"
@@ -9105,6 +9110,7 @@ msgstr "你仍然可以在自己的伺服器搜尋 %{target} 的帳號代稱來�
 msgid "%{description} (opens in new tab)"
 msgstr "%{description}（在新分頁開啟）"
 
+#: lib/baudrate_web/live/article_history_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "(the warning was removed)"
@@ -9681,6 +9687,8 @@ msgstr "內容過濾"
 msgid "Content from other servers"
 msgstr "來自其他伺服器的內容"
 
+#: lib/baudrate_web/controllers/syndication_feed_xml.ex
+#: lib/baudrate_web/linked_data.ex
 #: lib/baudrate_web/live/held_posts_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Content warning: %{summary}"
@@ -12005,3 +12013,23 @@ msgstr "重試遞送"
 #, elixir-autogen, elixir-format
 msgid "Revoke Invite Code"
 msgstr "撤銷邀請碼"
+
+#: lib/baudrate_web/live/followers_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Show more followers"
+msgstr "顯示更多追蹤者"
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Show more replies"
+msgstr "顯示更多回覆"
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Some replies on this page are not shown."
+msgstr "這一頁有部分回覆未顯示。"
+
+#: lib/baudrate_web/live/admin/instance_detail_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "The block is on %{domain}, and covers its subdomains."
+msgstr "封鎖設定在 %{domain}，並涵蓋其子網域。"

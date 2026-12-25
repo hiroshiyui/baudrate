@@ -23,15 +23,39 @@ defmodule BaudrateWeb.FollowersLive do
   alias Baudrate.Federation
   import BaudrateWeb.Helpers, only: [parse_id: 1, translate_role: 1]
 
+  # How many of each list are shown, and added by "Show more".
+  @step 100
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
      |> assign(:page_title, gettext("Followers"))
+     |> assign(:limit, @step)
      |> load()}
   end
 
   @impl true
+  def handle_event("show_more", _params, socket) do
+    shown = socket.assigns.limit
+    socket = socket |> assign(:limit, shown + @step) |> load()
+
+    # The button may be gone; the first of the new rows takes the focus.
+    first_new =
+      cond do
+        user = Enum.at(socket.assigns.local_followers, shown) ->
+          "follower-local-remove-#{user.id}"
+
+        row = Enum.at(socket.assigns.remote_followers, shown) ->
+          "follower-remote-remove-#{row.id}"
+
+        true ->
+          "followers-heading"
+      end
+
+    {:noreply, push_event(socket, "focus", %{id: first_new})}
+  end
+
   def handle_event("remove_local", %{"id" => id}, socket) do
     user = socket.assigns.current_user
 
@@ -119,14 +143,20 @@ defmodule BaudrateWeb.FollowersLive do
   end
 
   defp load(socket) do
-    %{local: local, remote: remote} =
-      Federation.list_followers_of_user(socket.assigns.current_user)
+    %{current_user: user, limit: limit} = socket.assigns
 
-    requests = Federation.list_follow_requests(socket.assigns.current_user)
+    %{local: local, remote: remote, local_count: local_count, remote_count: remote_count} =
+      Federation.list_followers_of_user(user, limit: limit)
+
+    requests = Federation.list_follow_requests(user)
 
     socket
     |> assign(:local_followers, local)
     |> assign(:remote_followers, remote)
+    |> assign(:local_count, local_count)
+    |> assign(:remote_count, remote_count)
+    |> assign(:more?, local_count > limit or remote_count > limit)
+    |> assign(:requests_count, requests.total)
     |> assign(:local_requests, requests.local)
     |> assign(:remote_requests, requests.remote)
     |> assign_new(:requests_status, fn -> "" end)

@@ -24,6 +24,14 @@ defmodule Baudrate.Content.Comments do
   alias Baudrate.Moderation.{ContentFilters, HeldPosts}
 
   @comments_per_page 20
+  # Replies shown with a page of root comments, and under any one comment, per
+  # step of `:reply_steps`. Anyone may reply, remote servers included, so a
+  # thread's size is not ours to choose, and a page renders all it loads.
+  @replies_per_step 300
+  @siblings_per_step 100
+  @max_reply_steps 4
+  # The page indents five levels and shows deeper replies at the fifth.
+  @max_reply_levels 20
 
   # --- Comments ---
 
@@ -693,7 +701,12 @@ defmodule Baudrate.Content.Comments do
     * `:page` — page number (default 1)
     * `:per_page` — root comments per page (default #{@comments_per_page})
 
-  Returns `%{comments: [...], total_roots: N, page: N, per_page: N, total_pages: N}`.
+    * `:reply_steps` — how many times #{@replies_per_step} replies to load with the page,
+      1 to #{@max_reply_steps} (default 1)
+
+  Returns `%{comments: [...], total_roots: N, page: N, per_page: N, total_pages: N,
+  reply_steps: N, replies_hidden?: bool, more_replies?: bool}`. `replies_hidden?` says
+  replies were left out, `more_replies?` that a further step would load some.
   """
   def paginate_comments_for_article(article, current_user \\ nil, opts \\ [])
 
@@ -717,8 +730,8 @@ defmodule Baudrate.Content.Comments do
 
     roots = Repo.all(root_query)
 
-    # Iteratively fetch all descendants (max 5 levels)
-    descendants = fetch_descendants(article_id, roots, filters, 5)
+    steps = opts |> Keyword.get(:reply_steps, 1) |> max(1) |> min(@max_reply_steps)
+    {descendants, more?} = fetch_descendants(article_id, roots, filters, steps)
 
     total_pages = max(ceil(total_roots / per_page), 1)
 
@@ -727,7 +740,10 @@ defmodule Baudrate.Content.Comments do
       total_roots: total_roots,
       page: page,
       per_page: per_page,
-      total_pages: total_pages
+      total_pages: total_pages,
+      reply_steps: steps,
+      replies_hidden?: more?,
+      more_replies?: more? and steps < @max_reply_steps
     }
   end
 
@@ -761,7 +777,7 @@ defmodule Baudrate.Content.Comments do
   not visible to the viewer.
   """
   def comment_location(%Comment{} = comment, viewer) do
-    with %Comment{} = root <- root_of(comment, 6) do
+    with %Comment{} = root <- root_of(comment, @max_reply_levels + 1) do
       {roots_query, _filters} = visible_roots_query(root.article_id, viewer)
 
       if Repo.exists?(from(c in roots_query, where: c.id == ^root.id)) do
@@ -790,30 +806,72 @@ defmodule Baudrate.Content.Comments do
     end
   end
 
-  defp fetch_descendants(_article_id, [], _filters, _remaining), do: []
-  defp fetch_descendants(_article_id, _parents, _filters, 0), do: []
+  # Level by level, until the budget is spent. Within a level the comments take
+  # turns, one reply each, so a flood under one of them leaves the others
+  # theirs. Returns the replies and whether any were left out.
+  defp fetch_descendants(article_id, roots, filters, steps) do
+    fetch_level(article_id, roots, filters, @max_reply_levels, %{
+      left: @replies_per_step * steps,
+      siblings: @siblings_per_step * steps,
+      replies: [],
+      more?: false
+    })
+  end
 
-  defp fetch_descendants(article_id, parents, filters, remaining) do
+  defp fetch_level(_article_id, [], _filters, _levels, acc), do: {acc.replies, acc.more?}
+  defp fetch_level(_article_id, _parents, _filters, 0, acc), do: {acc.replies, acc.more?}
+
+  defp fetch_level(article_id, parents, filters, levels, acc) do
     {blocked_uids, blocked_ap_ids, placeholder_ids} = filters
     parent_ids = Enum.map(parents, & &1.id)
 
-    child_query =
+    replies =
       from(c in Comment,
         where: c.article_id == ^article_id and c.parent_id in ^parent_ids,
-        where: is_nil(c.deleted_at) or c.id in ^placeholder_ids,
-        order_by: [asc: c.inserted_at, asc: c.id],
-        preload: [:user, :remote_actor, :link_preview, :images]
+        where: is_nil(c.deleted_at) or c.id in ^placeholder_ids
       )
       |> exclude_unservable_remote()
       |> Filters.apply_hidden_filters(blocked_uids, blocked_ap_ids)
 
-    children = Repo.all(child_query)
+    numbered =
+      from(c in replies,
+        select: %{
+          id: c.id,
+          turn:
+            over(row_number(),
+              partition_by: c.parent_id,
+              order_by: [asc: c.inserted_at, asc: c.id]
+            )
+        }
+      )
 
-    if children == [] do
-      []
-    else
-      children ++ fetch_descendants(article_id, children, filters, remaining - 1)
-    end
+    # One more than fits tells whether there is more.
+    ids =
+      from(n in subquery(numbered),
+        where: n.turn <= ^(acc.siblings + 1),
+        order_by: [asc: n.turn, asc: n.id],
+        limit: ^(acc.left + 1),
+        select: {n.id, n.turn}
+      )
+      |> Repo.all()
+
+    shown = for {id, turn} <- Enum.take(ids, acc.left), turn <= acc.siblings, do: id
+
+    children =
+      Repo.all(
+        from(c in Comment,
+          where: c.id in ^shown,
+          order_by: [asc: c.inserted_at, asc: c.id],
+          preload: [:user, :remote_actor, :link_preview, :images]
+        )
+      )
+
+    fetch_level(article_id, children, filters, levels - 1, %{
+      acc
+      | left: acc.left - length(children),
+        replies: acc.replies ++ children,
+        more?: acc.more? or length(ids) > length(shown)
+    })
   end
 
   # Ids of soft-deleted comments that have a visible (not deleted, not hidden

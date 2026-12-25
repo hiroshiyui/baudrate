@@ -59,7 +59,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="badge badge-sm badge-success">{gettext("Accepted")}</span>
+          <.follow_state_badge state={follow.state} />
           <button
             id={"follow-unfollow-user-#{follow.id}"}
             phx-click="unfollow_user"
@@ -111,18 +111,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class={[
-            "badge badge-sm",
-            follow.state == "accepted" && "badge-success",
-            follow.state == "pending" && "badge-warning",
-            follow.state == "rejected" && "badge-error"
-          ]}>
-            {case follow.state do
-              "accepted" -> gettext("Accepted")
-              "pending" -> gettext("Pending")
-              "rejected" -> gettext("Rejected")
-            end}
-          </span>
+          <.follow_state_badge state={follow.state} />
           <button
             id={"follow-unfollow-actor-#{follow.id}"}
             phx-click="unfollow"

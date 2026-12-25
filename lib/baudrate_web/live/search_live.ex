@@ -41,7 +41,9 @@ defmodule BaudrateWeb.SearchLive do
 
   import BaudrateWeb.Helpers,
     only: [
+      comment_link: 3,
       parse_page: 1,
+      text_param: 1,
       parse_id: 1,
       translate_role: 1,
       extract_peer_ip: 1,
@@ -54,7 +56,9 @@ defmodule BaudrateWeb.SearchLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    peer_ip = if connected?(socket), do: extract_peer_ip(socket), else: "unknown"
+    # Read on the static render too: it searches as well, and a shared
+    # "unknown" bucket would let one visitor use up every guest's searches.
+    peer_ip = extract_peer_ip(socket)
 
     {:ok,
      socket
@@ -86,7 +90,7 @@ defmodule BaudrateWeb.SearchLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    query = params["q"] || ""
+    query = text_param(params["q"])
 
     tab =
       if params["tab"] in ["articles", "comments", "boards", "users"],
@@ -209,10 +213,10 @@ defmodule BaudrateWeb.SearchLive do
   @impl true
   def handle_event("search", params, socket) do
     query =
-      (params["q"] || "")
-      |> keep_or_put("board", params["filter_board"], socket.assigns.filter_board)
-      |> keep_or_put("after", params["filter_from"], socket.assigns.filter_from)
-      |> keep_or_put("before", params["filter_to"], socket.assigns.filter_to)
+      text_param(params["q"])
+      |> keep_or_put("board", text_param(params["filter_board"]), socket.assigns.filter_board)
+      |> keep_or_put("after", text_param(params["filter_from"]), socket.assigns.filter_from)
+      |> keep_or_put("before", text_param(params["filter_to"]), socket.assigns.filter_to)
 
     sort = parse_sort(params["sort"])
 

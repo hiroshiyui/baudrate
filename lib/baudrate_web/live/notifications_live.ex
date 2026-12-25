@@ -131,8 +131,15 @@ defmodule BaudrateWeb.NotificationsLive do
 
     result = Notification.list_notification_groups(user.id, page: page, types: types)
 
+    # A comment's link asks which page it is on, so it is worked out once.
+    links =
+      for %{notification: notif} <- result.groups,
+          into: %{},
+          do: {notif.id, target_link(notif, user)}
+
     socket
     |> assign(:groups, result.groups)
+    |> assign(:target_links, links)
     |> assign(:page, result.page)
     |> assign(:total_pages, result.total_pages)
   end

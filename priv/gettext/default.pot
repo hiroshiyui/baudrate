@@ -1084,7 +1084,7 @@ msgstr ""
 #: lib/baudrate_web/live/admin/federation_live.html.heex
 #: lib/baudrate_web/live/admin/users_live.html.heex
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #: lib/baudrate_web/live/search_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Pending"
@@ -3298,6 +3298,7 @@ msgstr ""
 msgid "Too many actions. Please try again later."
 msgstr ""
 
+#: lib/baudrate_web/live/board_follows_live.ex
 #: lib/baudrate_web/live/search_live.ex
 #, elixir-autogen, elixir-format
 msgid "Too many searches. Please try again later."
@@ -3356,7 +3357,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #, elixir-autogen, elixir-format
 msgid "Accepted"
 msgstr ""
@@ -3409,7 +3410,7 @@ msgid "Looking up remote actor..."
 msgstr ""
 
 #: lib/baudrate_web/live/board_follows_live.html.heex
-#: lib/baudrate_web/live/following_live.html.heex
+#: lib/baudrate_web/live/following_live.ex
 #, elixir-autogen, elixir-format
 msgid "Rejected"
 msgstr ""
@@ -4907,7 +4908,8 @@ msgstr ""
 msgid "boosted"
 msgstr ""
 
-#: lib/baudrate_web/live/timeline_live.html.heex
+#: lib/baudrate_web/components/core_components.ex
+#: lib/baudrate_web/live/timeline_live.ex
 #, elixir-autogen, elixir-format
 msgid "Image attachment"
 msgstr ""
@@ -8373,7 +8375,9 @@ msgstr ""
 msgid "Play “%{title}”. The player loads from YouTube."
 msgstr ""
 
+#: lib/baudrate_web/controllers/syndication_feed_xml.ex
 #: lib/baudrate_web/live/article_edit_live.html.heex
+#: lib/baudrate_web/live/article_history_live.html.heex
 #: lib/baudrate_web/live/article_live.html.heex
 #: lib/baudrate_web/live/article_new_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
@@ -8389,7 +8393,7 @@ msgstr ""
 msgid "Content warning (optional)"
 msgstr ""
 
-#: lib/baudrate_web/live/timeline_live.html.heex
+#: lib/baudrate_web/live/timeline_live.ex
 #, elixir-autogen, elixir-format
 msgid "Media attachment"
 msgstr ""
@@ -8401,6 +8405,7 @@ msgid "Optional — what should a reader know before opening this?"
 msgstr ""
 
 #: lib/baudrate_web/components/core_components.ex
+#: lib/baudrate_web/linked_data.ex
 #, elixir-autogen, elixir-format
 msgid "Sensitive content"
 msgstr ""
@@ -9123,6 +9128,7 @@ msgstr ""
 msgid "%{description} (opens in new tab)"
 msgstr ""
 
+#: lib/baudrate_web/live/article_history_live.html.heex
 #: lib/baudrate_web/live/comment_history_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "(the warning was removed)"
@@ -9711,6 +9717,8 @@ msgstr ""
 msgid "Content from other servers"
 msgstr ""
 
+#: lib/baudrate_web/controllers/syndication_feed_xml.ex
+#: lib/baudrate_web/linked_data.ex
 #: lib/baudrate_web/live/held_posts_live.html.heex
 #, elixir-autogen, elixir-format
 msgid "Content warning: %{summary}"
@@ -12045,4 +12053,24 @@ msgstr ""
 #: lib/baudrate_web/live/admin/moderation_log_live.ex
 #, elixir-autogen, elixir-format
 msgid "Revoke Invite Code"
+msgstr ""
+
+#: lib/baudrate_web/live/followers_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Show more followers"
+msgstr ""
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Show more replies"
+msgstr ""
+
+#: lib/baudrate_web/live/article_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "Some replies on this page are not shown."
+msgstr ""
+
+#: lib/baudrate_web/live/admin/instance_detail_live.html.heex
+#, elixir-autogen, elixir-format
+msgid "The block is on %{domain}, and covers its subdomains."
 msgstr ""

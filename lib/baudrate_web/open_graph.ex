@@ -19,6 +19,7 @@ defmodule BaudrateWeb.OpenGraph do
 
   alias Baudrate.Avatar
   alias Baudrate.Content.ArticleImageStorage
+  alias Baudrate.Content.ContentWarning
   alias Baudrate.Setup
   alias BaudrateWeb.Helpers
   alias BaudrateWeb.LinkedData
@@ -46,7 +47,8 @@ defmodule BaudrateWeb.OpenGraph do
   Builds OG/Twitter tags for an article page.
 
   Uses the first attached image for `og:image` (with `twitter:card` "summary_large_image"),
-  falling back to the author's avatar or the default site icon.
+  falling back to the author's avatar or the default site icon. An article behind
+  a content warning gives the warning as its description and none of its images.
 
   ## Parameters
 
@@ -57,7 +59,7 @@ defmodule BaudrateWeb.OpenGraph do
   def article_tags(article, article_images) do
     base = base_url()
     url = base <> "/articles/#{article.slug}"
-    description = LinkedData.excerpt(article.body)
+    description = LinkedData.post_excerpt(article)
     board = article |> Baudrate.Content.visible_boards(nil) |> List.first()
 
     {image_url, card_type} = article_image(article, article_images, base)
@@ -220,7 +222,7 @@ defmodule BaudrateWeb.OpenGraph do
 
   defp article_image(article, article_images, base) do
     cond do
-      article_images != [] ->
+      article_images != [] and not ContentWarning.warned?(article) ->
         img = List.first(article_images)
         {base <> ArticleImageStorage.image_url(img.filename), "summary_large_image"}
 

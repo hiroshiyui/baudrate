@@ -66,4 +66,23 @@ defmodule BaudrateWeb.FollowingLive do
         {:noreply, put_flash(socket, :error, gettext("Could not unfollow user."))}
     end
   end
+
+  attr :state, :string, required: true
+
+  defp follow_state_badge(assigns) do
+    ~H"""
+    <span class={[
+      "follow-state badge badge-sm",
+      @state == "accepted" && "badge-success",
+      @state == "pending" && "badge-warning",
+      @state == "rejected" && "badge-error"
+    ]}>
+      {case @state do
+        "accepted" -> gettext("Accepted")
+        "pending" -> gettext("Pending")
+        "rejected" -> gettext("Rejected")
+      end}
+    </span>
+    """
+  end
 end

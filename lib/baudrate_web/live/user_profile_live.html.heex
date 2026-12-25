@@ -318,30 +318,17 @@
                     texts={[
                       article.title,
                       article.summary,
-                      Baudrate.Moderation.PatternMatcher.text_of(article.body)
+                      {:html, article.body}
                     ]}
                   >
                     <p
                       :if={article.body}
                       class="article-digest text-sm text-base-content/80 line-clamp-3 mt-1"
                     >
-                      {digest(article.body)}
+                      {post_excerpt(article)}
                     </p>
+                    <.article_thumbnails article={article} class="grid-cols-2" />
                   </.muted_collapse>
-                  <div
-                    :if={article.article_images != []}
-                    class="grid grid-cols-2 gap-2 mt-2"
-                  >
-                    <img
-                      :for={img <- article.article_images}
-                      src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-                      width={img.width}
-                      height={img.height}
-                      class="w-full aspect-square object-cover rounded-lg border border-base-300"
-                      loading="lazy"
-                      alt={article.title}
-                    />
-                  </div>
                   <div class="text-sm text-base-content/70">
                     <time datetime={datetime_attr(article_datetime(article))}>
                       {format_datetime(article_datetime(article))}
@@ -382,13 +369,11 @@
                     own={@current_user && comment.user_id == @current_user.id}
                     texts={[
                       comment.summary,
-                      Baudrate.Moderation.PatternMatcher.text_of(
-                        comment.body_html || comment.body
-                      )
+                      {:html, comment.body_html || comment.body}
                     ]}
                   >
                     <p :if={comment.body} class="text-sm text-base-content/80 line-clamp-3 mt-1">
-                      {digest(comment.body)}
+                      {post_excerpt(comment)}
                     </p>
                   </.muted_collapse>
                   <div class="text-sm text-base-content/70">
@@ -457,27 +442,14 @@
                     texts={[
                       article.title,
                       article.summary,
-                      Baudrate.Moderation.PatternMatcher.text_of(article.body)
+                      {:html, article.body}
                     ]}
                   >
                     <p :if={article.body} class="text-sm text-base-content/80 line-clamp-3 mt-1">
-                      {digest(article.body)}
+                      {post_excerpt(article)}
                     </p>
+                    <.article_thumbnails article={article} class="grid-cols-2" />
                   </.muted_collapse>
-                  <div
-                    :if={article.article_images != []}
-                    class="grid grid-cols-2 gap-2 mt-2"
-                  >
-                    <img
-                      :for={img <- article.article_images}
-                      src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-                      width={img.width}
-                      height={img.height}
-                      class="w-full aspect-square object-cover rounded-lg border border-base-300"
-                      loading="lazy"
-                      alt={article.title}
-                    />
-                  </div>
                   <div class="text-sm text-base-content/70">
                     <time datetime={datetime_attr(boosted_at)}>
                       {format_datetime(boosted_at)}
@@ -522,13 +494,11 @@
                     own={@current_user && comment.user_id == @current_user.id}
                     texts={[
                       comment.summary,
-                      Baudrate.Moderation.PatternMatcher.text_of(
-                        comment.body_html || comment.body
-                      )
+                      {:html, comment.body_html || comment.body}
                     ]}
                   >
                     <p :if={comment.body} class="text-sm text-base-content/80 line-clamp-3 mt-1">
-                      {digest(comment.body)}
+                      {post_excerpt(comment)}
                     </p>
                   </.muted_collapse>
                   <div class="text-sm text-base-content/70">

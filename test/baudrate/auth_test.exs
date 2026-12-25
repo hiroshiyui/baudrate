@@ -436,7 +436,7 @@ defmodule Baudrate.AuthTest do
     end
   end
 
-  describe "list_pending_users/0" do
+  describe "paginate_pending_users/1" do
     test "returns only pending users" do
       {:ok, _pending, _codes} =
         Auth.register_user(%{
@@ -448,13 +448,13 @@ defmodule Baudrate.AuthTest do
 
       _active = create_user("user")
 
-      pending = Auth.list_pending_users()
+      %{users: pending} = Auth.paginate_pending_users()
       assert length(pending) == 1
       assert hd(pending).username == "pending1"
     end
 
     test "returns empty list when no pending users" do
-      assert Auth.list_pending_users() == []
+      assert Auth.paginate_pending_users().users == []
     end
   end
 

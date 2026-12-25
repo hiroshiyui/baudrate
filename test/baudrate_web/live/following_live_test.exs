@@ -149,4 +149,13 @@ defmodule BaudrateWeb.FollowingLiveTest do
       assert to =~ "/login"
     end
   end
+
+  test "a follow another member has not answered is pending", %{conn: conn, user: user} do
+    other = setup_user("user")
+    {:ok, follow} = Federation.create_local_follow(user, other)
+    Repo.update!(Ecto.Changeset.change(follow, state: "pending"))
+
+    {:ok, lv, _html} = live(conn, "/following")
+    assert has_element?(lv, "#follow-#{follow.id} .follow-state", "Pending")
+  end
 end

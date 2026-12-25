@@ -78,7 +78,7 @@ defmodule BaudrateWeb.TimelineLive do
           |> allow_upload(:article_images,
             accept: ~w(.jpg .jpeg .png .webp .gif),
             max_entries: 4,
-            max_file_size: 5_000_000,
+            max_file_size: 8_000_000,
             auto_upload: true,
             progress: &handle_progress/3
           )
@@ -102,6 +102,27 @@ defmodule BaudrateWeb.TimelineLive do
     page = parse_page(params["page"])
     result = Federation.list_timeline_items(user, page: page)
 
+    {:noreply,
+     socket |> assign_items(result) |> assign(:replies, %{}) |> assign(:replying_to, nil)}
+  end
+
+  def handle_info({:timeline_item_created, _payload}, socket) do
+    user = socket.assigns.current_user
+    page = socket.assigns.page
+    result = Federation.list_timeline_items(user, page: page)
+
+    new_count = result.total - Map.get(socket.assigns, :total, result.total)
+    {:noreply, socket |> assign_items(result) |> announce_new_items(new_count)}
+  end
+
+  # Defensive catch-all so an unexpected message (e.g. a late task reply or
+  # monitor :DOWN) never crashes the LiveView.
+  def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # A page of items and the reader's own likes, boosts and counts on them.
+  defp assign_items(socket, result) do
+    user = socket.assigns.current_user
+
     # Collect remote timeline item IDs for reply counts
     remote_timeline_item_ids =
       result.items
@@ -122,62 +143,31 @@ defmodule BaudrateWeb.TimelineLive do
       |> Enum.filter(&(&1.source == :local_comment))
       |> Enum.map(& &1.comment.id)
 
-    {:noreply,
-     socket
-     |> assign(:items, result.items)
-     |> assign(:page, result.page)
-     |> assign(:total_pages, result.total_pages)
-     |> assign(:total, result.total)
-     # `aria-setsize`/`aria-posinset` on the feed articles need the page size.
-     |> assign(:per_page, result.per_page)
-     |> assign(:reply_counts, reply_counts)
-     |> assign(:replies, %{})
-     |> assign(:replying_to, nil)
-     |> assign(:article_liked_ids, Content.article_likes_by_user(user.id, local_article_ids))
-     |> assign(:article_boosted_ids, Content.article_boosts_by_user(user.id, local_article_ids))
-     |> assign(:article_like_counts, Content.article_like_counts(local_article_ids))
-     |> assign(:article_boost_counts, Content.article_boost_counts(local_article_ids))
-     |> assign(:comment_liked_ids, Content.comment_likes_by_user(user.id, local_comment_ids))
-     |> assign(:comment_boosted_ids, Content.comment_boosts_by_user(user.id, local_comment_ids))
-     |> assign(:comment_like_counts, Content.comment_like_counts(local_comment_ids))
-     |> assign(:comment_boost_counts, Content.comment_boost_counts(local_comment_ids))
-     |> assign(
-       :timeline_item_liked_ids,
-       Federation.timeline_item_likes_by_user(user.id, remote_timeline_item_ids)
-     )
-     |> assign(
-       :timeline_item_boosted_ids,
-       Federation.timeline_item_boosts_by_user(user.id, remote_timeline_item_ids)
-     )}
+    socket
+    |> assign(:items, result.items)
+    |> assign(:page, result.page)
+    |> assign(:total_pages, result.total_pages)
+    |> assign(:total, result.total)
+    # `aria-setsize`/`aria-posinset` on the feed articles need the page size.
+    |> assign(:per_page, result.per_page)
+    |> assign(:reply_counts, reply_counts)
+    |> assign(:article_liked_ids, Content.article_likes_by_user(user.id, local_article_ids))
+    |> assign(:article_boosted_ids, Content.article_boosts_by_user(user.id, local_article_ids))
+    |> assign(:article_like_counts, Content.article_like_counts(local_article_ids))
+    |> assign(:article_boost_counts, Content.article_boost_counts(local_article_ids))
+    |> assign(:comment_liked_ids, Content.comment_likes_by_user(user.id, local_comment_ids))
+    |> assign(:comment_boosted_ids, Content.comment_boosts_by_user(user.id, local_comment_ids))
+    |> assign(:comment_like_counts, Content.comment_like_counts(local_comment_ids))
+    |> assign(:comment_boost_counts, Content.comment_boost_counts(local_comment_ids))
+    |> assign(
+      :timeline_item_liked_ids,
+      Federation.timeline_item_likes_by_user(user.id, remote_timeline_item_ids)
+    )
+    |> assign(
+      :timeline_item_boosted_ids,
+      Federation.timeline_item_boosts_by_user(user.id, remote_timeline_item_ids)
+    )
   end
-
-  def handle_info({:timeline_item_created, _payload}, socket) do
-    user = socket.assigns.current_user
-    page = socket.assigns.page
-    result = Federation.list_timeline_items(user, page: page)
-
-    remote_timeline_item_ids =
-      result.items
-      |> Enum.filter(&(&1.source == :remote))
-      |> Enum.map(& &1.timeline_item.id)
-
-    reply_counts = Federation.count_timeline_item_replies(remote_timeline_item_ids)
-    new_count = result.total - Map.get(socket.assigns, :total, result.total)
-
-    {:noreply,
-     socket
-     |> assign(:items, result.items)
-     |> assign(:total_pages, result.total_pages)
-     |> assign(:total, result.total)
-     # `aria-setsize`/`aria-posinset` on the feed articles need the page size.
-     |> assign(:per_page, result.per_page)
-     |> assign(:reply_counts, reply_counts)
-     |> announce_new_items(new_count)}
-  end
-
-  # Defensive catch-all so an unexpected message (e.g. a late task reply or
-  # monitor :DOWN) never crashes the LiveView.
-  def handle_info(_msg, socket), do: {:noreply, socket}
 
   # One identifier per item across the three sources, for its DOM id and its
   # comprehension `:key` (Phase 8D, P8-D6): keyed, a new page or arrival
@@ -829,6 +819,91 @@ defmodule BaudrateWeb.TimelineLive do
     |> assign(:article_count, elem(Content.count_user_content_stats(user.id), 0))
   end
 
+  # What a remote post shows: its text, images and media links, all of it
+  # behind the content warning when there is one (ADR 0052).
+  attr :item, :map, required: true
+  attr :class, :any, default: nil
+
+  defp remote_post_body(assigns) do
+    ~H"""
+    <p class={["timeline-item-body text-sm text-base-content/80 break-words", @class]}>
+      {BaudrateWeb.LinkedData.excerpt(@item.body_html || @item.body)}
+    </p>
+
+    <div
+      :if={timeline_images(@item) != []}
+      class="timeline-item-images grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2"
+    >
+      <a
+        :for={att <- timeline_images(@item)}
+        href={att["url"]}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+      >
+        <img
+          src={Baudrate.Media.Proxy.url(att["url"])}
+          alt={attachment_name(att) || gettext("Image attachment")}
+          class="w-full aspect-square object-cover rounded-lg border border-base-300"
+          loading="lazy"
+        />
+      </a>
+    </div>
+
+    <%!-- Video and audio are links, never players: proxying arbitrarily
+    large files is not what the media proxy is for, and embedding them
+    would be the hotlink it exists to prevent (ADR 0052). --%>
+    <div :if={timeline_media(@item) != []} class="timeline-item-media flex flex-col gap-1 mt-2">
+      <a
+        :for={att <- timeline_media(@item)}
+        href={att["url"]}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+        class="timeline-item-media-link btn btn-ghost btn-xs justify-start gap-2"
+      >
+        <.icon name="hero-play-circle" class="size-4 shrink-0" />
+        <span class="truncate">{attachment_name(att) || gettext("Media attachment")}</span>
+      </a>
+    </div>
+    """
+  end
+
+  attr :reply, :map, required: true
+
+  defp reply_body(assigns) do
+    ~H"""
+    <p class="timeline-reply-body text-sm text-base-content/80 mt-0.5">
+      {BaudrateWeb.LinkedData.excerpt(@reply.body_html || @reply.body)}
+    </p>
+    <div
+      :if={is_list(@reply.images) && @reply.images != []}
+      class={[
+        "timeline-reply-images grid gap-1 mt-1",
+        length(@reply.images) == 1 && "grid-cols-1",
+        length(@reply.images) >= 2 && "grid-cols-2"
+      ]}
+    >
+      <a
+        :for={img <- @reply.images}
+        href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+        target="_blank"
+        rel="noopener"
+        class="block overflow-hidden rounded-md"
+        aria-label={image_link_label(img, @reply.images)}
+      >
+        <%!-- alt="" — the link carries the description. --%>
+        <img
+          src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
+          width={img.width}
+          height={img.height}
+          loading="lazy"
+          class="w-full h-auto rounded-md border border-base-300"
+          alt=""
+        />
+      </a>
+    </div>
+    """
+  end
+
   # An `attachments` row carries both kinds since Phase 3E, told apart by
   # `media_type`: an image is proxied, a video or audio file is a link.
   defp timeline_images(%{attachments: attachments}) do
@@ -842,23 +917,6 @@ defmodule BaudrateWeb.TimelineLive do
   # A row stored before the name was checked may hold anything here.
   defp attachment_name(%{"name" => name}) when is_binary(name), do: name
   defp attachment_name(_), do: nil
-
-  defp digest(nil), do: ""
-
-  defp digest(text) do
-    plain =
-      text
-      |> Baudrate.Sanitizer.Native.strip_tags()
-      |> Baudrate.Sanitizer.Native.decode_html_entities()
-      |> String.replace(~r/\s+/, " ")
-      |> String.trim()
-
-    if String.length(plain) > 200 do
-      String.slice(plain, 0, 200) <> "…"
-    else
-      plain
-    end
-  end
 
   defp timeline_item_label(item) do
     actor_name =
@@ -1068,7 +1126,7 @@ defmodule BaudrateWeb.TimelineLive do
   end
 
   defp upload_error_to_string(err),
-    do: BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "5 MB", max_files: 4)
+    do: BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "8 MB", max_files: 4)
 
   # A member refused by the interaction gate is told which restriction stands
   # and until when; anything else keeps the caller's own message (ADR 0029).

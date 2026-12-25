@@ -621,14 +621,18 @@ defmodule Baudrate.Content.Articles do
   defp maybe_snapshot_revision(multi, _article, nil), do: multi
 
   defp maybe_snapshot_revision(multi, article, editor) do
-    Ecto.Multi.insert(multi, :revision, fn _changes ->
-      ArticleRevision.changeset(%ArticleRevision{}, %{
-        title: article.title,
-        body: article.body,
-        article_id: article.id,
-        editor_id: editor.id
-      })
-    end)
+    Ecto.Multi.insert(multi, :revision, fn _changes -> revision_changeset(article, editor) end)
+  end
+
+  defp revision_changeset(article, editor) do
+    ArticleRevision.changeset(%ArticleRevision{}, %{
+      title: article.title,
+      body: article.body,
+      summary: article.summary,
+      sensitive: article.sensitive,
+      article_id: article.id,
+      editor_id: if(editor, do: editor.id)
+    })
   end
 
   # --- Cross-post ---
@@ -1421,16 +1425,8 @@ defmodule Baudrate.Content.Articles do
   @doc """
   Creates a revision snapshot of the article's current title and body.
   """
-  def create_article_revision(%Article{} = article, editor) do
-    %ArticleRevision{}
-    |> ArticleRevision.changeset(%{
-      title: article.title,
-      body: article.body,
-      article_id: article.id,
-      editor_id: if(editor, do: editor.id)
-    })
-    |> Repo.insert()
-  end
+  def create_article_revision(%Article{} = article, editor),
+    do: article |> revision_changeset(editor) |> Repo.insert()
 
   @doc """
   Whether an article has ever been edited.
@@ -1549,6 +1545,9 @@ defmodule Baudrate.Content.Articles do
       for board <- updated.boards do
         ContentPubSub.broadcast_to_board(board.id, event, %{article_id: updated.id})
       end
+
+      # Open article pages listen here; theirs has a comment form to take away.
+      ContentPubSub.broadcast_to_article(updated.id, :article_updated, %{article_id: updated.id})
 
       result
     end

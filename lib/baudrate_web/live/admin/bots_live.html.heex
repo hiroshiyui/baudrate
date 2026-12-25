@@ -122,7 +122,7 @@
                   type="checkbox"
                   name="bot[board_ids][]"
                   value={board.id}
-                  checked={board.id in (@form[:board_ids].value || [])}
+                  checked={board_chosen?(@form, board.id)}
                   class="admin-bots-board-checkbox checkbox checkbox-sm"
                 />
                 <span class="text-sm">{board.name}</span>

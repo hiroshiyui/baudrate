@@ -104,7 +104,7 @@ defmodule BaudrateWeb.ArticleEditLive do
     import BaudrateWeb.Helpers, only: [parse_id: 1, last_board_message: 0]
 
     with {:ok, board_id} <- parse_id(board_id),
-         board <- Content.get_board!(board_id),
+         {:ok, board} <- Content.get_board(board_id),
          {:ok, updated_article} <-
            Content.remove_article_from_board(
              socket.assigns.article,

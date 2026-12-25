@@ -24,6 +24,9 @@ defmodule BaudrateWeb.LinkedData do
   `<meta name="DC.*">` tags.
   """
 
+  use Gettext, backend: BaudrateWeb.Gettext
+
+  alias Baudrate.Content.ContentWarning
   alias Baudrate.Avatar
   alias Baudrate.Content
   alias Baudrate.Sanitizer.Native, as: Sanitizer
@@ -137,20 +140,25 @@ defmodule BaudrateWeb.LinkedData do
     data =
       if article.user do
         creator_name = Helpers.display_name(article.user)
+        profile_path = Helpers.author_path(article.user)
 
         data
         |> Map.put("dc:creator", creator_name)
-        |> Map.put("sioc:has_creator", %{
-          "@type" => "foaf:Person",
-          "@id" => base <> "/users/#{article.user.username}",
-          "foaf:name" => creator_name,
-          "foaf:nick" => article.user.username
-        })
+        |> Map.put(
+          "sioc:has_creator",
+          Map.merge(
+            %{"@type" => "foaf:Person", "foaf:name" => creator_name},
+            # A deleted account keeps no name and no page (ADR 0072).
+            if(profile_path,
+              do: %{"@id" => base <> profile_path, "foaf:nick" => article.user.username},
+              else: %{}
+            )
+          )
+        )
       else
         data
       end
 
-    # As a guest sees it: these tags are read by crawlers and link previews.
     # As a guest sees it: these tags are read by crawlers and link previews.
     boards = Baudrate.Content.visible_boards(article, nil)
 
@@ -168,7 +176,7 @@ defmodule BaudrateWeb.LinkedData do
 
     data =
       if article.body do
-        description = excerpt(article.body)
+        description = post_excerpt(article)
 
         if description != "" do
           Map.put(data, "dc:description", description)
@@ -254,7 +262,7 @@ defmodule BaudrateWeb.LinkedData do
       end
 
     if article.body do
-      desc = excerpt(article.body)
+      desc = post_excerpt(article)
 
       if desc != "" do
         meta ++ [{"DC.description", desc}]
@@ -297,6 +305,21 @@ defmodule BaudrateWeb.LinkedData do
 
   defp format_iso8601(%DateTime{} = dt), do: DateTime.to_iso8601(dt)
   defp format_iso8601(nil), do: nil
+
+  @doc """
+  What a list, a link preview or a search result shows of a post: an excerpt,
+  or for a post behind a content warning the warning alone (ADR 0052).
+
+  Takes an article, a comment, a timeline item or a fetched remote post.
+  """
+  @spec post_excerpt(map()) :: String.t()
+  def post_excerpt(post) do
+    cond do
+      not ContentWarning.warned?(post) -> excerpt(Map.get(post, :body_html) || post.body)
+      is_binary(post.summary) -> gettext("Content warning: %{summary}", summary: post.summary)
+      true -> gettext("Sensitive content")
+    end
+  end
 
   @doc """
   Extracts a plain-text excerpt from HTML or Markdown content.

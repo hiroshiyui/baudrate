@@ -108,7 +108,7 @@
       texts={[
         @article.title,
         @article.summary,
-        Baudrate.Moderation.PatternMatcher.text_of(@article.body)
+        {:html, @article.body}
       ]}
     >
       <.content_warning
@@ -116,16 +116,14 @@
         id={"article-#{@article.id}-content-warning"}
         summary={@article.summary}
       >
-        <.article_body article={@article} />
+        <.article_content article={@article} images={@article_images} />
       </.content_warning>
-      <.article_body :if={!Baudrate.Content.ContentWarning.warned?(@article)} article={@article} />
+      <.article_content
+        :if={!Baudrate.Content.ContentWarning.warned?(@article)}
+        article={@article}
+        images={@article_images}
+      />
     </.muted_collapse>
-
-    <.link_preview
-      :if={@article.link_preview && @article.link_preview.status in ["fetched", "failed"]}
-      id={"article-#{@article.id}-link-preview"}
-      preview={@article.link_preview}
-    />
 
     <%!-- Poll Section --%>
     <section
@@ -248,39 +246,6 @@
         </div>
       </div>
     </section>
-
-    <%!-- Article Images Gallery --%>
-    <div :if={@article_images != []} id="article-images" class="mt-6">
-      <div class={[
-        "grid gap-2",
-        length(@article_images) == 1 && "grid-cols-1",
-        length(@article_images) == 2 && "grid-cols-2",
-        length(@article_images) >= 3 && "grid-cols-2"
-      ]}>
-        <a
-          :for={img <- @article_images}
-          id={"article-image-#{img.id}"}
-          href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-          target="_blank"
-          rel="noopener"
-          class="article-image-link block overflow-hidden rounded-lg"
-          aria-label={image_link_label(img, @article_images)}
-        >
-          <%!--
-            alt="" on purpose: the link above already carries the description,
-            and text in both announces the same image twice.
-          --%>
-          <img
-            src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-            width={img.width}
-            height={img.height}
-            loading="lazy"
-            class="w-full h-full object-cover hover:scale-105 transition-transform duration-200 border border-base-300"
-            alt=""
-          />
-        </a>
-      </div>
-    </div>
 
     <div
       :if={@article.user && @article.user.signature && @article.user.signature != ""}
@@ -797,6 +762,22 @@
         />
       <% end %>
     </div>
+
+    <p
+      :if={@replies_hidden?}
+      id="comments-more-replies"
+      class="article-comments-more-replies mt-4 text-sm text-base-content/70"
+    >
+      {gettext("Some replies on this page are not shown.")}
+      <.link
+        :if={@more_replies?}
+        id="comments-show-more-replies"
+        patch={~p"/articles/#{@article.slug}?#{[page: @comment_page, replies: @reply_steps + 1]}"}
+        class="article-comments-show-more-replies link link-primary"
+      >
+        {gettext("Show more replies")}
+      </.link>
+    </p>
 
     <.pagination
       page={@comment_page}

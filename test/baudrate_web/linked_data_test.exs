@@ -314,4 +314,21 @@ defmodule BaudrateWeb.LinkedDataTest do
       assert {:ok, _} = Jason.decode(json)
     end
   end
+
+  test "a deleted account's old name is not in an article's metadata" do
+    article = %Baudrate.Content.Article{
+      id: 0,
+      slug: "kept",
+      title: "Kept",
+      body: "b",
+      boards: [],
+      inserted_at: ~U[2026-01-01 00:00:00Z],
+      updated_at: ~U[2026-01-01 00:00:00Z],
+      user: %Baudrate.Setup.User{username: "formername", status: "deleted"}
+    }
+
+    jsonld = BaudrateWeb.LinkedData.article_jsonld(article)
+    refute inspect(jsonld) =~ "formername"
+    refute Map.has_key?(jsonld["sioc:has_creator"], "@id")
+  end
 end

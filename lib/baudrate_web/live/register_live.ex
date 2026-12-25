@@ -25,7 +25,7 @@ defmodule BaudrateWeb.RegisterLive do
   alias Baudrate.Auth.Challenge
   alias Baudrate.Setup
   alias Baudrate.Setup.User
-  import BaudrateWeb.Helpers, only: [password_strength: 1, extract_peer_ip: 1]
+  import BaudrateWeb.Helpers, only: [password_strength: 1, extract_peer_ip: 1, text_param: 1]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -63,7 +63,7 @@ defmodule BaudrateWeb.RegisterLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    {:noreply, assign(socket, :invite_code_value, params["invite"])}
+    {:noreply, assign(socket, :invite_code_value, text_param(params["invite"]))}
   end
 
   @impl true
@@ -79,7 +79,7 @@ defmodule BaudrateWeb.RegisterLive do
      socket
      |> assign(:form, to_form(changeset, as: :user))
      |> assign(:password_strength, password_strength(password))
-     |> assign(:invite_code_value, params["invite_code"])}
+     |> assign(:invite_code_value, text_param(params["invite_code"]))}
   end
 
   @impl true

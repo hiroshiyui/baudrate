@@ -93,6 +93,8 @@ defmodule Baudrate.Content.ArticleDraft do
     |> validate_length(:title, max: @max_title_length)
     |> validate_length(:body, max: @max_body_length)
     |> validate_inclusion(:visibility, ~w(public unlisted), message: "must be public or unlisted")
+    |> validate_length(:poll_mode, max: 255, count: :codepoints)
+    |> validate_length(:poll_expires, max: 255, count: :codepoints)
     |> validate_poll_options()
     |> foreign_key_constraint(:user_id)
   end

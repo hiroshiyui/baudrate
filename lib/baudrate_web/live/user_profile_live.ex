@@ -429,19 +429,4 @@ defmodule BaudrateWeb.UserProfileLive do
     |> Baudrate.Content.Markdown.linkify_hashtags()
     |> raw()
   end
-
-  defp digest(text) do
-    plain =
-      text
-      |> Baudrate.Sanitizer.Native.strip_tags()
-      |> Baudrate.Sanitizer.Native.decode_html_entities()
-      |> String.replace(~r/\s+/, " ")
-      |> String.trim()
-
-    if String.length(plain) > 200 do
-      String.slice(plain, 0, 200) <> "…"
-    else
-      plain
-    end
-  end
 end

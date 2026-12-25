@@ -478,9 +478,7 @@
             texts={[
               item.timeline_item.title,
               item.timeline_item.summary,
-              Baudrate.Moderation.PatternMatcher.text_of(
-                item.timeline_item.body_html || item.timeline_item.body
-              )
+              {:html, item.timeline_item.body_html || item.timeline_item.body}
             ]}
           >
             <h2
@@ -495,52 +493,14 @@
               id={"timeline-item-#{item.timeline_item.id}-content-warning"}
               summary={item.timeline_item.summary}
             >
-              <p class="timeline-item-body text-sm text-base-content/80 break-words">
-                {digest(item.timeline_item.body_html)}
-              </p>
+              <.remote_post_body item={item.timeline_item} />
             </.content_warning>
-            <p
+            <.remote_post_body
               :if={!Baudrate.Content.ContentWarning.warned?(item.timeline_item)}
-              class="timeline-item-body text-sm text-base-content/80 line-clamp-3 break-words"
-            >
-              {digest(item.timeline_item.body_html)}
-            </p>
+              item={item.timeline_item}
+              class="line-clamp-3"
+            />
           </.muted_collapse>
-
-          <div
-            :if={timeline_images(item.timeline_item) != []}
-            class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2"
-          >
-            <a
-              :for={att <- timeline_images(item.timeline_item)}
-              href={att["url"]}
-              target="_blank"
-              rel="nofollow noopener noreferrer"
-            >
-              <img
-                src={Baudrate.Media.Proxy.url(att["url"])}
-                alt={attachment_name(att) || gettext("Image attachment")}
-                class="w-full aspect-square object-cover rounded-lg border border-base-300"
-                loading="lazy"
-              />
-            </a>
-          </div>
-
-          <%!-- Video and audio are links, never players: proxying arbitrarily
-          large files is not what the media proxy is for, and embedding them
-          would be the hotlink it exists to prevent (ADR 0052). --%>
-          <div :if={timeline_media(item.timeline_item) != []} class="flex flex-col gap-1 mt-2">
-            <a
-              :for={att <- timeline_media(item.timeline_item)}
-              href={att["url"]}
-              target="_blank"
-              rel="nofollow noopener noreferrer"
-              class="timeline-item-media-link btn btn-ghost btn-xs justify-start gap-2"
-            >
-              <.icon name="hero-play-circle" class="size-4 shrink-0" />
-              <span class="truncate">{attachment_name(att) || gettext("Media attachment")}</span>
-            </a>
-          </div>
 
           <div class="flex items-center gap-1 mt-2">
             <a
@@ -788,7 +748,7 @@
                     own={reply.user_id == @current_user.id}
                     texts={[
                       reply.summary,
-                      Baudrate.Moderation.PatternMatcher.text_of(reply.body_html || reply.body)
+                      {:html, reply.body_html || reply.body}
                     ]}
                   >
                     <.content_warning
@@ -797,44 +757,13 @@
                       class="mt-0.5"
                       summary={reply.summary}
                     >
-                      <p class="text-sm text-base-content/80">{digest(reply.body_html)}</p>
+                      <.reply_body reply={reply} />
                     </.content_warning>
-                    <p
+                    <.reply_body
                       :if={!Baudrate.Content.ContentWarning.warned?(reply)}
-                      class="text-sm text-base-content/80 mt-0.5"
-                    >
-                      {digest(reply.body_html)}
-                    </p>
+                      reply={reply}
+                    />
                   </.muted_collapse>
-
-                  <%!-- Reply image gallery --%>
-                  <div
-                    :if={is_list(reply.images) && reply.images != []}
-                    class={[
-                      "grid gap-1 mt-1",
-                      length(reply.images) == 1 && "grid-cols-1",
-                      length(reply.images) >= 2 && "grid-cols-2"
-                    ]}
-                  >
-                    <a
-                      :for={img <- reply.images}
-                      href={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-                      target="_blank"
-                      rel="noopener"
-                      class="block overflow-hidden rounded-md"
-                      aria-label={image_link_label(img, reply.images)}
-                    >
-                      <%!-- alt="" — the link carries the description. --%>
-                      <img
-                        src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-                        width={img.width}
-                        height={img.height}
-                        loading="lazy"
-                        class="w-full h-auto rounded-md border border-base-300"
-                        alt=""
-                      />
-                    </a>
-                  </div>
                 </div>
               </div>
             </div>
@@ -926,7 +855,7 @@
             texts={[
               item.article.title,
               item.article.summary,
-              Baudrate.Moderation.PatternMatcher.text_of(item.article.body)
+              {:html, item.article.body}
             ]}
           >
             <.link
@@ -937,24 +866,10 @@
             </.link>
 
             <p class="timeline-item-body text-sm text-base-content/80 line-clamp-3 break-words">
-              {digest(item.article.body)}
+              {post_excerpt(item.article)}
             </p>
+            <.article_thumbnails article={item.article} class="grid-cols-2 sm:grid-cols-4" />
           </.muted_collapse>
-
-          <div
-            :if={item.article.article_images != []}
-            class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2"
-          >
-            <img
-              :for={img <- item.article.article_images}
-              src={Baudrate.Content.ArticleImageStorage.image_url(img.filename)}
-              width={img.width}
-              height={img.height}
-              class="w-full aspect-square object-cover rounded-lg border border-base-300"
-              loading="lazy"
-              alt={item.article.title}
-            />
-          </div>
 
           <div class="flex items-center gap-3 mt-2">
             <div
@@ -1100,13 +1015,11 @@
             own={item.comment.user_id == @current_user.id}
             texts={[
               item.comment.summary,
-              Baudrate.Moderation.PatternMatcher.text_of(
-                item.comment.body_html || item.comment.body
-              )
+              {:html, item.comment.body_html || item.comment.body}
             ]}
           >
             <p class="timeline-item-body text-sm text-base-content/80 line-clamp-3 break-words">
-              {digest(item.comment.body)}
+              {post_excerpt(item.comment)}
             </p>
           </.muted_collapse>
 
@@ -1347,13 +1260,11 @@
             own={item.comment.user_id == @current_user.id}
             texts={[
               item.comment.summary,
-              Baudrate.Moderation.PatternMatcher.text_of(
-                item.comment.body_html || item.comment.body
-              )
+              {:html, item.comment.body_html || item.comment.body}
             ]}
           >
             <p class="timeline-item-body text-sm text-base-content/80 line-clamp-3 break-words">
-              {digest(item.comment.body)}
+              {post_excerpt(item.comment)}
             </p>
           </.muted_collapse>
 

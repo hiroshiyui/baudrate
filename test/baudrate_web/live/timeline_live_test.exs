@@ -1171,4 +1171,16 @@ defmodule BaudrateWeb.TimelineLiveTest do
     assert html =~ "still readable"
     assert html =~ "Image attachment"
   end
+
+  test "a post that arrives while the page is open knows it is liked", %{conn: conn, user: user} do
+    actor = create_remote_actor()
+    create_accepted_follow(user, actor)
+    {:ok, lv, _html} = live(conn, "/timeline")
+
+    item = create_timeline_item(actor)
+    {:ok, _} = Federation.toggle_timeline_item_like(user, item.id)
+    send(lv.pid, {:timeline_item_created, %{}})
+
+    assert has_element?(lv, ".timeline-item-like[phx-value-id='#{item.id}'][aria-pressed=true]")
+  end
 end
