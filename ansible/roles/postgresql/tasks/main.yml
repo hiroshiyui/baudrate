@@ -20,7 +20,8 @@
   community.postgresql.postgresql_user:
     name: "{{ postgres_db_user }}"
     password: "{{ postgres_db_password }}"
-    role_attr_flags: CREATEDB
+    # Its one database is created below, by postgres; the app never creates another.
+    role_attr_flags: NOCREATEDB
 
 - name: Create baudrate database
   become: true
@@ -31,6 +32,19 @@
     encoding: UTF-8
     lc_collate: en_US.UTF-8
     lc_ctype: en_US.UTF-8
+
+# PostgreSQL lets every role connect to every database by default, and this
+# server's cluster is shared. The owner keeps its own rights.
+- name: Let only the owner connect to the baudrate database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    login_db: "{{ postgres_db_name }}"
+    type: database
+    objs: "{{ postgres_db_name }}"
+    roles: PUBLIC
+    privs: CONNECT,TEMPORARY
+    state: absent
 
 - name: Enable pg_trgm extension
   become: true

@@ -175,12 +175,16 @@ jobs:
           } | tee -a report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update the rolling drift issue
+        env:
+          PINS_DRIFT: ${{ steps.pins.outputs.drift }}
+          HEX_STATUS: ${{ steps.hex.outputs.status }}
+          CARGO_STATUS: ${{ steps.cargo.outputs.status }}
         run: |
           number=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" \
             --json number,title --jq ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -n1)
 
-          if [ "${{ steps.pins.outputs.drift }}" = "0" ] && [ "${{ steps.hex.outputs.status }}" = "0" ] &&
-            [ "${{ steps.cargo.outputs.status }}" = "0" ]; then
+          if [ "$PINS_DRIFT" = "0" ] && [ "$HEX_STATUS" = "0" ] &&
+            [ "$CARGO_STATUS" = "0" ]; then
             if [ -n "$number" ]; then
               gh issue close "$number" --comment "All untracked dependency pins are current, and \`mix hex.audit\` and \`cargo audit\` are clean."
             fi

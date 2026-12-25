@@ -42,6 +42,15 @@
     - "{{ backup_path }}/manual"
     - "{{ backup_path }}/predeploy"
 
+- name: Install the script that loads the environment file as the service user
+  ansible.builtin.copy:
+    # The deploy role's copy: its unit uses it too, and this role runs first.
+    src: "{{ role_path }}/../deploy/files/baudrate-with-env"
+    dest: /usr/local/libexec/baudrate-with-env
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Deploy backup service and timer units
   ansible.builtin.template:
     src: "{{ item }}.j2"

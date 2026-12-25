@@ -397,6 +397,16 @@
 # Phase 7: Systemd service
 # ============================================================
 
+- name: Install the script that loads the environment file as the service user
+  become: true
+  become_user: root
+  ansible.builtin.copy:
+    src: baudrate-with-env
+    dest: /usr/local/libexec/baudrate-with-env
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Deploy systemd service unit
   become: true
   become_user: root

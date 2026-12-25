@@ -235,14 +235,19 @@ if config_env() == :prod do
     origin: "https://#{host}",
     rp_id: host
 
+  {:ok, listen_ip} =
+    System.get_env("LISTEN_IP", "127.0.0.1")
+    |> String.to_charlist()
+    |> :inet.parse_strict_address()
+
   config :baudrate, BaudrateWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
-      # Enable IPv6 and bind on all interfaces.
-      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
-      # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
-      # for details about using IPv6 vs IPv4 and loopback vs public addresses.
-      ip: {0, 0, 0, 0, 0, 0, 0, 0},
+      # Loopback only: the reverse proxy on this host is the way in, and a
+      # request that skips it skips its TLS and limits. A proxy on another host
+      # needs LISTEN_IP (e.g. "::" for every interface) and
+      # BAUDRATE_TRUSTED_PROXIES. An address that does not parse stops the boot.
+      ip: listen_ip,
       # Drain in-flight requests for up to 30s on shutdown (SIGTERM).
       # Works with systemd TimeoutStopSec=35 and nginx proxy_next_upstream
       # to achieve near-zero downtime deploys.

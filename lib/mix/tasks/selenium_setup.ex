@@ -60,7 +60,8 @@ defmodule Mix.Tasks.Selenium.Setup do
   end
 
   defp download_if_missing(dest, url, sha256, label) do
-    if File.exists?(dest) do
+    # Checked even when present: an interrupted run leaves an unverified file behind.
+    if File.exists?(dest) and sha256(dest) == sha256 do
       Mix.shell().info("#{label} already exists at #{dest}")
     else
       Mix.shell().info("Downloading #{label}...")
@@ -142,17 +143,20 @@ defmodule Mix.Tasks.Selenium.Setup do
   end
 
   defp verify_sha256!(path, expected) do
-    actual =
-      path
-      |> File.stream!(65_536)
-      |> Enum.reduce(:crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1))
-      |> :crypto.hash_final()
-      |> Base.encode16(case: :lower)
+    actual = sha256(path)
 
     if actual != expected do
       File.rm(path)
       Mix.raise("Checksum mismatch for #{path}: expected #{expected}, got #{actual}")
     end
+  end
+
+  defp sha256(path) do
+    path
+    |> File.stream!(65_536)
+    |> Enum.reduce(:crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1))
+    |> :crypto.hash_final()
+    |> Base.encode16(case: :lower)
   end
 
   defp download_file(url, dest) do

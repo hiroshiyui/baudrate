@@ -153,7 +153,7 @@ root.
       avatars/
       article_images/
   env/                                      # mode 0700
-    baudrate.env                            # EnvironmentFile for systemd (mode 0600)
+    baudrate.env                            # The app's environment (mode 0600), read as the service user
     release_cookie                          # This server's Erlang cookie (mode 0600)
 
 /var/backups/baudrate/                      # baudrate:baudrate-backup, mode 2750

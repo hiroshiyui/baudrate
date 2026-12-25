@@ -10,8 +10,8 @@ Requires=postgresql.service
 Type=exec
 User={{ baudrate_user }}
 WorkingDirectory={{ deploy_path }}/current
-EnvironmentFile={{ deploy_path }}/env/baudrate.env
-ExecStart={{ deploy_path }}/current/bin/server
+# Not EnvironmentFile=: systemd would read that as root (see the script).
+ExecStart=/usr/local/libexec/baudrate-with-env {{ deploy_path }}/env/baudrate.env {{ deploy_path }}/current/bin/server
 Restart=on-failure
 RestartSec=5
 

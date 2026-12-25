@@ -27,6 +27,45 @@ defmodule Baudrate.Ops.AnsiblePrivilegeTest do
     end
   end
 
+  # systemd reads EnvironmentFile= as root, through a link the service user may
+  # have put in the file's place.
+  test "no unit makes root read a file the service user owns" do
+    units = Path.wildcard(@roles <> "/*/templates/*.service.j2")
+    assert length(units) >= 2
+
+    for path <- units do
+      unit = File.read!(path)
+      refute unit =~ ~r/^EnvironmentFile=/m, path
+      assert unit =~ "ExecStart=/usr/local/libexec/baudrate-with-env ", path
+    end
+  end
+
+  test "the environment script passes values through untouched, and the command's exit status" do
+    script = Path.join(@roles, "deploy/files/baudrate-with-env")
+    file = Path.join(System.tmp_dir!(), "with-env-#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm(file) end)
+    File.write!(file, "# comment=no\n\nA=p&w$HOME `id` \"q\" = x\nB=last, no newline")
+
+    assert {out, 7} =
+             System.cmd("bash", [
+               script,
+               file,
+               "sh",
+               "-c",
+               ~S(printf '%s|%s|%s' "$A" "$B" "$1"; exit 7),
+               "_",
+               "a b"
+             ])
+
+    assert out == ~S(p&w$HOME `id` "q" = x|last, no newline|a b)
+  end
+
+  test "the app's database role can create nothing outside its own database" do
+    role = File.read!(Path.join(@roles, "postgresql/tasks/main.yml"))
+    assert role =~ "role_attr_flags: NOCREATEDB"
+    assert role =~ ~r/roles: PUBLIC\n\s+privs: CONNECT,TEMPORARY\n\s+state: absent/
+  end
+
   test "the service user's own toolchain and build are deleted as that user" do
     for role <- ["elixir", "debian_upgrade"], task <- tasks(role) do
       if task =~ "state: absent" and

@@ -13,8 +13,7 @@ Type=oneshot
 User={{ baudrate_user }}
 UMask=0027
 WorkingDirectory={{ deploy_path }}/current
-EnvironmentFile={{ deploy_path }}/env/baudrate.env
-ExecStart={{ deploy_path }}/current/bin/baudrate eval 'Baudrate.Release.snapshot_backup("{{ backup_path }}/daily", keep: {{ backup_keep_daily }})'
+ExecStart=/usr/local/libexec/baudrate-with-env {{ deploy_path }}/env/baudrate.env {{ deploy_path }}/current/bin/baudrate eval 'Baudrate.Release.snapshot_backup("{{ backup_path }}/daily", keep: {{ backup_keep_daily }})'
 SyslogIdentifier=baudrate-backup
 TimeoutStartSec=2h
 
