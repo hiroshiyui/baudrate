@@ -20,18 +20,18 @@
     {gettext("No articles found with tag #%{tag}.", tag: @tag)}
   </div>
 
-  <div :if={@articles != []} id="articles" class="tag-articles space-y-2" data-focus-target>
+  <div :if={@articles != []} id="articles" class="tag-articles row-list" data-focus-target>
     <article
       :for={article <- @articles}
       id={"article-#{article.slug}"}
       aria-labelledby={"tag-article-title-#{article.slug}"}
-      class="article tag-article card bg-base-200 shadow-sm"
+      class="article tag-article row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="tag-article-body">
         <.link
           navigate={~p"/articles/#{article.slug}"}
           id={"tag-article-title-#{article.slug}"}
-          class="tag-article-title card-title text-base link link-hover"
+          class="tag-article-title row-list-title link link-hover"
         >
           {article.title}
         </.link>

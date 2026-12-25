@@ -508,4 +508,31 @@ defmodule BaudrateWeb.BoardLiveTest do
         [board.id]
       )
   end
+
+  test "a row of the article list keeps the excerpt and the thumbnails", %{conn: conn} do
+    user = setup_user("user")
+    slug = "rows-#{System.unique_integer([:positive])}"
+    board = Repo.insert!(%Baudrate.Content.Board{name: "Rows", slug: slug})
+
+    {:ok, %{article: article}} =
+      Baudrate.Content.create_article(
+        %{title: "A photo", body: "An excerpt to read", slug: "#{slug}-photo", user_id: user.id},
+        [board.id]
+      )
+
+    Repo.insert!(%Baudrate.Content.ArticleImage{
+      filename: "#{slug}.webp",
+      storage_path: "#{slug}.webp",
+      width: 10,
+      height: 10,
+      article_id: article.id,
+      user_id: user.id
+    })
+
+    {:ok, lv, _html} = conn |> log_in_user(user) |> live("/boards/#{slug}")
+
+    row = "#articles.row-list #article-#{article.slug}.row-list-item"
+    assert has_element?(lv, "#{row} .board-article-digest", "An excerpt to read")
+    assert has_element?(lv, "#{row} img.article-thumbnail")
+  end
 end

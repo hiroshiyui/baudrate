@@ -132,15 +132,15 @@
   <h2 id="sub-boards-heading" class="board-sub-boards-heading text-lg font-semibold mb-3">
     {gettext("Sub-boards")}
   </h2>
-  <div id="sub-boards" class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-focus-target>
+  <div id="sub-boards" class="board-sub-boards row-list" data-focus-target>
     <.link
       :for={sub <- @sub_boards}
       id={"sub-board-#{sub.slug}"}
       navigate={~p"/boards/#{sub.slug}"}
-      class="board sub-board tappable-card card bg-base-200 shadow-sm hover:bg-base-300 transition-colors"
+      class="board sub-board row-list-item tappable-card block"
     >
-      <div class="card-body p-4">
-        <h3 class="sub-board-title card-title text-base">
+      <div class="sub-board-body">
+        <h3 class="sub-board-title row-list-title">
           {sub.name}
           <span
             :if={@current_user && MapSet.member?(@unread_sub_board_ids, sub.id)}
@@ -183,15 +183,15 @@
   {gettext("No articles yet.")}
 </div>
 
-<div :if={@articles != []} id="articles" class="board-articles space-y-2" data-focus-target>
+<div :if={@articles != []} id="articles" class="board-articles row-list" data-focus-target>
   <article
     :for={article <- @articles}
     :key={article.id}
     id={"article-#{article.slug}"}
     aria-labelledby={"article-title-#{article.slug}"}
-    class="article tappable-card card bg-base-200 shadow-sm hover:bg-base-300 transition-colors relative"
+    class="article row-list-item tappable-card relative"
   >
-    <div class="card-body p-4">
+    <div class="board-article-body">
       <%!-- Collapsed, never removed, when it matches the viewer's muted words
       (ADR 0073). `relative z-10` keeps the summary above the stretched link. --%>
       <.muted_collapse
@@ -208,28 +208,28 @@
         <.link
           navigate={~p"/articles/#{article.slug}"}
           id={"article-title-#{article.slug}"}
-          class="board-article-title card-title text-base link link-hover stretched-link"
+          class="board-article-title row-list-title link link-hover stretched-link"
         >
-          <span :if={article.pinned} class="badge badge-sm badge-accent">{gettext("Pinned")}</span>
-          {article.title}
           <span
             :if={@current_user && MapSet.member?(@unread_article_ids, article.id)}
-            class="inline-block w-2 h-2 flex-shrink-0 rounded-full bg-primary"
+            class="board-article-unread-dot inline-block w-2 h-2 flex-shrink-0 rounded-full bg-primary"
             role="img"
             aria-label={gettext("Unread")}
           >
             <span class="sr-only">{gettext("Unread")}</span>
           </span>
+          <span :if={article.pinned} class="badge badge-sm badge-accent">{gettext("Pinned")}</span>
+          {article.title}
         </.link>
         <p
           :if={article.body}
-          class="board-article-digest text-sm text-base-content/80 line-clamp-3 mt-1"
+          class="board-article-digest text-sm text-base-content/80 line-clamp-3"
         >
           {post_excerpt(article)}
         </p>
         <.article_thumbnails article={article} class="grid-cols-2 sm:grid-cols-4" />
       </.muted_collapse>
-      <div class="board-article-meta flex flex-wrap items-center gap-1 text-sm text-base-content/70 mt-1">
+      <div class="board-article-meta flex flex-wrap items-center gap-1 text-sm text-base-content/70">
         <span :if={article.user} class="inline-flex items-center gap-1">
           {gettext("by")}
           <.author_link

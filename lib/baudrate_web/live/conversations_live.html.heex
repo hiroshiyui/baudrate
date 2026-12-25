@@ -74,17 +74,17 @@
     <ul
       :if={@results.messages != []}
       id="messages-search-list"
-      class="space-y-2"
+      class="messages-search-list row-list"
       data-focus-target
     >
       <li
         :for={msg <- @results.messages}
         id={"messages-search-result-#{msg.id}"}
-        class="messages-search-result card bg-base-200 shadow-sm"
+        class="messages-search-result row-list-item tappable-card"
       >
         <.link
           navigate={~p"/messages/#{msg.conversation_id}?#{[around: msg.id]}" <> "#message-#{msg.id}"}
-          class="card-body p-3 block min-w-0"
+          class="messages-search-link block min-w-0"
         >
           <span class="flex flex-wrap items-baseline gap-2 text-sm">
             <span class="messages-search-with font-semibold">
@@ -129,14 +129,14 @@
     <p class="text-sm">{gettext("Start a conversation from a user's profile page.")}</p>
   </div>
 
-  <div :if={@conversations != []} id="conversations" class="space-y-2">
+  <div :if={@conversations != []} id="conversations" class="conversations row-list">
     <.link
       :for={conv <- @conversations}
       id={"conversation-#{conv.id}"}
       navigate={~p"/messages/#{conv.id}"}
-      class="conversation card bg-base-200 shadow-sm hover:bg-base-300 transition-colors cursor-pointer block"
+      class="conversation row-list-item tappable-card block"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-3">
+      <div class="conversation-body flex flex-row items-center gap-3">
         <% other = other_participant(conv, @current_user) %>
         <%= case other do %>
           <% %Baudrate.Setup.User{} = user -> %>

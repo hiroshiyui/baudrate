@@ -636,20 +636,20 @@
     id="search-results-articles"
     role="tabpanel"
     aria-labelledby="tab-articles"
-    class="space-y-2"
+    class="search-results-articles row-list"
     data-focus-target
   >
     <article
       :for={article <- @articles}
       id={"search-article-#{article.slug}"}
       aria-labelledby={"search-article-title-#{article.slug}"}
-      class="article card bg-base-200 shadow-sm"
+      class="article row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="search-article-body">
         <.link
           navigate={~p"/articles/#{article.slug}"}
           id={"search-article-title-#{article.slug}"}
-          class="search-result-title card-title text-base link link-hover"
+          class="search-result-title row-list-title link link-hover"
         >
           {article.title}
         </.link>
@@ -702,19 +702,19 @@
     id="search-results-comments"
     role="tabpanel"
     aria-labelledby="tab-comments"
-    class="space-y-2"
+    class="search-results-comments row-list"
     data-focus-target
   >
     <div
       :for={comment <- @comments}
       id={"search-comment-#{comment.id}"}
-      class="comment card bg-base-200 shadow-sm"
+      class="comment row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="search-comment-body">
         <.link
           id={"search-comment-title-#{comment.id}"}
           navigate={comment_link(comment.article, comment, @current_user)}
-          class="search-result-title card-title text-base link link-hover"
+          class="search-result-title row-list-title link link-hover"
         >
           {comment.article.title}
         </.link>
@@ -759,19 +759,19 @@
     id="search-results-boards"
     role="tabpanel"
     aria-labelledby="tab-boards"
-    class="space-y-2"
+    class="search-results-boards row-list"
     data-focus-target
   >
     <div
       :for={board <- @boards}
       id={"search-board-#{board.slug}"}
-      class="board card bg-base-200 shadow-sm"
+      class="board row-list-item"
     >
-      <div class="card-body p-4">
+      <div class="search-board-body">
         <.link
           id={"search-board-title-#{board.slug}"}
           navigate={~p"/boards/#{board.slug}"}
-          class="search-result-title card-title text-base link link-hover"
+          class="search-result-title row-list-title link link-hover"
         >
           {board.name}
         </.link>
@@ -796,15 +796,15 @@
     id="search-results-users"
     role="tabpanel"
     aria-labelledby="tab-users"
-    class="space-y-2"
+    class="search-results-users row-list"
     data-focus-target
   >
     <div
       :for={user <- @local_users}
       id={"search-user-#{user.username}"}
-      class="user card bg-base-200 shadow-sm"
+      class="user row-list-item"
     >
-      <div class="card-body p-4 flex flex-row items-center gap-4">
+      <div class="search-user-body flex flex-row items-center gap-4">
         <.avatar user={user} size={48} />
         <div class="flex-1 min-w-0">
           <.link

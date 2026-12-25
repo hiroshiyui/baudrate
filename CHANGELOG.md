@@ -21,6 +21,9 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 - **On a desktop the header is one line high**, with the menus on the left, and a
   status line along the bottom shows the page, what is unread, your account and
   the clock the page uses. Phones keep the bottom dock.
+- **Lists are one frame with ruled rows** instead of a card for each item: boards,
+  articles, search, tags, the timeline, messages and notifications. Excerpts and
+  thumbnails stay. Boards on the home page are now one column on a desktop.
 
 ### Fixed
 

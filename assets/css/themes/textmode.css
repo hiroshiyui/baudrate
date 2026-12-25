@@ -241,7 +241,7 @@
 }
 
 /* Windows: a single line for cards, a double line for what opens on top. */
-:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.card, .stats) {
+:is([data-theme="textmode"], [data-theme="textmodedark"]) :is(.card, .stats, .row-list) {
   border: 1px solid var(--textmode-frame);
 }
 
@@ -273,6 +273,12 @@
    (14px) instead of daisyUI's 12px. */
 :is([data-theme="textmode"], [data-theme="textmodedark"]) .btn-sm {
   font-size: 0.875rem;
+}
+
+/* The selected tab in reverse video, not only in brighter text. */
+:is([data-theme="textmode"], [data-theme="textmodedark"]) .tab.tab-active {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
 }
 
 /* Buttons: flat with a line around them; reverse video under the pointer.

@@ -58,6 +58,10 @@ defmodule BaudrateWeb.Features.FeedPaginationTest do
     |> click(Query.css(".pagination-page", text: "3"))
     |> assert_has(Query.css(".pagination-current", text: "3"))
     |> assert_has(Query.text("Post number 41"))
+    # The last page is short: its pager starts under the status line, and the
+    # driver clicks where it is without scrolling clear of a fixed bar.
+    |> execute_script("window.scrollTo(0, document.body.scrollHeight)")
+    |> assert_pager_clear_of_status_line()
     |> click(Query.css(".pagination-prev"))
     |> assert_has(Query.css(".pagination-current", text: "2"))
   end
@@ -102,5 +106,19 @@ defmodule BaudrateWeb.Features.FeedPaginationTest do
     |> visit("/timeline")
     |> fill_in(Query.css("#quick-post textarea"), with: "Hello @#{prefix}")
     |> assert_has(Query.css("[role=option]", text: other.username))
+  end
+
+  defp assert_pager_clear_of_status_line(session) do
+    execute_script(
+      session,
+      """
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return box(".pagination-prev").bottom <= box("#status-line").top;
+      """,
+      fn clear -> send(self(), {:pager_clear, clear}) end
+    )
+
+    assert_receive {:pager_clear, true}
+    session
   end
 end

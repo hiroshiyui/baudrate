@@ -61,7 +61,7 @@
   <div
     :if={@groups != []}
     id="notifications"
-    class="space-y-2"
+    class="notifications row-list"
     data-focus-target
   >
     <div
@@ -69,15 +69,15 @@
       :key={notif.id}
       id={"notification-#{notif.id}"}
       class={[
-        "notification card shadow-sm transition-colors",
+        "notification row-list-item",
         group.count > 1 && "notification-group",
         if(!group.unread,
-          do: "notification-read bg-base-200",
-          else: "bg-base-200 border-l-4 border-primary"
+          do: "notification-read",
+          else: "border-l-4 border-primary"
         )
       ]}
     >
-      <div class="card-body p-4 flex flex-row items-start gap-3">
+      <div class="notification-body flex flex-row items-start gap-3">
         <%!-- Type icon --%>
         <div class={[
           "flex-shrink-0 rounded-full p-2",

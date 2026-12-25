@@ -2904,7 +2904,8 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 **Semantic HTML Structure:**
 
 - Use `<section>` (not `<div>`) for major content areas that have headings; connect via `aria-labelledby`
-- Use `<article>` for self-contained content items in lists (article cards in boards, search results, tag pages, user content)
+- Use `<article>` for self-contained content items in lists (article rows in boards, search results, tag pages, user content)
+- Lists of posts, boards, conversations and notifications are one frame with ruled rows: `row-list` on the container, `row-list-item` on each row, `row-list-title` on its title, and `tappable-card` where the whole row is one link. Rows keep their excerpts and thumbnails
 - Use `<aside>` for supplementary content (sidebar, moderator info)
 - Use `<nav>` for navigation blocks (breadcrumbs, pagination)
 - Layout provides `<header>`, `<nav>`, `<main>`, `<footer>` — do not duplicate with ARIA roles

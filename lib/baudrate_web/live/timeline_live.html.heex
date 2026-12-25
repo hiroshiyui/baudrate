@@ -382,7 +382,7 @@
     <div
       :if={@items != []}
       id="timeline-items"
-      class="space-y-4"
+      class="timeline-items row-list"
       role="feed"
       aria-labelledby="timeline-heading"
       data-focus-target
@@ -393,11 +393,11 @@
         aria-posinset={(@page - 1) * @per_page + idx + 1}
         aria-setsize={@total}
         id={"timeline-item-" <> item_key(item)}
-        class="timeline-item card bg-base-200 shadow-sm"
+        class="timeline-item row-list-item"
         aria-label={timeline_item_label(item)}
       >
         <%!-- Remote timeline item --%>
-        <div :if={item.source == :remote} class="card-body p-4">
+        <div :if={item.source == :remote} class="timeline-item-content">
           <%!-- Boost attribution --%>
           <div
             :if={
@@ -823,7 +823,7 @@
         </div>
 
         <%!-- Local article from followed user --%>
-        <div :if={item.source == :local} class="card-body p-4">
+        <div :if={item.source == :local} class="timeline-item-content">
           <div class="flex items-center gap-3 mb-2">
             <.avatar user={item.article.user} size={36} />
             <div class="flex-1 min-w-0">
@@ -974,7 +974,10 @@
         </div>
 
         <%!-- Comment on user's article or participated thread (local user) --%>
-        <div :if={item.source == :local_comment && item.comment.user} class="card-body p-4">
+        <div
+          :if={item.source == :local_comment && item.comment.user}
+          class="timeline-item-content"
+        >
           <div class="flex items-center gap-3 mb-2">
             <.avatar user={item.comment.user} size={36} />
             <div class="flex-1 min-w-0">
@@ -1194,7 +1197,7 @@
         <%!-- Comment on user's article or participated thread (remote actor) --%>
         <div
           :if={item.source == :local_comment && !item.comment.user && item.comment.remote_actor}
-          class="card-body p-4"
+          class="timeline-item-content"
         >
           <div class="flex items-center gap-3 mb-2">
             <div
