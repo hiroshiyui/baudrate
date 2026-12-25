@@ -387,6 +387,74 @@ defmodule Baudrate.Federation.InboxHandlerFeedTest do
       assert item.source_url == "https://remote.example/@author/#{uid}"
     end
 
+    test "a boost is told apart from the post, and goes with either", ctx do
+      create_accepted_follow(ctx.user, ctx.actor)
+      author = create_remote_actor()
+      activity = boost_activity(ctx.actor, author)
+      object_id = activity["object"]["id"]
+
+      assert :ok = InboxHandler.handle(activity, ctx.actor, :shared)
+      item = Federation.get_timeline_item_by_ap_id(activity["id"])
+      assert Baudrate.Federation.TimelineItem.object_uri(item) == object_id
+
+      # The author deletes the post.
+      delete = %{
+        "id" => "https://remote.example/activities/d-#{item.id}",
+        "type" => "Delete",
+        "actor" => author.ap_id,
+        "object" => object_id
+      }
+
+      # Nobody else can.
+      stranger = create_remote_actor()
+      forged = %{delete | "actor" => stranger.ap_id}
+      InboxHandler.handle(forged, stranger, :shared)
+      refute Repo.reload!(item).deleted_at
+
+      assert :ok = InboxHandler.handle(delete, author, :shared)
+      assert Repo.reload!(item).deleted_at
+    end
+
+    test "Undo(Announce) takes the boost out of the timeline", ctx do
+      create_accepted_follow(ctx.user, ctx.actor)
+      activity = boost_activity(ctx.actor, create_remote_actor())
+      assert :ok = InboxHandler.handle(activity, ctx.actor, :shared)
+      item = Federation.get_timeline_item_by_ap_id(activity["id"])
+
+      undo = %{
+        "id" => activity["id"] <> "/undo",
+        "type" => "Undo",
+        "actor" => ctx.actor.ap_id,
+        "object" => %{
+          "id" => activity["id"],
+          "type" => "Announce",
+          "actor" => ctx.actor.ap_id,
+          "object" => activity["object"]["id"]
+        }
+      }
+
+      assert :ok = InboxHandler.handle(undo, ctx.actor, :shared)
+      assert Repo.reload!(item).deleted_at
+    end
+
+    defp boost_activity(booster, author) do
+      uid = System.unique_integer([:positive])
+
+      %{
+        "id" => "https://remote.example/activities/boost-#{uid}",
+        "type" => "Announce",
+        "actor" => booster.ap_id,
+        "object" => %{
+          "type" => "Note",
+          "id" => "https://remote.example/notes/boosted-#{uid}",
+          "content" => "<p>Boosted</p>",
+          "attributedTo" => author.ap_id,
+          "to" => ["https://www.w3.org/ns/activitystreams#Public"],
+          "published" => DateTime.to_iso8601(DateTime.utc_now())
+        }
+      }
+    end
+
     test "extracts image attachments from boosted content", %{user: user, actor: actor} do
       create_accepted_follow(user, actor)
 

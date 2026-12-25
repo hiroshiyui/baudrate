@@ -397,12 +397,16 @@ defmodule Baudrate.Federation.Discovery do
 
   defp extract_self_link(%{"links" => links}) when is_list(links) do
     ap_link =
-      Enum.find(links, fn link ->
-        link["rel"] == "self" &&
-          link["type"] in [
+      Enum.find(links, fn
+        %{"rel" => "self", "type" => type} ->
+          type in [
             "application/activity+json",
             "application/ld+json; profile=\"https://www.w3.org/ns/activitystreams\""
           ]
+
+        # A string entry has no keys to read.
+        _ ->
+          false
       end)
 
     case ap_link do

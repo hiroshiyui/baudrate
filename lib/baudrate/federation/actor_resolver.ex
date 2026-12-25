@@ -90,6 +90,10 @@ defmodule Baudrate.Federation.ActorResolver do
       else: bounded_fetch(actor_url)
   end
 
+  @doc "The actor as last stored, however old, or nil. Fetches nothing."
+  @spec cached(String.t()) :: RemoteActor.t() | nil
+  def cached(actor_url) when is_binary(actor_url), do: Repo.get_by(RemoteActor, ap_id: actor_url)
+
   defp bounded_fetch(actor_url) do
     cond do
       NegativeCache.failed?("actor:" <> actor_url) ->
@@ -346,8 +350,9 @@ defmodule Baudrate.Federation.ActorResolver do
   end
 
   defp extract_shared_inbox(json, ap_id) do
-    case get_in(json, ["endpoints", "sharedInbox"]) do
-      shared when is_binary(shared) ->
+    # Matched, not `get_in/2`, which raises when `endpoints` is a string.
+    case json do
+      %{"endpoints" => %{"sharedInbox" => shared}} when is_binary(shared) ->
         if Validator.valid_https_url?(shared) and Validator.same_host?(shared, ap_id),
           do: shared,
           else: nil
@@ -412,7 +417,6 @@ defmodule Baudrate.Federation.ActorResolver do
   defp extract_url(%{"url" => "https://" <> _ = url}) when is_binary(url), do: url
   defp extract_url(_), do: nil
 
-  defp sanitize_summary(nil), do: nil
   defp sanitize_summary(""), do: nil
 
   # Cut the source, then sanitize: cutting sanitized HTML can leave half a tag
@@ -424,6 +428,10 @@ defmodule Baudrate.Federation.ActorResolver do
     |> Baudrate.Text.truncate(5000)
     |> Sanitizer.sanitize()
   end
+
+  # A peer may send a number or a map here; raising answered 500 on the inbox
+  # before any signature was checked, and wedged a booster's queue.
+  defp sanitize_summary(_summary), do: nil
 
   defp extract_profile_fields(%{"attachment" => attachments}) when is_list(attachments) do
     attachments
@@ -462,7 +470,8 @@ defmodule Baudrate.Federation.ActorResolver do
   defp sanitize_field_value(_), do: ""
 
   defp extract_username_from_id(ap_id) do
-    derived = ap_id |> URI.parse() |> Map.get(:path, "") |> String.split("/") |> List.last()
+    # `path` is present and nil for a URI without one, so no `Map.get` default.
+    derived = (URI.parse(ap_id).path || "") |> String.split("/") |> List.last()
 
     Sanitizer.sanitize_username(derived) || "unknown"
   end
@@ -480,13 +489,25 @@ defmodule Baudrate.Federation.ActorResolver do
         %RemoteActor{}
         |> RemoteActor.changeset(attrs)
         |> Repo.insert()
+        |> case do
+          {:error, %Ecto.Changeset{}} = error ->
+            # Another process may have fetched the same actor meanwhile.
+            case Repo.get_by(RemoteActor, ap_id: attrs.ap_id) do
+              nil -> error
+              existing -> update_actor(existing, attrs)
+            end
+
+          ok ->
+            ok
+        end
 
       existing ->
-        existing
-        |> RemoteActor.changeset(attrs)
-        |> Repo.update()
+        update_actor(existing, attrs)
     end
   end
+
+  defp update_actor(existing, attrs),
+    do: existing |> RemoteActor.changeset(attrs) |> Repo.update()
 
   defp config(key) do
     Application.get_env(:baudrate, Baudrate.Federation, []) |> Keyword.get(key)

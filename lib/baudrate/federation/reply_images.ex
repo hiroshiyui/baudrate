@@ -163,27 +163,23 @@ defmodule Baudrate.Federation.ReplyImages do
   deletes, so after any deploy the file was never unlinked.
   """
   def delete_orphan_reply_images(cutoff) do
-    query =
+    # One statement, so an image attached to a reply in between keeps its file.
+    {_, filenames} =
       from(ri in TimelineItemReplyImage,
-        where: is_nil(ri.reply_id) and ri.inserted_at < ^cutoff
+        where: is_nil(ri.reply_id) and ri.inserted_at < ^cutoff,
+        select: ri.filename
       )
+      |> Repo.delete_all()
 
-    paths =
-      from(ri in query, select: ri.filename)
-      |> Repo.all()
-      |> Enum.flat_map(fn filename ->
-        case Baudrate.DataPortability.Files.image_path("article_images", filename) do
-          {:ok, path} ->
-            [path]
+    Enum.flat_map(filenames, fn filename ->
+      case Baudrate.DataPortability.Files.image_path("article_images", filename) do
+        {:ok, path} ->
+          [path]
 
-          :error ->
-            Logger.info("images.orphan_path_unresolvable: filename=#{inspect(filename)}")
-            []
-        end
-      end)
-
-    Repo.delete_all(query)
-
-    paths
+        :error ->
+          Logger.info("images.orphan_path_unresolvable: filename=#{inspect(filename)}")
+          []
+      end
+    end)
   end
 end

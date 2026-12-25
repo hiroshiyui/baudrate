@@ -53,9 +53,7 @@ defmodule Baudrate.Federation.Sanitizer do
   Strips all HTML tags and control characters, trims whitespace,
   and truncates to a reasonable length.
   """
-  @spec sanitize_display_name(String.t() | nil) :: String.t() | nil
-  def sanitize_display_name(nil), do: nil
-
+  @spec sanitize_display_name(term()) :: String.t() | nil
   def sanitize_display_name(name) when is_binary(name) do
     name
     |> truncate(@max_name_source)
@@ -65,6 +63,9 @@ defmodule Baudrate.Federation.Sanitizer do
     |> String.trim()
     |> truncate(100)
   end
+
+  # A peer may send anything as a `name`.
+  def sanitize_display_name(_name), do: nil
 
   @doc """
   Sanitizes a remote actor's `preferredUsername`.

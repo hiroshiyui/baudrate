@@ -29,7 +29,7 @@ defmodule Baudrate.Federation.Publisher do
   alias Baudrate.Federation.Context
   alias Baudrate.Federation.Mentions
   alias Baudrate.Federation.ObjectBuilder
-  alias Baudrate.Federation.{TimelineItemBoost, TimelineItemLike}
+  alias Baudrate.Federation.{TimelineItem, TimelineItemBoost, TimelineItemLike}
   alias Baudrate.Repo
 
   @as_public "https://www.w3.org/ns/activitystreams#Public"
@@ -589,7 +589,12 @@ defmodule Baudrate.Federation.Publisher do
   def publish_article_deleted(article) do
     article = Repo.preload(article, [:boards, :user])
     {activity, actor_uri} = build_delete_article(article)
-    Delivery.enqueue_for_article(activity, actor_uri, article, intent: :withdraw)
+
+    # Whoever was sent the post because it named them is told it is gone.
+    Delivery.enqueue_for_article(activity, actor_uri, article,
+      mentioned: mentioned_in_article(article),
+      intent: :withdraw
+    )
   end
 
   @doc """
@@ -640,15 +645,20 @@ defmodule Baudrate.Federation.Publisher do
   comment would leave it standing on every instance that had it. A `Delete`
   naming an object the receiver has never seen is a no-op, so the duplicate
   costs one delivery job and risks nothing.
+
+  `body` is the text it had, for the people it mentioned: the deleted row holds
+  a placeholder.
   """
-  def publish_comment_deleted(comment, article) do
+  def publish_comment_deleted(comment, article, body \\ nil) do
     article = Repo.preload(article, [:boards, :user])
     {activity, actor_uri} = build_delete_comment(comment, article)
     authors = reply_authors(comment, article)
+    mentioned = mentioned_in_comment(%{body: body || comment.body}, article)
 
     for activity <- [activity | legacy_withdrawals(activity, comment)] do
       Delivery.enqueue_for_article(activity, actor_uri, article,
         remote_authors: authors,
+        mentioned: mentioned,
         intent: :withdraw
       )
     end
@@ -1113,7 +1123,7 @@ defmodule Baudrate.Federation.Publisher do
       "id" => like_ap_id || "#{actor_uri}#timeline-like-#{Ecto.UUID.generate()}",
       "type" => "Like",
       "actor" => actor_uri,
-      "object" => timeline_item.ap_id,
+      "object" => TimelineItem.object_uri(timeline_item),
       "to" => [@as_public]
     }
 
@@ -1137,7 +1147,7 @@ defmodule Baudrate.Federation.Publisher do
         "id" => like_ap_id,
         "type" => "Like",
         "actor" => actor_uri,
-        "object" => timeline_item.ap_id
+        "object" => TimelineItem.object_uri(timeline_item)
       },
       "to" => [@as_public]
     }
@@ -1158,7 +1168,7 @@ defmodule Baudrate.Federation.Publisher do
       "id" => boost_ap_id || "#{actor_uri}#timeline-announce-#{Ecto.UUID.generate()}",
       "type" => "Announce",
       "actor" => actor_uri,
-      "object" => timeline_item.ap_id,
+      "object" => TimelineItem.object_uri(timeline_item),
       "to" => [@as_public],
       "cc" => ["#{actor_uri}/followers"]
     }
@@ -1183,7 +1193,7 @@ defmodule Baudrate.Federation.Publisher do
         "id" => boost_ap_id,
         "type" => "Announce",
         "actor" => actor_uri,
-        "object" => timeline_item.ap_id
+        "object" => TimelineItem.object_uri(timeline_item)
       },
       "to" => [@as_public],
       "cc" => ["#{actor_uri}/followers"]
@@ -1415,7 +1425,7 @@ defmodule Baudrate.Federation.Publisher do
         "type" => "Note",
         "content" => reply.body_html || reply.body,
         "attributedTo" => actor_uri,
-        "inReplyTo" => timeline_item.ap_id,
+        "inReplyTo" => TimelineItem.object_uri(timeline_item),
         "published" => DateTime.to_iso8601(reply.inserted_at),
         "to" => [@as_public],
         "cc" => ["#{actor_uri}/followers"]

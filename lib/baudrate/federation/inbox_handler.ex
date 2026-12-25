@@ -200,6 +200,7 @@ defmodule Baudrate.Federation.InboxHandler do
        )
        when is_binary(announce_ap_id) do
     Federation.delete_announce_by_ap_id(announce_ap_id, remote_actor.id)
+    Federation.soft_delete_boost_by_ap_id(announce_ap_id, remote_actor.id)
     Content.delete_article_boost_by_ap_id(announce_ap_id, remote_actor.id)
     Content.delete_comment_boost_by_ap_id(announce_ap_id, remote_actor.id)
     :ok
@@ -284,7 +285,7 @@ defmodule Baudrate.Federation.InboxHandler do
           %{article_id: aid} = comment ->
             like_article = Baudrate.Repo.get(Baudrate.Content.Article, aid)
 
-            if like_article && article_federated?(like_article) &&
+            if is_nil(comment.deleted_at) && like_article && article_federated?(like_article) &&
                  not blocked_by_author?(comment, remote_actor) do
               case Content.create_remote_comment_like(%{
                      ap_id: ap_id,
@@ -842,8 +843,12 @@ defmodule Baudrate.Federation.InboxHandler do
   # the column refuses more than 255, so an edit of a long-titled Lemmy post
   # was rejected whole and the body stayed stale. A missing, empty or
   # non-string name keeps the current title.
-  defp updated_title(%{"name" => name}, _article) when is_binary(name) and name != "",
-    do: Baudrate.Content.TitleDeriver.truncate_title(name, 255)
+  defp updated_title(%{"name" => name}, article) when is_binary(name) do
+    case String.trim(name) do
+      "" -> article.title
+      name -> Baudrate.Content.TitleDeriver.truncate_title(name, 255)
+    end
+  end
 
   defp updated_title(_object, article), do: article.title
 
@@ -890,6 +895,10 @@ defmodule Baudrate.Federation.InboxHandler do
     # also stored it; its stamp goes with it (ADR 0082).
     Federation.Quotes.revoke_for_object(object_uri, remote_actor)
 
+    # The same post may be a board article and also stand in timelines, as
+    # itself and in boosts, so this is not one of the alternatives below.
+    Federation.soft_delete_timeline_item_by_ap_id(object_uri, remote_actor.id)
+
     # Try article first, then comment, then direct message
     cond do
       article = Content.get_article_by_ap_id(object_uri) ->
@@ -924,7 +933,6 @@ defmodule Baudrate.Federation.InboxHandler do
 
       timeline_item = Federation.get_timeline_item_by_ap_id(object_uri) ->
         if timeline_item.remote_actor_id == remote_actor.id do
-          Federation.soft_delete_timeline_item_by_ap_id(object_uri, remote_actor.id)
           Logger.info("federation.activity: type=Delete(TimelineItem) ap_id=#{object_uri}")
           :ok
         else
@@ -1152,6 +1160,7 @@ defmodule Baudrate.Federation.InboxHandler do
                        activity_type: "Create",
                        object_type: object_type,
                        ap_id: ap_id,
+                       object_ap_id: ap_id,
                        title: title,
                        body: body,
                        body_html: body_html,
@@ -1606,6 +1615,7 @@ defmodule Baudrate.Federation.InboxHandler do
                        activity_type: "Announce",
                        object_type: object_type,
                        ap_id: announce_ap_id,
+                       object_ap_id: object["id"],
                        title: title,
                        body: body,
                        body_html: body_html,
@@ -2256,7 +2266,7 @@ defmodule Baudrate.Federation.InboxHandler do
           %{article_id: article_id} = comment ->
             article = Baudrate.Repo.get(Baudrate.Content.Article, article_id)
 
-            if article && article_federated?(article) &&
+            if is_nil(comment.deleted_at) && article && article_federated?(article) &&
                  not blocked_by_author?(comment, remote_actor) do
               Content.create_remote_comment_boost(%{
                 ap_id: ap_id,
@@ -2601,27 +2611,22 @@ defmodule Baudrate.Federation.InboxHandler do
 
             :ok
 
-          # One choice means one choice. The unique index is per option, so
-          # without this a remote actor voted every option of a single-choice
-          # poll; the local path refuses the same in `Content.cast_vote/3`.
-          poll.mode == "single" and Content.remote_actor_voted?(poll.id, remote_actor.id) ->
-            Logger.info("federation.activity: type=Create(Note/PollVote) rejected already_voted")
+          blocked_by_author?(article, remote_actor) or not is_nil(article.deleted_at) ->
+            Logger.info("federation.activity: type=Create(Note/PollVote) rejected refused_target")
 
             :ok
 
           true ->
-            case Content.create_remote_poll_vote(%{
-                   poll_id: poll.id,
-                   poll_option_id: option.id,
-                   remote_actor_id: remote_actor.id
-                 }) do
-              {:ok, _vote} ->
-                # Recalc counts
-                Content.recalc_poll_counts(poll.id)
-
+            case Content.cast_remote_vote(poll, option.id, remote_actor.id) do
+              :ok ->
                 Logger.info(
                   "federation.activity: type=Create(Note/PollVote) actor=#{remote_actor.ap_id}"
                 )
+
+                :ok
+
+              {:error, reason} when reason in [:poll_closed, :already_voted] ->
+                Logger.info("federation.activity: type=Create(Note/PollVote) rejected #{reason}")
 
                 :ok
 

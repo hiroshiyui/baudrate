@@ -44,9 +44,14 @@ defmodule Baudrate.Federation.Timeline do
   def create_timeline_item(attrs) do
     case %TimelineItem{} |> TimelineItem.changeset(attrs) |> Repo.insert() do
       {:ok, timeline_item} ->
-        remote_actor_id = timeline_item.remote_actor_id
+        # A boost is in the timelines of the booster's followers, not the author's.
+        source_actor_id =
+          case timeline_item.activity_type do
+            "Announce" -> timeline_item.boosted_by_actor_id
+            _ -> timeline_item.remote_actor_id
+          end
 
-        for user_id <- Follows.local_followers_of_remote_actor(remote_actor_id) do
+        for user_id <- Follows.local_followers_of_remote_actor(source_actor_id) do
           FederationPubSub.broadcast_to_user_timeline(
             user_id,
             :timeline_item_created,
@@ -325,7 +330,8 @@ defmodule Baudrate.Federation.Timeline do
   end
 
   @doc """
-  Soft-deletes a timeline item by AP ID, scoped to a remote actor.
+  Soft-deletes every timeline item that shows the post `ap_id` by
+  `remote_actor_id`: the post itself and each boost of it.
 
   Returns `{count, nil}`.
   """
@@ -334,13 +340,30 @@ defmodule Baudrate.Federation.Timeline do
 
     from(fi in TimelineItem,
       where:
-        fi.ap_id == ^ap_id and fi.remote_actor_id == ^remote_actor_id and is_nil(fi.deleted_at)
+        (fi.ap_id == ^ap_id or fi.object_ap_id == ^ap_id) and
+          fi.remote_actor_id == ^remote_actor_id and is_nil(fi.deleted_at)
     )
     |> Repo.update_all(set: [deleted_at: now])
   end
 
   @doc """
-  Bulk soft-deletes all timeline items from a given remote actor.
+  Soft-deletes the timeline item of a boost its booster has taken back.
+
+  Returns `{count, nil}`.
+  """
+  def soft_delete_boost_by_ap_id(announce_ap_id, booster_id) when is_binary(announce_ap_id) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    from(fi in TimelineItem,
+      where:
+        fi.ap_id == ^announce_ap_id and fi.boosted_by_actor_id == ^booster_id and
+          is_nil(fi.deleted_at)
+    )
+    |> Repo.update_all(set: [deleted_at: now])
+  end
+
+  @doc """
+  Bulk soft-deletes all timeline items a remote actor wrote or boosted.
 
   Used when a remote actor is deleted. Returns `{count, nil}`.
   """
@@ -348,7 +371,8 @@ defmodule Baudrate.Federation.Timeline do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     from(fi in TimelineItem,
-      where: fi.remote_actor_id == ^remote_actor_id and is_nil(fi.deleted_at)
+      where: fi.remote_actor_id == ^remote_actor_id or fi.boosted_by_actor_id == ^remote_actor_id,
+      where: is_nil(fi.deleted_at)
     )
     |> Repo.update_all(set: [deleted_at: now])
   end
@@ -748,6 +772,8 @@ defmodule Baudrate.Federation.Timeline do
     # Instance-level hiding, in the same shape as `Filters.hidden_actor_ids/0`.
     # The domains are a parameter, never interpolated. An empty array gives the
     # right answer in both modes: nothing blocked, or everything not allowed.
+    # A block covers subdomains, so a domain is tested with each of its parents;
+    # an allowlist entry is exact (ADR 0088).
     {mode, domains} = DomainBlockCache.config()
     blocklist_mode = mode == :blocklist
     domains_param = MapSet.to_list(domains)
@@ -778,7 +804,10 @@ defmodule Baudrate.Federation.Timeline do
                  WHERE hra.id IN (fi.remote_actor_id, fi.boosted_by_actor_id)
                    AND (hra.suspended_at IS NOT NULL
                         OR (CASE WHEN $5::boolean
-                                 THEN hra.domain = ANY($6::text[])
+                                 THEN $6::text[] && ARRAY(
+                                   SELECT array_to_string(l.labels[i:], '.')
+                                   FROM (SELECT string_to_array(rtrim(hra.domain, '.'), '.') AS labels) AS l,
+                                        generate_series(1, cardinality(l.labels)) AS i)
                                  ELSE hra.domain <> ALL($6::text[]) END)))),
           (SELECT count(*) FROM articles a
              LEFT JOIN user_follows uf ON uf.followed_user_id = a.user_id
@@ -808,7 +837,10 @@ defmodule Baudrate.Federation.Timeline do
                           OR ($7::text[] IS NOT NULL AND cra.domain = ANY($7))
                           OR cra.suspended_at IS NOT NULL
                           OR (CASE WHEN $5::boolean
-                                   THEN cra.domain = ANY($6::text[])
+                                   THEN $6::text[] && ARRAY(
+                                   SELECT array_to_string(l.labels[i:], '.')
+                                   FROM (SELECT string_to_array(rtrim(cra.domain, '.'), '.') AS labels) AS l,
+                                        generate_series(1, cardinality(l.labels)) AS i)
                                    ELSE cra.domain <> ALL($6::text[]) END))))))
         """,
         [

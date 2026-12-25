@@ -253,6 +253,7 @@ defmodule Baudrate.Federation do
   defdelegate list_timeline_items(user, opts \\ []), to: Timeline
   defdelegate get_timeline_item_by_ap_id(ap_id), to: Timeline
   defdelegate soft_delete_timeline_item_by_ap_id(ap_id, remote_actor_id), to: Timeline
+  defdelegate soft_delete_boost_by_ap_id(announce_ap_id, booster_id), to: Timeline
   defdelegate cleanup_timeline_items_for_actor(remote_actor_id), to: Timeline
   defdelegate timeline_item_accessible?(user, timeline_item), to: Timeline
   defdelegate create_timeline_item_reply(timeline_item, user, body, opts \\ []), to: Timeline

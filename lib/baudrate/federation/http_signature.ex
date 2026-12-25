@@ -45,9 +45,35 @@ defmodule Baudrate.Federation.HTTPSignature do
          :ok <- validate_algorithm(sig_params),
          :ok <- validate_date(conn),
          :ok <- verify_digest(conn),
-         {:ok, remote_actor} <- ActorResolver.resolve_by_key_id(sig_params["keyId"]),
+         {:ok, remote_actor} <- resolve_signer(conn, sig_params["keyId"]),
          :ok <- verify_signature(conn, sig_params, remote_actor.public_key_pem) do
       {:ok, remote_actor}
+    end
+  end
+
+  # A deleted account's document is gone, so once our copy is stale it cannot be
+  # refreshed and its own `Delete` was refused: everything it wrote stayed here.
+  # The key we last saw answers for that one activity and nothing else.
+  defp resolve_signer(conn, key_id) do
+    case ActorResolver.resolve_by_key_id(key_id) do
+      {:error, {:http_error, status, _}} = error when status in [404, 410] ->
+        with actor_uri when is_binary(actor_uri) <- deleting_itself(conn),
+             %{} = actor <- ActorResolver.cached(actor_uri) do
+          {:ok, actor}
+        else
+          _ -> error
+        end
+
+      result ->
+        result
+    end
+  end
+
+  defp deleting_itself(conn) do
+    case Baudrate.Federation.RemoteJSON.decode(conn.assigns[:raw_body] || "") do
+      {:ok, %{"type" => "Delete", "actor" => uri, "object" => uri}} -> uri
+      {:ok, %{"type" => "Delete", "actor" => uri, "object" => %{"id" => uri}}} -> uri
+      _ -> nil
     end
   end
 
@@ -70,7 +96,10 @@ defmodule Baudrate.Federation.HTTPSignature do
       |> Enum.map(fn [_, key, value] -> {key, value} end)
       |> Map.new()
 
-    if Map.has_key?(params, "keyId") and Map.has_key?(params, "signature") do
+    # A `keyId` goes into a query, and PostgreSQL raises on bytes that are not
+    # UTF-8 and on a NUL.
+    if String.valid?(header) and not String.contains?(header, <<0>>) and
+         Map.has_key?(params, "keyId") and Map.has_key?(params, "signature") do
       # Default headers to "date" per spec
       params = Map.put_new(params, "headers", "date")
       {:ok, params}

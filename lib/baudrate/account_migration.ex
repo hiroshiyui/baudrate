@@ -706,7 +706,7 @@ defmodule Baudrate.AccountMigration do
            Auth.verify_reauthentication(
              user,
              credential(credentials, :password),
-             credential(credentials, :code),
+             second_factor(credentials),
              Keyword.fetch!(opts, :ip_address),
              :account_redirect
            ),
@@ -766,7 +766,7 @@ defmodule Baudrate.AccountMigration do
       # Read before anything is fetched: the claim below decides the race,
       # but without this every `Move` an origin sent inside its 30 days cost
       # a forced, signed fetch of a URI of its choosing.
-      recently_moved?(origin) ->
+      recently_moved?(origin) and not interrupted?(origin, target_uri) ->
         log_move_ignored(origin, target_uri, "recently_moved")
         :ok
 
@@ -785,6 +785,20 @@ defmodule Baudrate.AccountMigration do
       where: r.id == ^origin.id and not is_nil(r.moved_at) and r.moved_at >= ^cutoff
     )
     |> Repo.exists?()
+  end
+
+  # The claim commits before the followers are moved one by one. A run that died
+  # part-way left the rest following an account that is gone, because its retry
+  # was "recently moved": the same Move carries on while anyone still follows.
+  defp interrupted?(origin, target_uri) do
+    Repo.exists?(
+      from(r in RemoteActor,
+        join: uf in UserFollow,
+        on: uf.remote_actor_id == r.id,
+        join: u in assoc(uf, :user),
+        where: r.id == ^origin.id and r.moved_to_ap_id == ^target_uri and u.status == "active"
+      )
+    )
   end
 
   defp move_to_remote(origin, target_uri) do
@@ -808,7 +822,8 @@ defmodule Baudrate.AccountMigration do
             log_move_ignored(origin, target_uri, "target_hidden")
             :ok
 
-          not claim_inbound_move(origin, target.ap_id) ->
+          not claim_inbound_move(origin, target.ap_id) and
+              not interrupted?(origin, target.ap_id) ->
             log_move_ignored(origin, target_uri, "recently_moved")
             :ok
 
@@ -816,12 +831,14 @@ defmodule Baudrate.AccountMigration do
             label = handle(target)
             data = %{"label" => label, "url" => target.url || target.ap_id}
 
+            # First, so that a run cut short is one `interrupted?/2` can see.
+            {authored, boosted} = Federation.migrate_timeline_items(origin.id, target.id)
+
             migrated =
               refollow(origin, data, fn follower ->
                 follow_on_behalf(follower, target)
               end)
 
-            {authored, boosted} = Federation.migrate_timeline_items(origin.id, target.id)
             notify_board_admins(origin, label)
 
             Logger.info(
@@ -845,7 +862,7 @@ defmodule Baudrate.AccountMigration do
             log_move_rejected(origin, target_uri, "alias_not_claimed")
             {:error, :move_not_authorized}
 
-          not claim_inbound_move(origin, target_uri) ->
+          not claim_inbound_move(origin, target_uri) and not interrupted?(origin, target_uri) ->
             log_move_ignored(origin, target_uri, "recently_moved")
             :ok
 
@@ -962,6 +979,11 @@ defmodule Baudrate.AccountMigration do
   defp log_move_ignored(origin, target_uri, reason) do
     Logger.info("federation.move_ignored: from=#{origin.ap_id} to=#{target_uri} reason=#{reason}")
   end
+
+  # Undoing a redirect gives an account back to its member, so a key answers for
+  # it: a member whose only second factor is a key had no other way (ADR 0093).
+  defp second_factor(%{code: %{} = assertion}), do: assertion
+  defp second_factor(credentials), do: credential(credentials, :code)
 
   # Strings only. A map in `code` is a security-key assertion to
   # `Auth.verify_reauthentication/5`, and a key does not answer for this action

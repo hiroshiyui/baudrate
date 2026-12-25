@@ -333,6 +333,37 @@ defmodule Baudrate.Federation.HTTPSignatureTest do
       assert verified_actor.ap_id == ap_id
     end
 
+    # A server answers 410 for an account it deleted, and signs the `Delete` with
+    # the key that went with it.
+    test "a gone actor's own Delete is verified with the cached key, nothing else is", ctx do
+      Repo.update_all(RemoteActor, set: [fetched_at: ~U[2020-01-01 00:00:00Z]])
+      Req.Test.stub(Baudrate.Federation.HTTPClient, &Plug.Conn.send_resp(&1, 410, ""))
+
+      delete = %{"type" => "Delete", "actor" => ctx.ap_id, "object" => ctx.ap_id}
+      assert {:ok, %{ap_id: ap_id}} = HTTPSignature.verify(signed(delete, ctx))
+      assert ap_id == ctx.ap_id
+
+      other = %{delete | "object" => "https://remote.example/users/someone-else"}
+      assert {:error, _} = HTTPSignature.verify(signed(other, ctx))
+      assert {:error, _} = HTTPSignature.verify(signed(%{delete | "type" => "Follow"}, ctx))
+    end
+
+    defp signed(activity, ctx) do
+      body = Jason.encode!(activity)
+      url = "https://local.example/ap/inbox"
+      headers = HTTPSignature.sign(:post, url, body, ctx.private_pem, ctx.ap_id <> "#main-key")
+
+      Plug.Test.conn(:post, "/ap/inbox", body)
+      |> Map.put(:req_headers, [
+        {"host", "local.example"},
+        {"date", headers["date"]},
+        {"digest", headers["digest"]},
+        {"signature", headers["signature"]},
+        {"content-type", "application/activity+json"}
+      ])
+      |> Plug.Conn.assign(:raw_body, body)
+    end
+
     test "rejects tampered body", %{private_pem: private_pem, ap_id: ap_id} do
       key_id = "#{ap_id}#main-key"
       body = Jason.encode!(%{"type" => "Follow"})

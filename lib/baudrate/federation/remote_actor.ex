@@ -87,7 +87,6 @@ defmodule Baudrate.Federation.RemoteActor do
     |> validate_length(:shared_inbox, max: 2048)
     |> validate_length(:avatar_url, max: 2048)
     |> unique_constraint(:ap_id)
-    |> unique_constraint([:username, :domain])
   end
 
   @doc """

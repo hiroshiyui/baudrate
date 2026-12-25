@@ -163,18 +163,22 @@ defmodule Baudrate.Federation.StaleActorCleaner do
       # number of referencing columns rather than the number of actors.
       referenced = referenced_ids(columns, Enum.map(batch, & &1.id))
 
-      {batch_refreshed, batch_deleted, batch_errors, new_skip_ids} =
-        Enum.reduce(batch, {0, 0, 0, skip_ids}, fn actor, {r, d, e, skips} ->
-          if MapSet.member?(referenced, actor.id) do
-            case ActorResolver.refresh(actor.ap_id) do
-              {:ok, _} -> {r + 1, d, e, skips}
-              {:error, _} -> {r, d, e + 1, MapSet.put(skips, actor.id)}
-            end
-          else
-            case Repo.delete(actor) do
-              {:ok, _} -> {r, d + 1, e, skips}
-              {:error, _} -> {r, d, e + 1, MapSet.put(skips, actor.id)}
-            end
+      {kept, unreferenced} = Enum.split_with(batch, &MapSet.member?(referenced, &1.id))
+
+      # Before the refreshes, which take as long as the slowest servers do: an
+      # actor followed meanwhile would be deleted, and the follow with it. One
+      # fetched again since the batch was read is not stale any more.
+      unreferenced_ids = Enum.map(unreferenced, & &1.id)
+
+      {batch_deleted, _} =
+        from(r in RemoteActor, where: r.id in ^unreferenced_ids and r.fetched_at < ^cutoff)
+        |> Repo.delete_all()
+
+      {batch_refreshed, batch_errors, new_skip_ids} =
+        Enum.reduce(kept, {0, 0, skip_ids}, fn actor, {r, e, skips} ->
+          case ActorResolver.refresh(actor.ap_id) do
+            {:ok, _} -> {r + 1, e, skips}
+            {:error, _} -> {r, e + 1, MapSet.put(skips, actor.id)}
           end
         end)
 
