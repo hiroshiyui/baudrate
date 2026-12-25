@@ -3,7 +3,7 @@ defmodule Baudrate.Federation.KeyStoreTest do
 
   alias Baudrate.Federation.KeyStore
   alias Baudrate.Federation.KeyVault
-  alias Baudrate.Setup.Setting
+  alias Baudrate.Setup.{Setting, User}
 
   describe "generate_keypair/0" do
     test "returns a tuple of {public_pem, private_pem}" do
@@ -26,6 +26,39 @@ defmodule Baudrate.Federation.KeyStoreTest do
       [entry] = :public_key.pem_decode(public_pem)
       public_key = :public_key.pem_entry_decode(entry)
       assert {:RSAPublicKey, _, _} = public_key
+    end
+  end
+
+  describe "a key made by another process meanwhile" do
+    test "is kept, for a user and a board, and handed to a caller with an older row" do
+      board =
+        %Baudrate.Content.Board{}
+        |> Baudrate.Content.Board.changeset(%{
+          name: "Keys",
+          slug: "keys-#{System.unique_integer([:positive])}"
+        })
+        |> Repo.insert!()
+
+      for {actor, ensure} <- [
+            {setup_user_with_role("user"), &KeyStore.ensure_user_keypair/1},
+            {board, &KeyStore.ensure_board_keypair/1}
+          ] do
+        assert is_nil(actor.ap_public_key)
+        {:ok, first} = ensure.(actor)
+        {:ok, second} = ensure.(actor)
+
+        assert second.ap_public_key == first.ap_public_key
+        assert second.ap_private_key_encrypted == first.ap_private_key_encrypted
+        assert Repo.reload!(actor).ap_public_key == first.ap_public_key
+      end
+    end
+
+    test "is not made for an account deleted or removed meanwhile" do
+      user = setup_user_with_role("user")
+      Repo.update_all(from(u in User, where: u.id == ^user.id), set: [status: "deleted"])
+      assert {:error, :account_deleted} = KeyStore.ensure_user_keypair(user)
+
+      assert {:error, :not_found} = KeyStore.ensure_user_keypair(%{user | id: -1})
     end
   end
 

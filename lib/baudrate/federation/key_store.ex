@@ -15,9 +15,15 @@ defmodule Baudrate.Federation.KeyStore do
   another user.
   """
 
+  import Ecto.Query
+
   alias Baudrate.Repo
   alias Baudrate.Setup
+  alias Baudrate.Setup.Setting
   alias Baudrate.Federation.KeyVault
+
+  # Arbitrary, stable: held while the site's first keypair is made.
+  @site_key_lock 0x42_61_75_64_4B_65_79
 
   @doc """
   Generates an RSA-2048 keypair and returns `{public_pem, private_pem}`.
@@ -51,16 +57,31 @@ defmodule Baudrate.Federation.KeyStore do
 
   def ensure_user_keypair(%{status: "deleted"}), do: {:error, :account_deleted}
 
-  def ensure_user_keypair(user) do
-    {public_pem, private_pem} = generate_keypair()
-    encrypted = KeyVault.encrypt(private_pem, user)
+  def ensure_user_keypair(user), do: create_once(user, &rotate_user_keypair/1)
 
-    user
-    |> Baudrate.Setup.User.ap_key_changeset(%{
-      ap_public_key: public_pem,
-      ap_private_key_encrypted: encrypted
-    })
-    |> Repo.update()
+  # Two processes can both find no key: the second would replace the one the
+  # first has already published and signed with. The row is locked, and read
+  # again, before a key is made. `NO KEY UPDATE` is the lock the update takes
+  # anyway; the stronger one would wait for every insert that references it.
+  defp create_once(%schema{id: id} = actor, create) do
+    {:ok, result} =
+      Repo.transaction(fn ->
+        case Repo.one(from(a in schema, where: a.id == ^id, lock: "FOR NO KEY UPDATE")) do
+          nil ->
+            {:error, :not_found}
+
+          %{status: "deleted"} ->
+            {:error, :account_deleted}
+
+          %{ap_public_key: key} = row when is_binary(key) ->
+            {:ok, Map.merge(actor, Map.take(row, [:ap_public_key, :ap_private_key_encrypted]))}
+
+          _row ->
+            create.(actor)
+        end
+      end)
+
+    result
   end
 
   @doc """
@@ -71,17 +92,7 @@ defmodule Baudrate.Federation.KeyStore do
   """
   def ensure_board_keypair(%{ap_public_key: key} = board) when is_binary(key), do: {:ok, board}
 
-  def ensure_board_keypair(board) do
-    {public_pem, private_pem} = generate_keypair()
-    encrypted = KeyVault.encrypt(private_pem, board)
-
-    board
-    |> Baudrate.Content.Board.ap_key_changeset(%{
-      ap_public_key: public_pem,
-      ap_private_key_encrypted: encrypted
-    })
-    |> Repo.update()
-  end
+  def ensure_board_keypair(board), do: create_once(board, &rotate_board_keypair/1)
 
   @doc """
   Ensures the site has an ActivityPub keypair stored in the settings table.
@@ -90,19 +101,26 @@ defmodule Baudrate.Federation.KeyStore do
   """
   def ensure_site_keypair do
     case Setup.get_setting("ap_site_public_key") do
-      nil ->
-        {public_pem, private_pem} = generate_keypair()
-        encrypted = KeyVault.encrypt(private_pem, :site)
-        encoded = Base.encode64(encrypted)
-
-        {:ok, _} = Setup.set_setting("ap_site_public_key", public_pem)
-        {:ok, _} = Setup.set_setting(KeyVault.site_setting(), encoded)
-        Baudrate.Setup.SettingsCache.refresh()
-        {:ok, %{public_pem: public_pem}}
-
-      public_pem ->
-        {:ok, %{public_pem: public_pem}}
+      nil -> create_site_keypair_once()
+      public_pem -> {:ok, %{public_pem: public_pem}}
     end
+  end
+
+  # There is no row to lock yet, so the lock is a name; the setting is read
+  # from the database under it, because the cache may be older.
+  defp create_site_keypair_once do
+    {:ok, result} =
+      Repo.transaction(fn ->
+        Repo.query!("SELECT pg_advisory_xact_lock($1)", [@site_key_lock])
+
+        case Repo.one(from(s in Setting, where: s.key == "ap_site_public_key", select: s.value)) do
+          nil -> rotate_site_keypair()
+          public_pem -> {:ok, %{public_pem: public_pem}}
+        end
+      end)
+
+    Baudrate.Setup.SettingsCache.refresh()
+    result
   end
 
   # --- Key Rotation ---

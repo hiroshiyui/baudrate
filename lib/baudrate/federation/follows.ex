@@ -1029,7 +1029,11 @@ defmodule Baudrate.Federation.Follows do
     # refused (ADR 0029). A *moved* account may still follow: a move is a
     # redirect, not a punishment, and ADR 0025 lets the person carry their
     # reading list to their new home.
-    gate = Baudrate.Auth.ensure_can_interact(follower_id, moved: :allow)
+    # A follow carried over by a `Move` is not something the follower does.
+    gate =
+      if Keyword.get(opts, :system, false),
+        do: :ok,
+        else: Baudrate.Auth.ensure_can_interact(follower_id, moved: :allow)
 
     cond do
       follower_id == followed_id ->

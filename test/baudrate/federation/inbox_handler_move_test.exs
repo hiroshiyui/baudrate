@@ -381,6 +381,23 @@ defmodule Baudrate.Federation.InboxHandlerMoveTest do
       refute Federation.user_follows?(user.id, actor.id)
     end
 
+    test "a Move to a local account carries a silenced follower along", ctx do
+      create_accepted_follow(ctx.user, ctx.actor)
+      destination = setup_user_with_role("user")
+      admin = setup_user_with_role("admin")
+
+      {:ok, _} = Baudrate.Auth.issue_sanction(admin, ctx.user, "silence")
+
+      Repo.update_all(
+        Ecto.Query.from(u in Baudrate.Setup.User, where: u.id == ^destination.id),
+        set: [also_known_as: [ctx.actor.ap_id]]
+      )
+
+      target_uri = Federation.actor_uri(:user, destination.username)
+      assert :ok = InboxHandler.handle(move_activity(ctx.actor, target_uri), ctx.actor, :shared)
+      assert Federation.local_follows?(ctx.user.id, destination.id)
+    end
+
     test "a Move to a local account that does not list the actor is refused",
          %{user: user, actor: actor} do
       create_accepted_follow(user, actor)
