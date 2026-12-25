@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](CHANGELOG-1.0.md)
 
+## [Unreleased]
+
+The rest of the security audit that found the flaw fixed in v2.6.1. Deploy
+promptly. There are **two migrations** (push subscriptions belong to a session;
+long remote ids fit).
+
+- **Members turn push notifications on once more**: the migration removes the
+  existing registrations, which name no session.
+- The app now listens on `127.0.0.1` only. If your reverse proxy runs on
+  another host, set `LISTEN_IP` (Ansible: `listen_ip`) before deploying.
+- Run `ansible-playbook playbooks/setup-server.yml --tags postgresql` once: it
+  takes `CREATEDB` from the app's database role and closes the database to
+  other roles.
+- The privacy policy template changed (push registrations end with the
+  session). The live text is a setting: paste it again at `/admin/settings`.
+
+### Security
+
+- Forwarding never widens who can read an article: nobody can forward it into a
+  board open to more people than it already is
+  ([ADR 0098](doc/adr/0098-forwarding-never-widens-who-can-read-an-article.md)).
+- A push registration belongs to the session that made it, one each, and ends
+  with it, so signing out or revoking a device stops its notifications. A push
+  names only what its reader may open
+  ([ADR 0099](doc/adr/0099-a-push-subscription-belongs-to-its-session.md)).
+- Signing out also removes the member's unsent drafts from the browser.
+- Malformed names, dates, links, counts and ids from other servers no longer
+  raise in a page or the inbox, and one domain can no longer take every delivery
+  or inbound slot.
+- A crash report no longer prints the submitted form, passwords included.
+- Two updates at once can no longer drop a new domain block from the cache, and
+  link previews no longer contact a domain blocked since.
+- Suspended remote accounts survive the clean-up of old ones, which used to
+  lift the suspension.
+- Fetches of an address another server chose are limited per host, and our
+  signed answers repeat only the ids of what we answer.
+- A feed entry's link and a backfilled URL must be web addresses.
+- On the server, no root task follows a path the service user can swap, systemd
+  no longer reads the service user's environment file as root, and asdf is
+  checked against a pinned SHA-256. `scripts/pull-backups.sh` keeps existing
+  copies intact when the server it pulls from has been taken over.
+
+### Changed
+
+- `LISTEN_IP` sets the address the app listens on; the default is loopback.
+- A profile page loads at most 100 recent items; the full lists are at
+  `/users/:name/articles` and `/comments`.
+
+### Fixed
+
+- Link previews refresh once a week. A successful refresh kept its old date, so
+  the same few pages were fetched every hour and the rest never.
+- "Load more" on a profile moves keyboard focus to the first new item.
+
 ## [2.6.1] — 2026-12-25
 
 One critical security fix. **Deploy it at once.** There are no migrations and
