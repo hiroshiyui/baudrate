@@ -9,6 +9,15 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-25
+
+Baudrate now looks and works like a 1990s BBS or DOS program: framed lists, a menu
+bar and a status line, a fixed-width font for every script, and control from the
+keyboard. The Aqua themes and all the others can still be chosen.
+
+No migrations, and nothing to run by hand. A site that has never saved its admin
+settings changes to the new theme; see Changed.
+
 ### Added
 
 - **Two new themes, Text Mode and Text Mode Dark**, look like a 1990s BBS or DOS
