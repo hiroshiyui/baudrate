@@ -21,6 +21,9 @@ defmodule Baudrate.Federation.Follows do
   alias Baudrate.Federation.{BoardFollow, Follower, RemoteActor, UserFollow}
 
   @state_pending "pending"
+  # Followers and follow requests read at a time.
+  @list_limit 100
+
   @state_accepted "accepted"
   @state_rejected "rejected"
 
@@ -83,9 +86,12 @@ defmodule Baudrate.Federation.Follows do
 
   @doc """
   The member's waiting follow requests (ADR 0073): `%{remote: [follower rows
-  with remote_actor], local: [users]}`, oldest first.
+  with remote_actor], local: [users], total: count}`, oldest first, at most
+  `:limit` of each (default #{@list_limit}): anyone may follow, so the number
+  of requests is not the member's choice.
   """
-  def list_follow_requests(%{id: user_id, username: username}) do
+  def list_follow_requests(%{id: user_id, username: username}, opts \\ []) do
+    limit = Keyword.get(opts, :limit, @list_limit)
     actor_uri = Baudrate.Federation.actor_uri(:user, username)
 
     remote =
@@ -94,7 +100,6 @@ defmodule Baudrate.Federation.Follows do
         order_by: [asc: f.inserted_at, asc: f.id],
         preload: :remote_actor
       )
-      |> Repo.all()
 
     local =
       from(uf in UserFollow,
@@ -103,9 +108,12 @@ defmodule Baudrate.Federation.Follows do
         order_by: [asc: uf.inserted_at, asc: uf.id],
         select: u
       )
-      |> Repo.all()
 
-    %{remote: remote, local: local}
+    %{
+      remote: remote |> limit(^limit) |> Repo.all(),
+      local: local |> limit(^limit) |> Repo.all(),
+      total: count_rows(remote) + count_rows(local)
+    }
   end
 
   @doc """
@@ -503,10 +511,13 @@ defmodule Baudrate.Federation.Follows do
 
   @doc """
   A member's own followers (ADR 0070): `%{local: [%User{}], remote:
-  [%Follower{}]}`, newest first, with each remote row's `remote_actor`
-  preloaded. Shown to the member on `/followers` and nowhere else.
+  [%Follower{}], local_count: n, remote_count: n}`, newest first, with each
+  remote row's `remote_actor` preloaded, at most `:limit` of each (default
+  #{@list_limit}). Shown to the member on `/followers` and nowhere else.
   """
-  def list_followers_of_user(%{id: user_id, username: username}) do
+  def list_followers_of_user(%{id: user_id, username: username}, opts \\ []) do
+    limit = Keyword.get(opts, :limit, @list_limit)
+
     local =
       from(uf in UserFollow,
         join: u in assoc(uf, :user),
@@ -514,8 +525,6 @@ defmodule Baudrate.Federation.Follows do
         order_by: [desc: uf.inserted_at, desc: uf.id],
         select: u
       )
-      |> Repo.all()
-      |> Repo.preload(:role)
 
     actor_uri = Baudrate.Federation.actor_uri(:user, username)
 
@@ -525,10 +534,17 @@ defmodule Baudrate.Federation.Follows do
         order_by: [desc: f.inserted_at, desc: f.id],
         preload: :remote_actor
       )
-      |> Repo.all()
 
-    %{local: local, remote: remote}
+    %{
+      local: local |> limit(^limit) |> Repo.all() |> Repo.preload(:role),
+      remote: remote |> limit(^limit) |> Repo.all(),
+      local_count: count_rows(local),
+      remote_count: count_rows(remote)
+    }
   end
+
+  defp count_rows(query),
+    do: query |> exclude(:order_by) |> exclude(:preload) |> Repo.aggregate(:count)
 
   @doc """
   Removes a member of this instance from `user`'s followers. The follower's

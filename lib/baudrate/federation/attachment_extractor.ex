@@ -42,25 +42,13 @@ defmodule Baudrate.Federation.AttachmentExtractor do
       %{"type" => type, "mediaType" => mt} when type in ["Document", "Image"] and is_binary(mt) ->
         String.starts_with?(mt, "image/")
 
-      %{"type" => "Image", "url" => url} when is_binary(url) ->
+      %{"type" => "Image"} ->
         true
 
       _ ->
         false
     end)
-    |> Enum.map(fn att ->
-      url = att["url"]
-
-      url =
-        cond do
-          is_binary(url) -> url
-          is_list(url) -> List.first(url)
-          is_map(url) -> url["href"]
-          true -> nil
-        end
-
-      describe(url, att)
-    end)
+    |> Enum.map(&normalize/1)
     |> Enum.filter(&is_binary(&1["url"]))
     |> Enum.take(@max_attachments)
   end
@@ -95,13 +83,7 @@ defmodule Baudrate.Federation.AttachmentExtractor do
 
   def playable?(_), do: false
 
-  # `name` and `mediaType` are the peer's: a map in either was stored as it came
-  # and raised when the timeline rendered it, for every follower.
-  defp describe(url, att) do
-    media_type = if is_binary(att["mediaType"]), do: att["mediaType"]
-    %{"url" => url, "media_type" => media_type, "name" => ImageAlt.from_remote(att["name"])}
-  end
-
+  # `url` is a string, a `Link`, or a list of either.
   defp normalize(att) do
     url =
       case att["url"] do
@@ -113,5 +95,12 @@ defmodule Baudrate.Federation.AttachmentExtractor do
       end
 
     describe(url, att)
+  end
+
+  # `name` and `mediaType` are the peer's: a map in either was stored as it came
+  # and raised when the timeline rendered it, for every follower.
+  defp describe(url, att) do
+    media_type = if is_binary(att["mediaType"]), do: att["mediaType"]
+    %{"url" => url, "media_type" => media_type, "name" => ImageAlt.from_remote(att["name"])}
   end
 end

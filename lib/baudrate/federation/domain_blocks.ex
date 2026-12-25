@@ -59,6 +59,23 @@ defmodule Baudrate.Federation.DomainBlocks do
   end
 
   @doc """
+  The block that covers `domain`: its own, or one on a parent domain
+  (ADR 0088). The nearest one, when several do.
+  """
+  @spec covering_block(String.t()) :: DomainBlock.t() | nil
+  def covering_block(domain) when is_binary(domain) do
+    domains = domain |> DomainBlock.normalize_domain() |> DomainBlockCache.covering_domains()
+
+    from(d in DomainBlock,
+      where: d.domain in ^domains,
+      order_by: [desc: fragment("length(?)", d.domain)],
+      limit: 1,
+      preload: [:blocked_by]
+    )
+    |> Repo.one()
+  end
+
+  @doc """
   Returns true if the domain has a block row.
 
   This asks about the row, not about whether federation with the domain is

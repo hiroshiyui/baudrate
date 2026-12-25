@@ -152,4 +152,19 @@ defmodule Baudrate.Federation.AttachmentExtractorTest do
     assert [%{"name" => nil}] =
              AttachmentExtractor.extract_media_attachments(%{"attachment" => [video]})
   end
+
+  test "an image whose url is a list of links is kept" do
+    object = %{
+      "attachment" => [
+        %{
+          "type" => "Image",
+          "url" => [%{"type" => "Link", "href" => "https://x.example/a.png"}],
+          "name" => "Cat"
+        }
+      ]
+    }
+
+    assert [%{"url" => "https://x.example/a.png", "name" => "Cat"}] =
+             AttachmentExtractor.extract_image_attachments(object)
+  end
 end

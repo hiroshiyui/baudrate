@@ -28,6 +28,15 @@
       <p class="admin-instance-blocked-text font-semibold">
         {gettext("This instance is blocked.")}
       </p>
+      <p
+        :if={@domain_block.domain != @domain}
+        id="instance-blocked-by-parent"
+        class="admin-instance-blocked-by-parent text-sm"
+      >
+        {gettext("The block is on %{domain}, and covers its subdomains.",
+          domain: @domain_block.domain
+        )}
+      </p>
       <p :if={@domain_block.reason} class="admin-instance-blocked-reason text-sm">
         {@domain_block.reason}
       </p>
@@ -180,6 +189,13 @@
           </tbody>
         </table>
       </div>
+
+      <.pagination
+        page={@page}
+        total_pages={@total_pages}
+        path={~p"/admin/federation/instances/#{@domain}"}
+        scroll_target="instance-actors-card"
+      />
     </div>
   </div>
 </div>

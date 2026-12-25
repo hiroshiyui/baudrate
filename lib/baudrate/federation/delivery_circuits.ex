@@ -159,14 +159,19 @@ defmodule Baudrate.Federation.DeliveryCircuits do
 
   @doc """
   Returns the circuits that are open or waiting for a probe, most recently
-  opened first.
+  opened first, at most 200: `count_tripped/0` has them all.
   """
   @spec list_tripped() :: [DeliveryCircuit.t()]
   def list_tripped do
     tripped_query()
     |> order_by([c], desc: c.updated_at, asc: c.domain)
+    |> limit(200)
     |> Repo.all()
   end
+
+  @doc "The number of circuits that are open or waiting for a probe."
+  @spec count_tripped() :: non_neg_integer()
+  def count_tripped, do: Repo.aggregate(tripped_query(), :count)
 
   @doc """
   Closes `domain`'s circuit by hand (Phase 7E): the admin fixed a problem on

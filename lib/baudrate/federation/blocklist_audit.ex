@@ -13,7 +13,7 @@ defmodule Baudrate.Federation.BlocklistAudit do
     * Lines starting with `#` are treated as comments
   """
 
-  alias Baudrate.Federation.HTTPClient
+  alias Baudrate.Federation.{DomainBlockCache, HTTPClient}
   alias Baudrate.Setup
 
   @doc """
@@ -29,16 +29,26 @@ defmodule Baudrate.Federation.BlocklistAudit do
          {:ok, external_domains} <- fetch_external_list(url) do
       local_blocked = get_local_blocklist()
 
-      missing = MapSet.difference(external_domains, local_blocked)
+      # A block covers the domain's subdomains (ADR 0088), so one of those is
+      # not missing.
+      missing =
+        external_domains
+        |> Enum.reject(fn domain ->
+          domain
+          |> DomainBlockCache.covering_domains()
+          |> Enum.any?(&MapSet.member?(local_blocked, &1))
+        end)
+        |> Enum.sort()
+
       extra = MapSet.difference(local_blocked, external_domains)
 
       {:ok,
        %{
          external_count: MapSet.size(external_domains),
          local_count: MapSet.size(local_blocked),
-         missing: MapSet.to_list(missing) |> Enum.sort(),
+         missing: missing,
          extra: MapSet.to_list(extra) |> Enum.sort(),
-         overlap: MapSet.intersection(external_domains, local_blocked) |> MapSet.size()
+         overlap: MapSet.size(external_domains) - length(missing)
        }}
     end
   end

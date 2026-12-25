@@ -140,4 +140,15 @@ defmodule Baudrate.Federation.BlocklistAuditTest do
       assert {:error, :no_audit_url} = BlocklistAudit.audit()
     end
   end
+
+  test "a subdomain of a blocked domain is not missing" do
+    Repo.insert!(%Setting{key: "ap_blocklist_audit_url", value: "https://lists.example/l"})
+    {:ok, _} = Baudrate.Federation.DomainBlocks.block_domain("spam.example", nil, %{reason: "x"})
+
+    Req.Test.stub(Baudrate.Federation.HTTPClient, fn conn ->
+      Plug.Conn.send_resp(conn, 200, "a.spam.example\nspam.example\nother.example")
+    end)
+
+    assert {:ok, %{missing: ["other.example"], overlap: 2}} = BlocklistAudit.audit()
+  end
 end

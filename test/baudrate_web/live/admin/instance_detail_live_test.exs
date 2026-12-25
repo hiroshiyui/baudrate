@@ -149,4 +149,17 @@ defmodule BaudrateWeb.Admin.InstanceDetailLiveTest do
 
     assert {:error, {:redirect, _}} = live(conn, "/admin/federation/instances/shared.example")
   end
+
+  test "a block on the parent domain shows on the subdomain's page and in the list", %{conn: conn} do
+    admin = setup_user("admin")
+    create_actor("sub.spam.example", "one")
+    {:ok, _} = DomainBlocks.block_domain("spam.example", admin, %{reason: "spam"})
+    conn = log_in_admin(conn, admin)
+
+    {:ok, lv, _html} = live(conn, "/admin/federation/instances/sub.spam.example")
+    assert has_element?(lv, "#instance-blocked-by-parent", "spam.example")
+
+    {:ok, lv, _html} = live(conn, "/admin/federation")
+    assert has_element?(lv, "[id='admin-federation-blocked-sub.spam.example']")
+  end
 end

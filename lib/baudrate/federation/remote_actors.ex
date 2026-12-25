@@ -14,21 +14,23 @@ defmodule Baudrate.Federation.RemoteActors do
   import Ecto.Query
 
   alias Baudrate.Federation.RemoteActor
+  alias Baudrate.Pagination
   alias Baudrate.Repo
 
   @doc """
-  Lists remote actors on a domain, suspended ones first, then by username.
+  A page of the remote actors on a domain, suspended ones first, then by
+  username: `%{actors: [...], total: n, page: n, per_page: n, total_pages: n}`.
   """
-  @spec list_actors_for_domain(String.t()) :: [RemoteActor.t()]
-  def list_actors_for_domain(domain) when is_binary(domain) do
+  @spec paginate_actors_for_domain(String.t(), keyword()) :: map()
+  def paginate_actors_for_domain(domain, opts \\ []) when is_binary(domain) do
     domain = String.downcase(domain)
 
-    from(ra in RemoteActor,
-      where: ra.domain == ^domain,
-      order_by: [desc_nulls_last: ra.suspended_at, asc: ra.username],
-      preload: [:suspended_by]
+    from(ra in RemoteActor, where: ra.domain == ^domain)
+    |> Pagination.paginate_query(Pagination.paginate_opts(opts, 50),
+      result_key: :actors,
+      order_by: [desc_nulls_last: :suspended_at, asc: :username, asc: :id],
+      preloads: [:suspended_by]
     )
-    |> Repo.all()
   end
 
   @doc """

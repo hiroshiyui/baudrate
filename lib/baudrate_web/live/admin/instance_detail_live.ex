@@ -16,7 +16,7 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
   alias Baudrate.Federation
   alias Baudrate.Federation.{DomainBlock, DomainBlocks, RemoteActors}
   alias Baudrate.Moderation
-  import BaudrateWeb.Helpers, only: [parse_id: 1]
+  import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1]
 
   @impl true
   def mount(%{"domain" => domain}, _session, socket) do
@@ -25,8 +25,12 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
     {:ok,
      socket
      |> assign(domain: domain, suspending_id: nil, suspend_reason: "")
-     |> assign(:page_title, gettext("Instance %{domain}", domain: domain))
-     |> load_instance()}
+     |> assign(:page_title, gettext("Instance %{domain}", domain: domain))}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply, socket |> assign(:page, parse_page(params["page"])) |> load_instance()}
   end
 
   @impl true
@@ -125,9 +129,13 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
   defp load_instance(socket) do
     domain = socket.assigns.domain
 
+    %{actors: actors, total_pages: total_pages} =
+      RemoteActors.paginate_actors_for_domain(domain, page: socket.assigns.page)
+
     assign(socket,
-      actors: RemoteActors.list_actors_for_domain(domain),
-      domain_block: DomainBlocks.get_domain_block(domain)
+      actors: actors,
+      total_pages: total_pages,
+      domain_block: DomainBlocks.covering_block(domain)
     )
   end
 end

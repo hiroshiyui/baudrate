@@ -122,6 +122,13 @@
           </tbody>
         </table>
       </div>
+
+      <.pagination
+        page={@page}
+        total_pages={@total_pages}
+        path={~p"/admin/federation"}
+        scroll_target="instances-table"
+      />
     </div>
   </div>
 

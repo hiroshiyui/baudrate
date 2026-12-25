@@ -169,6 +169,7 @@ defmodule BaudrateWeb.Admin.DeliveryLive do
       error_rate: DeliveryStats.error_rate_24h(),
       waiting_domains: waiting_domains(domain),
       circuits: DeliveryCircuits.list_tripped(),
+      circuits_count: DeliveryCircuits.count_tripped(),
       now: DateTime.utc_now()
     )
   end

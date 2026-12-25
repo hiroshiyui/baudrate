@@ -14,12 +14,25 @@ defmodule BaudrateWeb.Admin.FederationLive do
   alias Baudrate.{Auth, Content, Moderation}
   alias Baudrate.Content.Board
   alias Baudrate.Federation
-  alias Baudrate.Federation.{BlocklistAudit, DeliveryStats, DomainBlocks, InstanceStats}
-  import BaudrateWeb.Helpers, only: [parse_id: 1, translate_role: 1]
+
+  alias Baudrate.Federation.{
+    BlocklistAudit,
+    DeliveryStats,
+    DomainBlockCache,
+    DomainBlocks,
+    InstanceStats
+  }
+
+  import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1, translate_role: 1]
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(load_dashboard(socket), :page_title, gettext("Admin Federation"))}
+    {:ok, assign(socket, :page_title, gettext("Admin Federation"))}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    {:noreply, socket |> assign(:page, parse_page(params["page"])) |> load_dashboard()}
   end
 
   # Blocking is a moderation decision, so it goes through the form that asks
@@ -163,34 +176,38 @@ defmodule BaudrateWeb.Admin.FederationLive do
   def handle_event("add_missing_domain", %{"domain" => domain}, socket) do
     # Audit the block only when one happened. The old code logged an entry for
     # a domain that was already blocked, and skipped one on the instance list.
-    case Federation.block_domain(domain, socket.assigns.current_user, audit_attrs()) do
-      {:ok, block} ->
-        Moderation.log_action(socket.assigns.current_user.id, "block_domain",
-          details: %{domain: block.domain, reason: block.reason, source: "audit"}
-        )
+    socket =
+      case Federation.block_domain(domain, socket.assigns.current_user, audit_attrs()) do
+        {:ok, block} ->
+          Moderation.log_action(socket.assigns.current_user.id, "block_domain",
+            details: %{domain: block.domain, reason: block.reason, source: "audit"}
+          )
 
-      _ ->
-        :ok
-    end
+          put_flash(
+            socket,
+            :info,
+            gettext("Domain %{domain} added to blocklist.", domain: block.domain)
+          )
+
+        {:error, :already_blocked} ->
+          put_flash(socket, :error, gettext("%{domain} is already blocked.", domain: domain))
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          put_flash(socket, :error, changeset_message(changeset))
+      end
 
     # Re-run audit to refresh results
-    case BlocklistAudit.audit() do
-      {:ok, result} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Domain %{domain} added to blocklist.", domain: domain))
-         |> load_dashboard()
-         |> assign(audit_result: result)
-         |> push_event("focus", %{id: "blocklist-audit-heading"})}
+    result =
+      case BlocklistAudit.audit() do
+        {:ok, result} -> result
+        _ -> nil
+      end
 
-      _ ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Domain %{domain} added to blocklist.", domain: domain))
-         |> load_dashboard()
-         |> assign(audit_result: nil)
-         |> push_event("focus", %{id: "blocklist-audit-heading"})}
-    end
+    {:noreply,
+     socket
+     |> load_dashboard()
+     |> assign(audit_result: result)
+     |> push_event("focus", %{id: "blocklist-audit-heading"})}
   end
 
   @impl true
@@ -393,15 +410,25 @@ defmodule BaudrateWeb.Admin.FederationLive do
   end
 
   defp load_dashboard(socket) do
-    instances = InstanceStats.list_instances()
+    %{instances: instances, total_pages: total_pages} =
+      InstanceStats.paginate_instances(page: socket.assigns.page)
+
     delivery_counts = DeliveryStats.status_counts()
     error_rate = DeliveryStats.error_rate_24h()
     boards = Content.list_all_boards()
     domain_blocks = DomainBlocks.list_domain_blocks()
-    blocked = MapSet.new(domain_blocks, & &1.domain)
+    blocked_domains = MapSet.new(domain_blocks, & &1.domain)
+
+    # A block covers the domain's subdomains (ADR 0088).
+    blocked =
+      for %{domain: domain} <- instances,
+          Enum.any?(DomainBlockCache.covering_domains(domain), &(&1 in blocked_domains)),
+          into: MapSet.new(),
+          do: domain
 
     assign(socket,
       instances: instances,
+      total_pages: total_pages,
       delivery_counts: delivery_counts,
       error_rate: error_rate,
       boards: boards,
