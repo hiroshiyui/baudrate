@@ -295,6 +295,39 @@ defmodule BaudrateWeb.AccountRecoveryWebTest do
       assert {:ok, _} = Auth.authenticate_by_password(user.username, "BrandNew123!xy")
     end
 
+    test "a mistyped password is explained and does not spend the link", %{
+      conn: conn,
+      token: token
+    } do
+      mistyped = %{password: "BrandNew123!xy", password_confirmation: "BrandNew123!xz"}
+
+      errors =
+        for link <- [token, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] do
+          {:ok, lv, _html} = live(conn, "/account-reset/#{link}")
+          lv |> form("#account-reset-form", reset: mistyped) |> render_submit()
+
+          assert has_element?(
+                   lv,
+                   "#account-reset-password-confirmation[aria-describedby='account-reset-confirmation-errors']"
+                 )
+
+          lv |> element("#account-reset-confirmation-errors") |> render()
+        end
+
+      # The same answer for a link that never existed: still no oracle.
+      assert [same, same] = errors
+
+      {:ok, lv, _html} = live(conn, "/account-reset/#{token}")
+
+      assert lv
+             |> form("#account-reset-form",
+               reset: %{password: "BrandNew123!xy", password_confirmation: "BrandNew123!xy"}
+             )
+             |> render_submit() =~ ~s(id="account-reset-codes")
+
+      assert_push_event(lv, "focus", %{id: "account-reset-heading"})
+    end
+
     test "every failure looks the same, so the page is no oracle", %{conn: conn, token: token} do
       # Spend it, then compare a spent link with one that never existed.
       {:ok, lv, _html} = live(conn, "/account-reset/#{token}")

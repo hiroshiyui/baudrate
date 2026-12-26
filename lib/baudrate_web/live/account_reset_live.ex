@@ -38,6 +38,7 @@ defmodule BaudrateWeb.AccountResetLive do
      |> assign(:form, to_form(%{"password" => "", "password_confirmation" => ""}, as: :reset))
      |> assign(:password_strength, password_strength(""))
      |> assign(:codes, nil)
+     |> assign(password_errors: [], confirmation_errors: [])
      |> assign(:peer_ip, if(connected?(socket), do: extract_peer_ip(socket), else: "unknown"))
      |> assign(:page_title, gettext("Account Recovery"))}
   end
@@ -83,19 +84,24 @@ defmodule BaudrateWeb.AccountResetLive do
         {:noreply,
          socket
          |> assign(:codes, codes)
+         |> push_event("focus", %{id: "account-reset-heading"})
          |> put_flash(:info, gettext("Your password has been set. Save these recovery codes."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        # The link was spent claiming this attempt — replaying it would turn a
-        # single-use token into a password-guessing loop. Say so, because
-        # otherwise a mistyped confirmation looks like a broken link.
+        # Refused before the link was looked at, so it can be tried again.
         {:noreply,
          socket
-         |> assign(:form, to_form(changeset, as: :reset))
+         |> assign(:form, to_form(params, as: :reset))
+         |> assign(:password_errors, translate_errors(changeset.errors, :password))
+         |> assign(
+           :confirmation_errors,
+           translate_errors(changeset.errors, :password_confirmation)
+         )
+         |> push_event("focus", %{id: "account-reset-password"})
          |> put_flash(
            :error,
            gettext(
-             "That password was not accepted, and this link is now spent. Ask for a new one."
+             "That password was not accepted. The link still works: correct it and try again."
            )
          )}
 

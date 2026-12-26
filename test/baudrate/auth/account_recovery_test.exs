@@ -620,13 +620,16 @@ defmodule Baudrate.Auth.AccountRecoveryTest do
       refute user.totp_enabled
     end
 
-    test "a weak password is refused and does not hand the link back", ctx do
+    test "a weak or mistyped password is refused without spending the link", ctx do
       {:ok, token, _} = issue_with_challenge(ctx.admin, ctx.user, ctx.contact.id)
 
       assert {:error, %Ecto.Changeset{}} = Recovery.redeem(token, "short", "short")
+      assert {:error, %Ecto.Changeset{}} = Recovery.redeem(token, "BrandNew123!xy", "other")
 
-      # Deliberate: replaying the claim would turn a single-use token into a
-      # password-guessing loop. The sysop guide says to issue a fresh link.
+      # An unknown token gets the same answer, so it says nothing about the link.
+      assert {:error, %Ecto.Changeset{}} = Recovery.redeem("no-such-token", "short", "short")
+
+      assert {:ok, _, _} = Recovery.redeem(token, "BrandNew123!xy", "BrandNew123!xy")
       assert {:error, :invalid} = Recovery.redeem(token, "BrandNew123!xy", "BrandNew123!xy")
     end
   end

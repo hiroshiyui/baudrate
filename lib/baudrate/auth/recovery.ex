@@ -459,6 +459,10 @@ defmodule Baudrate.Auth.Recovery do
   @doc """
   Redeems a reset token: sets the password and takes the account back.
 
+  The new password is checked against the policy first, and a bad one is
+  refused without looking at the token: a typing mistake does not spend the
+  link, and the answer says nothing about whether the link is good.
+
   Single-use is claimed with one conditional `UPDATE`, so two simultaneous
   redemptions cannot both succeed. Every failure — unknown token, expired,
   already used, revoked, weak password — is the caller's to render
@@ -473,6 +477,18 @@ defmodule Baudrate.Auth.Recovery do
           {:ok, User.t(), [String.t()]}
           | {:error, :invalid | :second_factors | Ecto.Changeset.t()}
   def redeem(token, password, password_confirmation) when is_binary(token) do
+    changeset =
+      User.password_validation_changeset(%User{}, %{
+        "password" => password,
+        "password_confirmation" => password_confirmation
+      })
+
+    if changeset.valid?,
+      do: claim_and_apply(token, password, password_confirmation),
+      else: {:error, %{changeset | action: :update}}
+  end
+
+  defp claim_and_apply(token, password, password_confirmation) do
     now = DateTime.utc_now(:second)
 
     claim =
@@ -522,10 +538,8 @@ defmodule Baudrate.Auth.Recovery do
         finish_reset(updated, reset)
 
       {:error, changeset} ->
-        # The claim already consumed the link. Putting it back would open a
-        # password-guessing loop against a single-use token, so a member who
-        # fumbles the confirmation needs a fresh link — which the sysop guide
-        # says to issue rather than hunt for the old one.
+        # The password passed the policy before the link was claimed, so this is
+        # a failure of ours; the link stays spent.
         {:error, changeset}
     end
   end

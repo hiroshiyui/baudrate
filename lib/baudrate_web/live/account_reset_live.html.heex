@@ -56,8 +56,21 @@
           value={@form[:password].value}
           autocomplete="new-password"
           class="account-reset-password input input-bordered w-full"
-          aria-describedby="account-reset-strength"
+          required
+          aria-invalid={@password_errors != [] && "true"}
+          aria-describedby={
+            if @password_errors != [],
+              do: "account-reset-password-errors account-reset-strength",
+              else: "account-reset-strength"
+          }
         />
+        <ul
+          :if={@password_errors != []}
+          id="account-reset-password-errors"
+          class="account-reset-errors text-sm text-error mt-1"
+        >
+          <li :for={msg <- @password_errors}>{msg}</li>
+        </ul>
         <.password_requirements id="account-reset-strength" strength={@password_strength} />
       </div>
 
@@ -72,7 +85,17 @@
           value={@form[:password_confirmation].value}
           autocomplete="new-password"
           class="account-reset-password-confirmation input input-bordered w-full"
+          required
+          aria-invalid={@confirmation_errors != [] && "true"}
+          aria-describedby={@confirmation_errors != [] && "account-reset-confirmation-errors"}
         />
+        <ul
+          :if={@confirmation_errors != []}
+          id="account-reset-confirmation-errors"
+          class="account-reset-errors text-sm text-error mt-1"
+        >
+          <li :for={msg <- @confirmation_errors}>{msg}</li>
+        </ul>
       </div>
 
       <button
