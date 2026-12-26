@@ -1,6 +1,7 @@
 # 0105 — A text-mode interface is a look, not a terminal
 
-- **Status:** Accepted
+- **Status:** Accepted. The pair was the default in 3.0.0 only; the Aqua pair is the default again since
+  2026-12-26, and the rest stands
 - **Date:** 2026-12-25
 - **Deciders:** Baudrate maintainers
 - **Related:** applies [0056](0056-boring-but-friendly.md) and

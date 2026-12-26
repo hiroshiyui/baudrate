@@ -49,8 +49,8 @@ defmodule BaudrateWeb.TextModeThemeTest do
   end
 
   test "both themes can be chosen, and `dark:` styles apply to the dark one" do
-    assert {"Text Mode (Default)", "textmode"} in Baudrate.Setup.light_theme_options()
-    assert {"Text Mode Dark (Default)", "textmodedark"} in Baudrate.Setup.dark_theme_options()
+    assert {"Text Mode", "textmode"} in Baudrate.Setup.light_theme_options()
+    assert {"Text Mode Dark", "textmodedark"} in Baudrate.Setup.dark_theme_options()
     assert @app_css =~ "[data-theme=textmodedark] *"
   end
 
@@ -68,17 +68,17 @@ defmodule BaudrateWeb.TextModeThemeTest do
     assert Regex.scan(named.("prefersdark"), themes, capture: :all_but_first) ==
              [[Baudrate.Setup.default_dark_theme()]]
 
-    refute plugin_block("textmode") =~ "-fg:"
+    refute plugin_block(themes, Baudrate.Setup.default_light_theme()) =~ "-fg:"
   end
 
-  defp plugin_block(theme) do
-    [_, block] = Regex.run(~r/name: "#{theme}";(.*?)\n\}/s, @css)
+  defp plugin_block(css, theme) do
+    [_, block] = Regex.run(~r/name: "#{theme}";(.*?)\n\}/s, css)
     block
   end
 
   defp palette(theme) do
     own = Regex.run(~r/^\[data-theme="#{theme}"\] \{(.*?)\n\}/ms, @css)
-    palette = colours(plugin_block(theme) <> Enum.at(own, 1))
+    palette = colours(plugin_block(@css, theme) <> Enum.at(own, 1))
     assert map_size(palette) == 21
     palette
   end

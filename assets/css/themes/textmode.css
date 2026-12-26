@@ -81,8 +81,7 @@
 
 @plugin "../../vendor/daisyui-theme" {
   name: "textmode";
-  /* What a browser without JavaScript shows: nothing sets data-theme there. */
-  default: true;
+  default: false;
   prefersdark: false;
   color-scheme: "light";
   --color-base-100: #dcdcdc;
@@ -119,7 +118,7 @@
 @plugin "../../vendor/daisyui-theme" {
   name: "textmodedark";
   default: false;
-  prefersdark: true;
+  prefersdark: false;
   color-scheme: "dark";
   --color-base-100: #0000aa;
   --color-base-200: #000090;
@@ -152,16 +151,10 @@
   --noise: 0;
 }
 
-/* Not in the palette above: the default theme's tokens also land on :root, and
-   every theme that names no colour for warning text would inherit this brown. */
+/* Not in the palette above: if this pair is the default again, its tokens also
+   land on :root, and every theme without this token would inherit the brown. */
 [data-theme="textmode"] {
   --color-warning-fg: #6b3a00;
-}
-
-@media not (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --color-warning-fg: #6b3a00;
-  }
 }
 
 :is([data-theme="textmode"], [data-theme="textmodedark"]) {

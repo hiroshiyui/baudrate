@@ -14,7 +14,7 @@
 @plugin "../../vendor/daisyui-theme" {
   name: "aquaosxdark";
   default: false;
-  prefersdark: false;
+  prefersdark: true;
   color-scheme: "dark";
   --color-base-100: #2b2f36;
   --color-base-200: #23272d;
@@ -247,9 +247,10 @@
 [data-theme="aquaosxdark"] .select:focus,
 [data-theme="aquaosxdark"] .textarea:focus,
 [data-theme="aquaosxdark"] .file-input:focus-within {
-  outline: none;
+  /* Not `none`: forced-colors mode drops the glow and paints this instead. */
+  outline: 2px solid transparent;
   border-color: var(--aqua-blue);
-  box-shadow: 0 0 0 3px rgba(47, 134, 239, 0.4);
+  box-shadow: 0 0 0 2px var(--color-primary);
 }
 
 /* Badges stay flat — status labels, not buttons. */
@@ -320,4 +321,23 @@
 }
 [data-theme="aquaosxdark"] ::-webkit-scrollbar-thumb:hover {
   background-image: linear-gradient(to right, #5aa0f4, #1f6fe0);
+}
+
+/* Inside a coloured alert a ghost button keeps the alert's own text colour. */
+[data-theme="aquaosxdark"] .alert .btn-ghost {
+  color: inherit;
+}
+
+/* An outlined button fills when pointed at or focused, so its text changes to
+   the colour made for that fill. */
+[data-theme="aquaosxdark"] .btn-outline:is(.btn-error, .btn-success, .btn-warning):is(:hover, :active, :focus-visible) {
+  color: var(--btn-fg);
+  text-shadow: none;
+}
+
+/* The chosen theme and the current page: a frame, since the fills alone differ
+   by less than 3:1. */
+[data-theme="aquaosxdark"] .theme-toggle-indicator,
+[data-theme="aquaosxdark"] .pagination-current {
+  border: 2px solid var(--color-base-content);
 }
