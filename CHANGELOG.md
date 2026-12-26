@@ -9,6 +9,52 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [Unreleased]
 
+## [3.0.1] — 2026-12-26
+
+The Aqua themes are the default again, and a full review of the interface, the
+translations and the manuals is fixed throughout. No migrations.
+
+### Changed
+
+- **Mac OS X (Aqua) is the default theme pair again**, in place of Text Mode, which
+  can still be chosen under *Admin → Settings*. A site that has saved its settings
+  keeps the themes it has. A site that never did goes back to Aqua on upgrade.
+
+- **A mistyped new password no longer uses up an account reset link.** The page
+  says what is wrong and the link still works.
+- **A content filter's new action is saved with a button**, not the moment the menu
+  changes.
+
+### Fixed
+
+- **Page links work on the moderation queue, the board moderators' queue and the held
+  posts list.** From page two on they led to a wrong address.
+- **A bot's profile fields are saved to the bot being edited**, not to the one whose
+  form was open before.
+- **`←` and `/` no longer throw away unsent text** in a direct message, a quick post, a
+  poll option or a post being previewed, and `←` leaves a code block or table that
+  scrolls sideways alone.
+- **Keyboard focus no longer jumps to the top of the page** after an action that
+  removes the button it was on, throughout the site and the admin pages.
+- **Screen readers get names and results they lacked**: list buttons say whom or what
+  they are about, form errors are tied to their fields, and searches, uploads,
+  selections and new arrivals are announced.
+- **Focus and text are easier to see** in the Aqua themes, in Windows high-contrast
+  mode, and in `light` and `dark`.
+- **About a hundred Taiwanese Mandarin and Japanese translations** were wrong, unclear
+  or inconsistent.
+- **The example nginx configuration keeps account reset links out of the access log**,
+  as the Ansible one already did. If you copied the example, add its
+  `/account-reset/` block.
+- **The manuals, API reference and default privacy policy match what the software
+  does.** Among other things the policy now names both cookies and every retention
+  period. A policy you already published is not changed: compare it with
+  `doc/privacy-policy.md`.
+
+### Removed
+
+- A Phoenix sample page that nothing linked to.
+
 ## [3.0.0] — 2026-12-25
 
 Baudrate now looks and works like a 1990s BBS or DOS program: framed lists, a menu
