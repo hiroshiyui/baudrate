@@ -17,10 +17,11 @@
   this comment behind. It is normally stripped when rendered, but a leading
   HTML block can swallow what follows it, so do not rely on that.
 
-  Every factual claim was checked against the code at v1.28.0 — the retention
+  Every factual claim was checked against the code at v3.0.1 — the retention
   periods, what federates, what the export omits, and the two third parties a
   visitor's browser can reach. **Re-check them when that behaviour changes**,
-  particularly: the YouTube player loads only when pressed (ADR 0045), uploads are served with no access check, poll votes are attributable
+  particularly: the YouTube player loads only when pressed (ADR 0045), images in posts are served with no access check
+  (images in direct messages are checked), poll votes are attributable
   in the database, and that self-service deletion keeps posts under "deleted
   account" unless the member withdraws them (ADR 0072).
 
@@ -73,9 +74,9 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 ### 您主動提供的
 
 - **帳號**：使用者名稱與密碼。密碼僅以 bcrypt 雜湊儲存。註冊時不會向您索取電子郵件地址。
-- **個人檔案**：顯示名稱、自我介紹、簽名檔、頭像、個人檔案欄位與語言偏好。皆為選填，且皆為公開。
-- **內容**：文章、留言、回覆、按讚、轉發、書籤、投票，以及您上傳的圖片。
-- **私訊**：您收發的訊息，以純文字形式存放於資料庫。
+- **個人檔案**：顯示名稱、自我介紹、簽名檔、頭像、個人檔案欄位，以及語言與時區偏好。皆為選填；除語言與時區外皆為公開。
+- **內容**：文章、留言、回覆、按讚、轉發、書籤、投票、您關注的看板與討論串、尚未發表的文章草稿，以及您上傳的圖片。
+- **私訊**：您收發的訊息，以純文字形式存放於資料庫，以及附在訊息中的圖片。這些圖片只有對話雙方看得到（若其中一方檢舉該則訊息，站務人員也看得到），且絕不會送往其他站台。
 - **救援聯絡方式**，若您登記：一個電子郵件地址（加密儲存）與您的 OpenPGP 公鑰，用來在您無法登入時確認您的身分。公鑰經管理員驗證後，也會用來加密您的資料匯出檔。
 - **兩階段驗證**：若您啟用，會存放 TOTP 金鑰（加密儲存）或已註冊的安全金鑰。
 - **隱私設定**：靜音的站台與字詞、是否手動核准追蹤者、是否允許搜尋引擎與成員搜尋找到您。靜音只影響您自己看到的內容，不會通知任何人；關閉「允許被找到」時，您的個人檔案與文章會要求搜尋引擎不要索引，但仍對所有人公開。
@@ -98,13 +99,13 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 圖片在存檔前會先解碼再重新編碼，此過程會**清除所有 EXIF 中繼資料，包含手機拍照可能帶有的 GPS 座標**。
 
-但上傳後的圖片是**不經權限檢查**直接提供的：任何取得網址的人都能開啟，不論他能否看到該圖片所屬的文章，也不論該文章是否已被刪除。檔名是很長的隨機十六進位字串，無法猜測——但那是「難以得知」，不是「不得存取」。請不要上傳您不希望被持有連結者看到的圖片。
+但附在文章與留言的圖片是**不經權限檢查**直接提供的（私訊中的圖片不同，見上文）：任何取得網址的人都能開啟，不論他能否看到該圖片所屬的文章，也不論該文章是否已被刪除。檔名是很長的隨機十六進位字串，無法猜測——但那是「難以得知」，不是「不得存取」。請不要上傳您不希望被持有連結者看到的圖片。
 
 ## 三、Cookie 與瀏覽器儲存
 
-本站只設定**一個 Cookie**：`_baudrate_key`。它存放經簽章與加密的登入工作階段，效期 14 天，標記為 `SameSite=Lax`。沒有它就無法維持登入狀態。它不用於追蹤，也不會分享給任何人。
+本站設定**兩個 Cookie**。`_baudrate_key` 存放經簽章與加密的登入工作階段，效期 14 天，標記為 `SameSite=Lax`，沒有它就無法維持登入狀態。`locale` 只在您於頁尾選擇語言時設定，僅記錄該選擇，效期一年。兩者都不用於追蹤，也不會分享給任何人。
 
-您的瀏覽器另外會在本機保存一些資料，這些都不會離開您的裝置：您選擇的佈景主題與文字大小，以及——在共用或公用電腦上特別值得注意——**您在發文或留言框中輸入但尚未送出的文字，最長保存 30 天**，以免關閉分頁時遺失。
+您的瀏覽器另外會在本機保存一些資料，這些都不會離開您的裝置：您選擇的佈景主題與文字大小、少數介面選擇（您關閉的公告、鍵盤操作、編輯工具列），以及若您開啟了推播，是哪個帳號開啟的，以及——在共用或公用電腦上特別值得注意——**您在發文或留言框中輸入但尚未送出的文字，最長保存 30 天**，以免關閉分頁時遺失。
 
 本站沒有任何流量分析、追蹤像素或廣告。
 
@@ -115,7 +116,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 有兩個例外：
 
 - **YouTube。** 當文章或私訊中含有 YouTube 影片連結時，頁面會在該處顯示一個播放按鈕。**在您按下之前，不會從 YouTube 載入任何內容。** 按下後，播放器會從 `youtube-nocookie.com` 載入，Google 會取得您的 IP 位址與瀏覽器識別資訊。
-- **推播通知。** 若您開啟瀏覽器通知，您的瀏覽器會向其廠商的推播服務註冊——依瀏覽器而定為 Google、Mozilla 或 Apple，並非由本站選擇——並提供一個位址讓本站發送。通知內容在交付前**已先加密**，推播服務無法讀取，只有您的裝置能解密。但該服務仍會得知有通知在何時送給您，長期累積可以推測出您的活躍時段。關閉通知即可終止。
+- **推播通知。** 若您開啟瀏覽器通知，您的瀏覽器會向其廠商的推播服務註冊——依瀏覽器而定為 Google、Mozilla 或 Apple，並非由本站選擇——並提供一個位址讓本站發送。通知內容在交付前**已先加密**，推播服務無法讀取，只有您的裝置能解密。但該服務仍會得知有通知在何時送給您，長期累積可以推測出您的活躍時段。私訊的通知只會說明是誰傳來的，不會顯示內容，因為您的裝置可能把它顯示在鎖定畫面上。關閉通知即可終止。
 
 當您張貼連結時，是**本伺服器**（而非您的瀏覽器）去抓取該頁面一次以產生預覽卡片。被連結的網站看到的是來自本伺服器的請求，不是來自您。**私訊中的連結同樣會觸發此行為**，因此在訊息中貼上私密或未公開的網址，會導致本伺服器去造訪它。
 
@@ -133,6 +134,9 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 | 遠端圖片的本機快取 | 30 天未被存取 |
 | 已完成的資料匯出申請 | 365 天 |
 | 您匯入的清單及其結果（檔案本身不會保留） | 匯入結束後 7 天 |
+| 尚未發表的文章草稿 | 90 天未更動 |
+| 版主未核准的貼文，以及內容過濾規則的比對紀錄 | 審核或比對後 90 天 |
+| 已上傳但未附在任何內容上的圖片 | 24 小時 |
 | 您刪除的文章與留言，連同其圖片與舊版本 | 刪除後 90 天 |
 | 來自您在其他站台追蹤帳號的貼文，若無人按讚、轉發或回覆 | 90 天 |
 | 遠端帳號曾轉發某內容的紀錄 | 180 天 |
@@ -144,7 +148,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 - 您的私訊——軟刪除會將內容替換為「[deleted]」，但保留寄件者與時間；
 - 您的閱讀紀錄；
 - 您編輯過的文章的舊版本，保存期限與該文章相同；
-- 書籤、按讚、轉發、追蹤、封鎖與靜音；
+- 書籤、關注的看板與討論串、按讚、轉發、追蹤、封鎖與靜音；
 - 誰邀請了誰的紀錄；
 
 **設計上永久保存的：**
@@ -172,7 +176,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 在本站的具體行使方式：
 
-- **立即取得複製本：** 於 `/profile/account` →「匯出您的資料」可產生一份壓縮檔，包含您的個人檔案、文章、留言、回覆、互動、關係、您自己的私訊與邀請碼。此功能要求已啟用兩階段驗證滿七天，因為這份壓縮檔包含關於您的一切，不能讓被竊取的登入狀態就能取走。若管理員已驗證您的 OpenPGP 公鑰，壓縮檔會以該公鑰加密，除非您選擇不加密。檔案中也包含 Mastodon 與 Lemmy 可匯入的清單。
+- **立即取得複製本：** 於 `/profile/account` →「匯出您的資料」可產生一份壓縮檔，包含您的個人檔案、文章、留言、回覆、互動、關係、您自己的私訊與邀請碼。此功能要求已啟用驗證器應用程式（TOTP）滿七天，因為這份壓縮檔包含關於您的一切，不能讓被竊取的登入狀態就能取走。若管理員已驗證您的 OpenPGP 公鑰，壓縮檔會以該公鑰加密，除非您選擇不加密。檔案中也包含 Mastodon 與 Lemmy 可匯入的清單。
 - **帶來您的清單：** 於 `/profile/account` →「匯入您的清單」可從其他站台匯入追蹤、封鎖、靜音與書籤。追蹤其他站台的帳號時，對方站台會得知是您在追蹤。
 - **更正：** 直接編輯您的個人檔案與文章。
 - **搬家：** 於 `/profile/account` →「帳號遷移」可將您的追蹤者導向其他站台的帳號。
@@ -185,7 +189,7 @@ This policy is provided in both 台灣漢語 (Taiwanese Mandarin) and English.
 
 - 本站僅以 HTTPS 提供服務。
 - 密碼以 bcrypt 雜湊儲存；工作階段權杖以雜湊形式儲存；兩階段驗證金鑰與聯邦簽章私鑰以 AES-256-GCM 加密儲存。
-- 管理員與版主必須啟用兩階段驗證，進入管理頁面另須再次驗證。
+- 管理員與版主必須啟用兩階段驗證；管理員進入管理頁面另須再次驗證。
 - 變更密碼或第二重驗證因素時，必須再次證明身分，並會發出無法關閉的通知。
 - 備份僅限必要帳號可讀；異地副本採「拉取」方式，本伺服器不持有任何足以觸及或刪除這些副本的憑證。
 
@@ -250,10 +254,12 @@ to other servers.
 
 - **Account**: username and password. The password is stored only as a bcrypt
   hash. Registering does not ask for an email address.
-- **Profile**: display name, biography, signature, avatar, profile fields and
-  language preference. All optional, all public.
+- **Profile**: display name, biography, signature, avatar, profile fields, and
+  language and time zone preference. All optional; all public except the
+  language and time zone.
 - **Content**: articles, comments, replies, likes, boosts, bookmarks, poll
-  votes, the boards and threads you watch, and any images you upload.
+  votes, the boards and threads you watch, unfinished article drafts, and any
+  images you upload.
 - **Direct messages** you send and receive, stored as plain text in the
   database, and any images attached to them. Those images are shown only to
   the two people in the conversation (and to a moderator if one of you
@@ -301,7 +307,8 @@ access to the database could determine how you voted.
 Images are decoded and re-encoded before storage, which **destroys all EXIF
 metadata, including any GPS coordinates** from a phone camera.
 
-Uploaded images are then served **without any access check**: anyone with the
+Images attached to posts and comments are then served **without any access
+check** (images in direct messages are different: see above): anyone with the
 URL can open them, whether or not they can see the post they belong to, and
 whether or not the post has since been deleted. Filenames are long random hex
 strings, so they cannot be guessed — but that is obscurity, not permission.
@@ -309,12 +316,16 @@ Do not post an image you would not want seen by someone holding its link.
 
 ## 3. Cookies and local storage
 
-This site sets **one cookie**, `_baudrate_key`. It carries your signed and
-encrypted session, lasts 14 days, and is marked `SameSite=Lax`. Without it you
-cannot stay signed in. It is not used for tracking and is shared with nobody.
+This site sets **two cookies**. `_baudrate_key` carries your signed and
+encrypted session, lasts 14 days, and is marked `SameSite=Lax`; without it you
+cannot stay signed in. `locale` is set only when you pick a language in the
+footer, holds just that choice, and lasts one year. Neither is used for tracking
+or shared with anybody.
 
 Your browser also keeps things locally, which never leave your device: your
-chosen theme and text size, and — worth knowing on a shared or public computer
+chosen theme and text size, a few interface choices (announcements you closed,
+keyboard control, the editor toolbar), which account turned push on if you did,
+and — worth knowing on a shared or public computer
 — **anything you typed into a post or comment box but did not send, kept for up
 to 30 days** so a closed tab does not lose your writing.
 
@@ -364,6 +375,9 @@ Cleared automatically:
 | Cached copies of remote images | 30 days untouched |
 | Completed data export requests | 365 days |
 | Lists you imported, with their results (the file itself is not kept) | 7 days after the import ends |
+| Unfinished article drafts | 90 days untouched |
+| Posts a moderator declined, and records that a content filter matched a post | 90 days after the review or match |
+| Uploaded images never attached to anything | 24 hours |
 | Posts and comments you deleted, and their images and earlier versions | 90 days after deletion |
 | Posts from accounts you follow elsewhere, if nobody liked, boosted or replied to them | 90 days |
 | The record that a remote account shared something | 180 days |
@@ -419,8 +433,8 @@ How to exercise them here:
 
 - **A copy, straight away:** `/profile/account` → Export my data produces an archive of
   your profile, posts, comments, replies, interactions, relationships, your own
-  direct messages and your invites. It requires two-factor authentication
-  enabled for at least seven days, because the archive is everything about you
+  direct messages and your invites. It requires an authenticator app
+  (TOTP) enabled for at least seven days, because the archive is everything about you
   in one file and a stolen session must not be able to take it. If an
   administrator has verified your OpenPGP key, the archive is encrypted to it
   unless you choose otherwise. It also holds your lists as files Mastodon and
@@ -452,7 +466,7 @@ does not simply return.
 - Passwords are bcrypt hashes; session tokens are stored hashed; two-factor
   secrets and federation signing keys are encrypted at rest with AES-256-GCM.
 - Administrators and moderators must use two-factor authentication, and
-  administrative pages require re-verification.
+  administrators must verify again before opening administrative pages.
 - Changing your password or your second factor requires proving who you are
   again, and sends a notice that cannot be switched off.
 - Backups are readable only by the accounts that need them, and off-site copies

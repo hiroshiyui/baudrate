@@ -256,7 +256,8 @@ For containerized deployments, mount a persistent volume at
 ### X-Forwarded-For header
 
 Baudrate's `RealIp` plug extracts the client IP from the `X-Forwarded-For`
-header (configurable in `config/prod.exs`). Your reverse proxy **must set**
+header (set with `BAUDRATE_REAL_IP_HEADER`; the proxies allowed to set it are
+`BAUDRATE_TRUSTED_PROXIES`). Your reverse proxy **must set**
 (not append to) this header:
 
 ```nginx
@@ -405,7 +406,7 @@ rejected with signature verification failures.
 
 ```bash
 timedatectl status        # Check current time sync
-sudo systemctl enable ntp # Enable NTP
+sudo timedatectl set-ntp true # Enable NTP
 ```
 
 ### Remote instance rejected with `public_key_too_weak`
@@ -462,8 +463,8 @@ retries and anything missed.
 | 6 | abandoned |
 
 A final `4xx` response other than `401`, `408` and `429` abandons a job at
-once. You can retry abandoned jobs from the admin federation dashboard
-(`/admin/federation`).
+once. An abandoned job is final. A `failed` job can be retried at once on the
+delivery page (`/admin/federation/delivery`).
 
 **Symptom of stuck delivery:** Check the delivery page
 (`/admin/federation/delivery`) for jobs in `failed` or `pending` state,
@@ -564,7 +565,7 @@ activities (`Announce` wrapping a `Create`), and only `Announce` wrapping an
 
 After v1.31.0, check in this order:
 
-- the board follow is **accepted**, not pending (`/admin/federation`);
+- the board follow is **accepted**, not pending (`/boards/:slug/follows`);
 - the board is AP-enabled and guest-readable — the same gate as everything
   else;
 - `grep federation.group_announce_refused` for a rejected relay, and
@@ -587,8 +588,7 @@ approves everyone waiting.
 
 ### Federation kill switch
 
-Setting `ap_federation_enabled` to `false` (via `/admin/settings` or
-`/admin/federation`) disables all federation:
+Setting `ap_federation_enabled` to `false` (via `/admin/settings`) disables all federation:
 
 - All `/ap/*` endpoints return 404
 - Delivery worker skips all pending jobs
@@ -748,8 +748,9 @@ expired sessions, old login attempts, orphan images (direct-message images
 included), delivery and inbox queue hygiene, link previews, the media cache,
 the data-export, account-move and account-deletion sweeps and the deleted
 accounts' key sweep, old notifications, ended-sanction notices, closed-report evidence, the
-retention purges below, and the health-alert check (ADR 0044), which is the
-only one that keeps state between runs and so sits outside the uniform list. `doc/sysop.md` has the full table. Each step is
+finished imports, closed-poll announcements, stale drafts and the retention
+purges below — and then the health-alert check (ADR 0044), which is the only one
+that keeps state between runs and so sits outside the uniform list. `doc/sysop.md` has the full table. Each step is
 isolated, so one failing step no longer skips the rest of the hour.
 
 ### Content disappeared from the database
@@ -762,6 +763,8 @@ Expected, if it was deleted more than 90 days ago. `Baudrate.Retention`
 | Articles and comments with `deleted_at` set | 90 days after deletion, with their revisions, images and the image files |
 | Timeline items nobody liked, boosted or replied to | 90 days after they arrived |
 | `announces` | 180 days |
+| Held posts a moderator declined | 90 days after review |
+| Content filter match records | 90 days |
 
 **Nothing a report points at is deleted, at any age** — so "why is *this* one
 still here?" is usually a report referencing it.
@@ -1258,11 +1261,11 @@ and `RELEASE_DISTRIBUTION=sname` for the command.
 ### A deploy fails while building on the server
 
 The server builds the tag with the Erlang and Elixir versions that tag pins in
-`.tool-versions`. Install them first
-(`ansible-playbook playbooks/setup-server.yml --tags elixir`), or the build
-fails; this is what makes deploying a very old tag awkward, and why the
-rollback playbook exists. The deploy wipes `_build/prod` by itself when the
-tag's toolchain differs from the last build's.
+`.tool-versions`, and the Rust version in `rust-toolchain.toml`. The deploy
+installs those exact versions beside the ones already there; compiling Erlang
+takes minutes and needs 3 GiB free (`toolchain_min_free_gib`). It stops if the
+installed versions do not match, and wipes `_build/prod` when any of the three
+differs from the last build.
 
 ### "CI builds and tests on Debian 13/x86_64, and this host runs …"
 

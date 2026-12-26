@@ -87,7 +87,7 @@ server {
     # DH parameters for DHE ciphers (generate with: openssl dhparam -out /etc/nginx/dhparam.pem 2048)
     # ssl_dhparam /etc/nginx/dhparam.pem;
 
-    # OCSP stapling — nginx fetches and caches OCSP responses, avoiding
+    # Resolver
     resolver 1.1.1.1 8.8.8.8 valid=300s;
     resolver_timeout 5s;
 
@@ -278,6 +278,25 @@ server {
         add_header Cache-Control "no-store" always;
         add_header Strict-Transport-Security $baudrate_hsts always;
         add_header X-Content-Type-Options $baudrate_nosniff always;
+    }
+
+    # --- Account reset links (ADR 0058) ---
+    # The path carries a live credential, so it is never written to a log.
+    # Everything else is as in `location /`.
+    location /account-reset/ {
+        access_log off;
+        proxy_pass http://baudrate;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        # SET, not append — prevents clients spoofing IPs via X-Forwarded-For
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
     }
 
     # --- Application ---

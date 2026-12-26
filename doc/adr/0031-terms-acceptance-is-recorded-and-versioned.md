@@ -1,6 +1,6 @@
 # 0031 — Terms acceptance is recorded and versioned, and the pause runs through the interaction gate
 
-- **Status:** Accepted
+- **Status:** Accepted; the rules became records, amended by [0032](0032-rules-are-records-and-retired-not-deleted.md)
 - **Date:** 2026-09-16
 - **Deciders:** Baudrate maintainers
 - **Related:** extends [0029](0029-sanctions-are-rows-with-an-explicit-end.md)

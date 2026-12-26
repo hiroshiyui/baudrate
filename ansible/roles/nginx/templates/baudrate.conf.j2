@@ -77,7 +77,7 @@ server {
     # DH parameters for DHE ciphers (generate with: openssl dhparam -out /etc/nginx/dhparam.pem 2048)
     # ssl_dhparam /etc/nginx/dhparam.pem;
 
-    # OCSP stapling — nginx fetches and caches OCSP responses, avoiding
+    # Resolver
     resolver 1.1.1.1 8.8.8.8 valid=300s;
     resolver_timeout 5s;
 

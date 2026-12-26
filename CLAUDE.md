@@ -33,7 +33,7 @@ for p in 1 2 3 4; do MIX_TEST_PARTITION=$p mix test --partitions 4 --seed 9527 &
 Elixir 1.20 / OTP 29 (pinned in `.tool-versions`) · Phoenix 1.8 / LiveView 1.2 · Bandit ·
 PostgreSQL 17 (production's major) · Tailwind + DaisyUI · esbuild · **Req only** (never
 HTTPoison, Tesla, httpc) · libvips via `image` (WebP re-encode, EXIF strip) · Hammer 7 ·
-MDEx · wax_ · Rust NIFs (Ammonia, scraper, feed-rs) · Gettext (en, zh_TW, ja_JP).
+MDEx · wax_ · Rust NIFs (Ammonia, scraper, feed-rs, rPGP) · Gettext (en, zh_TW, ja_JP).
 Contexts and architecture: `doc/development.md`.
 
 ## Key Gotchas
@@ -70,7 +70,7 @@ that kind goes in it.
 - Text mode (ADR 0105): frames are CSS borders, never box-drawing characters; a list is
   `row-list` > `row-list-item` with its link in `keyboard.js`'s `ROW_LINK`; keys only move
   focus and follow links, never send an event. The default theme is set in
-  `Setup` **and** `textmode.css` (`text_mode_theme_test.exs`, `keyboard_test.exs`).
+  `Setup` **and** the `@plugin` flags in `themes/` (`text_mode_theme_test.exs`, `keyboard_test.exs`).
 - Patched-in-place lists are keyed (`:key={item.id}`); streams only for unbounded lists.
 - A comment link names its page: build with `Helpers.comment_link/3` / `comment_path/3`.
 - Link authors with `<.author_link>` / `Helpers.author_path/1`, never

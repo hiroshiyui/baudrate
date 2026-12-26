@@ -4,7 +4,8 @@
   superseded by [0037](0037-the-deploy-builds-on-the-server-again.md): the
   deploy builds on the server again, because the tarball cost more on the
   operator's link than the build costs the server. The release is still built,
-  smoke-tested and attested in CI, and the cookie and rollback decisions stand.
+  smoke-tested and attested in CI, and the cookie and rollback decisions stand. The Debian
+  release and PostgreSQL major are amended by [0077](0077-production-moves-to-debian-13-and-postgresql-17-by-codename.md).
 - **Date:** 2026-09-17
 - **Deciders:** Baudrate maintainers
 - **Related:** implements Phase 2E and decision P2-D3 (made 2026-09-17);

@@ -223,6 +223,8 @@ Configure at `/admin/settings`:
 | Setting | Type | Default | Purpose |
 |---------|------|---------|---------|
 | `site_name` | string | (set at setup) | Display name in headers and NodeInfo |
+| `site_description` | string | (empty) | Short description, published in NodeInfo |
+| `site_contact` | string | (empty) | How to reach whoever runs the site; shown in the footer and on the policy pages |
 | `registration_mode` | enum | `"approval_required"` | Registration policy (see [Registration Modes](#registration-modes)) |
 | `registration_challenge_bits` | integer 0–22 | `18` | Work a browser does before it may register (see [The Registration Challenge](#the-registration-challenge)); 0 turns it off |
 | `new_account_days` | integer 0–30 | `3` | How old an account must be before the [limits on new accounts](#limits-on-new-accounts) lift |
@@ -236,15 +238,15 @@ Configure at `/admin/settings`:
 | `ap_domain_allowlist` | text | `""` | Comma-separated allowed domains |
 | `ap_authorized_fetch` | boolean | `"false"` | Require HTTP Signatures on AP GET requests |
 | `ap_blocklist_audit_url` | string | `""` | External known-bad-actor list URL |
-| `theme_light` | enum | `"textmode"` | DaisyUI theme for light mode (23 options; default "Text Mode") |
-| `theme_dark` | enum | `"textmodedark"` | DaisyUI theme for dark mode (16 options; default "Text Mode Dark") |
+| `theme_light` | enum | `"aquaosx"` | DaisyUI theme for light mode (23 options; default "Mac OS X (Aqua)") |
+| `theme_dark` | enum | `"aquaosxdark"` | DaisyUI theme for dark mode (16 options; default "Mac OS X (Aqua) Dark") |
 
 The **Mac OS X (Aqua)** light theme (`aquaosx`) reproduces the Aqua look: glossy
 gel buttons, the iconic blue "default" button with a soft focus glow, hairline
 white "windows" (cards/modals/dropdowns) with soft drop shadows, rounded
 segmented controls, and rounded blue-gel WebKit scrollbars. It uses the native
-Apple UI font stack (no bundled webfont). It was the default light theme before
-3.0.0. Both its palette (the `aquaosx` DaisyUI theme block — named that
+Apple UI font stack (no bundled webfont). It is the default light theme; any
+other can be chosen under *Admin → Settings*. Both its palette (the `aquaosx` DaisyUI theme block — named that
 way because DaisyUI already ships a dark theme called `aqua`) and its glossy
 chrome (the `[data-theme="aquaosx"]` layer) live in the standalone
 `assets/css/themes/aquaosx.css`, which `assets/css/app.css` pulls in via
@@ -253,17 +255,17 @@ keeping the chrome overrides late in the cascade).
 
 Its dark-scheme sibling, **Mac OS X (Aqua) Dark** (`aquaosxdark`), keeps the same
 gel chrome and Aqua-blue default button on graphite windows and dark input
-wells. It lives in `assets/css/themes/aquaosx-dark.css`;
+wells. It is the default dark theme, so a fresh instance shows the Aqua look
+whichever scheme the visitor's browser or the header toggle picks. An instance
+that already saved its settings keeps its themes. It lives in `assets/css/themes/aquaosx-dark.css`;
 the two files mirror each other rule for rule, so a chrome change in one should
 be made in both.
 
 **Text Mode** (`textmode`) and **Text Mode Dark** (`textmodedark`) look like a
 1990s BBS or DOS program: a fixed-width font in which one CJK character is as
 wide as two letters, square corners and line frames, on
-paper grey or on DOS blue with grey menus and dialogs. They are the default since
-3.0.0, so a fresh instance shows them whichever scheme the visitor's browser or
-the header toggle picks; any other can be chosen under *Admin → Settings*. An
-instance that already saved its settings keeps its themes. Both live in `assets/css/themes/textmode.css`
+paper grey or on DOS blue with grey menus and dialogs. They were the
+default in 3.0.0 only; choose them together under *Admin → Settings*. Both live in `assets/css/themes/textmode.css`
 ([ADR 0105](adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md)).
 
 ---
@@ -793,9 +795,9 @@ gpg:          There is no indication that the signature belongs to the owner.
 personally certified the key in the web of trust, which you have no reason to
 do. The two lines that matter are **`Good signature`** and the **key
 fingerprint**, and the fingerprint must be the one of the key you imported in
-step 1. Baudrate shows the armored block and **no fingerprint** — computing one
-means parsing OpenPGP, which it does not do — so get the fingerprint from your
-own keyring (`gpg --show-keys` on the block you copied, or `gpg -K` after
+step 1. Baudrate shows the armored block and **no fingerprint**,
+so get the fingerprint from your
+own keyring (`gpg --show-keys` on the block you copied, or `gpg -k` after
 importing). Read the fingerprint, not the name and address in quotes — those
 are whatever the key's owner typed when they made it, and anyone can type
 anything.
@@ -897,8 +899,8 @@ The escape hatch is the **server console** on the host, which needs shell
 access and cannot be talked into anything:
 
 ```bash
-# On the server, as the deploy user:
-/srv/baudrate/current/bin/baudrate remote
+# On the server, from an account that may use sudo:
+sudo -u baudrate sh -c 'cd /opt/baudrate && set -a; . /opt/baudrate/env/baudrate.env; exec /opt/baudrate/current/bin/baudrate remote'
 ```
 
 ```elixir
@@ -1436,9 +1438,8 @@ Admin actions on the delivery page:
   for the next probe. If the server is in fact still down, five more
   failures open the circuit again.
 
-Abandoning a server's jobs and closing a circuit are recorded in the
-moderation log; retrying is not, because it only moves a job earlier in the
-queue it was already in.
+Retrying and abandoning jobs, singly or for a whole server, and closing a
+circuit are all recorded in the moderation log.
 
 Job deduplication: a partial unique index on `(inbox_url, actor_uri,
 activity_id)` for pending/failed jobs queues the same activity once per inbox.
@@ -1635,6 +1636,18 @@ that duration. Ensure HTTPS is fully working before enabling HSTS preloading.
 | Media proxy requests (cache hits included) | 300 / min | per IP |
 | Media proxy outbound fetches | 20 / min | per IP, and per remote domain |
 | Media proxy outbound fetches | 600 / min | instance-wide |
+| Comment edit | 20 / 5 min | per user |
+| Likes, boosts and poll votes together | 30 / min | per user |
+| Composer image upload | 30 / hour (5 for a new account) and 100 / day | per user |
+| Direct-message image upload | 20 / hour (3 for a new account) and 60 / day | per user |
+| Direct-message image views | 300 / 5 min | per user |
+| Draft autosave | 60 / min | per user |
+| Reading an import file | 20 / hour | per user |
+| Account alias changes | 10 / hour | per user |
+| Resolving an unknown remote mention | 30 / hour | per user |
+| Link preview fetches | 5 / min; 10 / min | per user; per domain |
+| Inbound reports (`Flag`) | 10 / hour | per remote domain |
+| Language switch | 20 / min | per IP |
 | `/health` | 120 / min | per IP |
 | Push subscription, PWA share target | 10 / min each | per IP |
 
@@ -1669,7 +1682,7 @@ A complete nginx configuration is provided at
 [`doc/examples/nginx.conf.example`](examples/nginx.conf.example). It includes:
 
 - HTTP → HTTPS redirect with ACME challenge passthrough
-- TLS 1.2/1.3 (Mozilla Intermediate profile) with OCSP stapling
+- TLS 1.2/1.3 (Mozilla Intermediate profile)
 - Security headers (HSTS, nosniff, DENY framing, referrer policy) as a
   baseline added only when Phoenix sent none — Phoenix sets its own per
   route, and nginx's `add_header` would otherwise append a second copy
@@ -1786,7 +1799,7 @@ request may come from a compromised account:
   session can cancel. Password change, TOTP reset, a ban and sign out
   everywhere cancel requests automatically.
 - **Encryption:** when an admin has verified an OpenPGP key on the account
-  ([Account Recovery](#account-recovery)), the download is `.zip.pgp`,
+  ([Account Recovery](#account-recovery-when-the-codes-are-gone-too)), the download is `.zip.pgp`,
   encrypted to that key ([ADR 0103](adr/0103-exports-are-encrypted-to-the-members-verified-key.md)).
   The member can turn it off when requesting, and the notice says so. If the
   key is removed or expires before the download, the download is refused; they
@@ -1895,8 +1908,8 @@ Members delete their own accounts from `/profile/account`
 ([ADR 0072](adr/0072-a-deleted-account-leaves-a-tombstone.md)); there is
 nothing to run and nothing to configure.
 
-- **It waits seven days.** Asking needs the member's password (and TOTP code
-  if they use it) and signs out every other session. Signing in again at any
+- **It waits seven days.** Asking needs the member's password (and their
+  second factor, a TOTP code or security key, if they have one) and signs out every other session. Signing in again at any
   time before then cancels it, and the member is told so on the next page.
 - **Staff and board moderators cannot ask.** Remove the role first, as for an
   account move. Bots are deleted from `/admin/bots`; their posts stay under
@@ -1983,7 +1996,7 @@ incoming federation requests will fail signature verification.
 
 ```bash
 timedatectl status          # Check time sync status
-sudo systemctl enable ntp   # Enable NTP
+sudo timedatectl set-ntp true   # Enable NTP
 ```
 
 ---
@@ -2921,20 +2934,24 @@ fails is logged and the rest still run.
 | `purge_expired_sessions` | Revokes sessions past their expiry and disconnects the pages still open on them |
 | `purge_old_login_attempts` | Deletes login attempt records older than 7 days |
 | `cleanup_orphan_article_images`, `cleanup_orphan_comment_images`, `cleanup_orphan_reply_images` | Deletes uploaded images that were never attached to a post, once they are 24 hours old |
+| `cleanup_orphan_dm_images` | Deletes direct-message images uploaded but never sent, once they are 24 hours old |
 | `cleanup_delivery_jobs` | Abandons jobs still waiting after 7 days, deletes delivered jobs after 7 days and abandoned jobs after 30 days, and removes circuit breaker rows not updated for 30 days |
 | `purge_inbound_activities` | Deletes processed, rejected and failed inbox activities after 7 days |
 | `refresh_stale_link_previews` | Re-fetches link previews older than 7 days |
 | `purge_orphan_link_previews` | Deletes link previews fetched more than 30 days ago that no article, comment, direct message or timeline item references, with their images |
 | `purge_stale_media_cache` | Evicts media proxy cache files older than 30 days, then the oldest until the cache is under 2 GiB (`media_cache_ttl_days`, `media_cache_max_bytes`). A removed image is fetched again when next viewed |
 | `sweep_data_exports` | Marks export requests ready or expired as their windows pass, removes archive staging left by a crash, and deletes finished request history after 365 days |
+| `purge_data_imports` | Deletes finished imports and their results 7 days after they end |
+| `sweep_account_deletions` | Carries out account deletions whose seven days have passed, and resumes interrupted ones |
+| `sweep_deleted_account_keys` | Clears a deleted account's signing keys 30 days on, once no delivery needs them |
 | `sweep_account_moves` | Sends account moves whose 24-hour cooling-off has passed |
 | `cleanup_old_notifications` | Deletes notifications older than 90 days |
 | `notify_ended_sanctions` | Tells members their silence or suspension has ended. Enforcement already stopped on its own, so a missed run only delays the notice |
 | `purge_closed_report_evidence` | Clears the evidence copies of reports closed more than 90 days ago |
 | `announce_closed_polls` | Publishes a closed poll's final counts to the instances that received it, once per poll. A poll has no stored "closed" state — it closes by the clock — so this is the one job that treats closing as an event, and a missed run only delays the announcement rather than losing it |
 | `purge_stale_drafts` | Deletes unfinished articles nobody has touched for 90 days. Their uploaded images are released with them — once the draft row is gone the images are ordinary orphans again and the image sweep collects them on a later pass |
-| `retention` | Deletes timeline items older than 90 days that nobody liked, boosted or replied to, `announces` older than 180 days, and articles and comments 90 days after `deleted_at` — with their image files. Nothing a report points at is deleted. See [Retention](#retention) |
-| `health_alerts` | Runs the detailed health report and notifies every admin when the same checks have failed on two polls in a row, and once more when they recover ([Detailed Health Report](#detailed-health-report)). Unlike the rows above it remembers state between runs, so it sits outside the uniform step list |
+| `retention` | Deletes timeline items older than 90 days that nobody liked, boosted or replied to, `announces` older than 180 days, and articles and comments 90 days after `deleted_at` — with their image files. Also held posts declined more than 90 days ago, and content filter match records older than 90 days. Nothing a report points at is deleted. See [Retention](#retention) |
+| `health_alerts` | Runs the detailed health report and notifies every admin when the same checks have failed on two polls in a row, repeats it once a day while it lasts, and says once when they recover ([Detailed Health Report](#detailed-health-report)). Unlike the rows above it remembers state between runs, so it sits outside the uniform step list |
 
 Each worker runs exactly once, on the one node ([Scaling](#scaling)). They are
 not safe to run twice: two `DeliveryWorker`s would deliver the same jobs, and
@@ -3281,7 +3298,7 @@ If you put one in front anyway:
 | `/admin/ip-bans` | Address and range bans for registration and sign-in ([IP Bans](#ip-bans-adminip-bans)) |
 | `/admin/filters` | Word, text and domain filters, with how often each matched ([Content Filters](#content-filters-adminfilters)) |
 | `/admin/data-exports` | Data export request history (admin-only, read-only; no export-on-behalf) |
-| `/admin/verify` | Admin TOTP re-verification (sudo mode, 10-min timeout) |
+| `/admin/verify` | Admin re-verification by TOTP or security key (sudo mode, 10-min timeout) |
 
 Every `/admin` page needs sudo mode **except `/admin/verify`**, which is where
 you go to satisfy it — it sits in the `:authenticated` live session, not

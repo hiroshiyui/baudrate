@@ -31,7 +31,7 @@
   accept again" when saving, which bumps `eua_version` and pauses posting for
   everyone until they accept (ADR 0031). Leave it unticked for a typo.
 
-  Checked against the code at v1.21.0. **Re-check when behaviour changes**,
+  Checked against the code at v3.0.1. **Re-check when behaviour changes**,
   particularly: the sanction ladder and the guarantee that every sanction is
   notified (ADR 0029), that rules live at /rules and a report can cite one
   (ADR 0032), and that a member can delete their own account, seven days after

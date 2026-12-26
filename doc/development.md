@@ -81,7 +81,7 @@ and never need to know about the internal split.
 | `Auth.Passwords` | Password hashing (bcrypt), verification, and recovery code-based resets. Sign-in and the reset cost exactly one bcrypt on every path, so timing does not reveal which accounts exist (`passwords_test.exs` counts them); a reset validates the new password before spending the code |
 | `Auth.Sessions` | Session lifecycle (dual-token rotation), server-side session storage, and login attempt throttling/monitoring |
 | `Auth.SecondFactor` | `has_second_factor?/1` (TOTP or a key, ADR 0093), the sign-in factor steps, TOTP enrollment, encryption/decryption of secrets, QR code generation, and recovery code management |
-| `Auth.Reauthentication` | Step-up re-authentication from an authenticated session (password, plus TOTP when enabled; no recovery codes); feeds the per-account login throttle |
+| `Auth.Reauthentication` | Step-up re-authentication from an authenticated session (password, plus a TOTP code or a security-key assertion when the account has a second factor; no recovery codes); feeds the per-account login throttle |
 | `Auth.WebAuthn` | FIDO2/WebAuthn credential registration and authentication (security keys and passkeys, a second factor on their own, ADR 0093); `verify_assertion/2`; ETS-backed challenge lifecycle |
 | `Auth.Invites` | Invite-only registration logic, quota management, and admin-issued invites |
 | `Auth.Profiles` | User preference updates: display name, bio, signature, profile fields, avatar association, and notification settings |
@@ -248,6 +248,32 @@ for re-verification, with `return_to` set to the requested admin path and query
 (read from the `:uri` connect info), so verification lands back on that page.
 With no usable `return_to` it lands on the dashboard, `/admin`.
 
+Admins can verify using either **TOTP** (time-based one-time password) or a
+registered **WebAuthn security key or passkey** (FIDO2). Both methods set the
+same `admin_totp_verified_at` session key on success. An admin with only a key
+is asked for the key; one with neither is sent to `/profile/security` to set a
+second factor up (ADR 0093).
+
+Sudo attempts are limited to **5 per 15 minutes per user** by
+`RateLimits.check_admin_sudo/1`, hit before the code or assertion is checked.
+The bucket is keyed on the user id, so the lockout survives a discarded cookie
+and cannot be spread across source IPs; the cookie's `admin_totp_attempts`
+counter remains as defense in depth. WebAuthn assertions additionally fail with
+`:sign_count_regressed` when the authenticator's signature counter does not
+advance past the stored value (`WebAuthn.sign_count_advanced?/2`), the
+specified signal of a cloned credential; authenticators that never implement a
+counter (both sides `0`) are exempt.
+
+| Aspect | Detail |
+|--------|--------|
+| Timeout | 10 minutes (`@admin_totp_timeout_seconds 600`) |
+| Methods | TOTP code (NimbleTOTP) or WebAuthn security key or passkey (wax_) |
+| Live session | Admin routes use `:admin` live_session (separate from `:authenticated`) |
+| Moderators | Pass through without re-verification (hook skips non-admin users) |
+| Lockout | 5 failed attempts lock admin out of admin pages (session NOT dropped) |
+| Verification page | `/admin/verify` stays in `:authenticated` to avoid redirect loops |
+| Session key | `admin_totp_verified_at` — Unix timestamp set on successful verification |
+
 ### Announcements and the Contact Setting (Phase 7B)
 
 An admin posts an announcement at `/admin/announcements`
@@ -295,35 +321,9 @@ pending and failed jobs through `DeliveryStats.paginate_actionable_jobs/1`,
 filtered by the job's stored `domain` with equality (`?domain=`). Retry and
 abandon are conditional updates from the states they make sense in; the
 per-domain bulk actions act on the filtered domain only, and
-`DeliveryCircuits.close/1` deletes an open circuit's row. Bulk abandon and
-closing a circuit are logged (`abandon_deliveries`,
-`close_delivery_circuit`).
-
-Admins can verify using either **TOTP** (time-based one-time password) or a
-registered **WebAuthn security key or passkey** (FIDO2). Both methods set the
-same `admin_totp_verified_at` session key on success. An admin with only a key
-is asked for the key; one with neither is sent to `/profile/security` to set a
-second factor up (ADR 0093).
-
-Sudo attempts are limited to **5 per 15 minutes per user** by
-`RateLimits.check_admin_sudo/1`, hit before the code or assertion is checked.
-The bucket is keyed on the user id, so the lockout survives a discarded cookie
-and cannot be spread across source IPs; the cookie's `admin_totp_attempts`
-counter remains as defense in depth. WebAuthn assertions additionally fail with
-`:sign_count_regressed` when the authenticator's signature counter does not
-advance past the stored value (`WebAuthn.sign_count_advanced?/2`), the
-specified signal of a cloned credential; authenticators that never implement a
-counter (both sides `0`) are exempt.
-
-| Aspect | Detail |
-|--------|--------|
-| Timeout | 10 minutes (`@admin_totp_timeout_seconds 600`) |
-| Methods | TOTP code (NimbleTOTP) or WebAuthn security key or passkey (wax_) |
-| Live session | Admin routes use `:admin` live_session (separate from `:authenticated`) |
-| Moderators | Pass through without re-verification (hook skips non-admin users) |
-| Lockout | 5 failed attempts lock admin out of admin pages (session NOT dropped) |
-| Verification page | `/admin/verify` stays in `:authenticated` to avoid redirect loops |
-| Session key | `admin_totp_verified_at` — Unix timestamp set on successful verification |
+`DeliveryCircuits.close/1` deletes an open circuit's row. Retrying, abandoning and
+closing a circuit are logged (`retry_deliveries`, `abandon_deliveries`,
+`close_delivery_circuit`; [ADR 0106](adr/0106-retrying-a-delivery-is-logged.md)).
 
 ### Step-up Re-authentication
 
@@ -333,7 +333,8 @@ admin session could register its own key and pass `/admin/verify`
 ([ADR 0022](adr/0022-step-up-reauthentication-for-second-factor-changes.md)).
 
 - `Auth.verify_reauthentication/5` (`Baudrate.Auth.Reauthentication`) checks
-  the password, plus an unused TOTP code when TOTP is enabled (see TOTP Code
+  the password, plus an unused TOTP code or a security-key assertion when the
+  account has a second factor (see TOTP Code
   Verification). Recovery codes are never accepted. Failures are recorded with
   `factor: "reauth"` and never send `totp_login_failed`, because this form does
   not say which factor was wrong.
@@ -724,8 +725,8 @@ page until 6E-1.
 | `/profile` | `ProfileLive` | Avatar, display name, bio, profile fields, signature — what other people see |
 | `/profile/security` | `ProfileSecurityLive` | 2FA, password, security keys, recovery codes and contacts, sessions; the step-up unlock |
 | `/profile/notifications` | `ProfileNotificationsLive` | Browser push, per-type notification preferences |
-| `/profile/privacy` | `ProfilePrivacyLive` | DM access, blocked and muted accounts |
-| `/profile/account` | `ProfileAccountLive` | Languages, time zone, links to data export, list import and account move |
+| `/profile/privacy` | `ProfilePrivacyLive` | DM access, follower approval and discoverability, blocked and muted accounts, muted servers and words |
+| `/profile/account` | `ProfileAccountLive` | Languages, time zone, links to data export, list import and account move, account deletion |
 
 No state is shared between them: moving from one to another remounts, which
 also drops the five-minute security unlock — as a reload always has. Account
@@ -1012,7 +1013,11 @@ use runtime `Application.app_dir/2` calls, not compile-time module attributes.
 ### Drafts / Autosave
 
 Article and comment forms auto-save drafts to `localStorage` via a generic
-`DraftSaveHook` (Phoenix LiveView JS hook). No server-side storage is needed.
+`DraftSaveHook` (Phoenix LiveView JS hook). Every form keeps this browser copy.
+A **new article** is also saved to the member's account in `article_drafts`
+(`Content.Drafts`, [ADR 0062](adr/0062-a-draft-is-kept-in-two-places-on-purpose.md)):
+at most 20 per member, listed on `/drafts`, readable only by their owner, and
+purged after 90 days untouched.
 
 **How it works:**
 
@@ -1029,10 +1034,10 @@ Article and comment forms auto-save drafts to `localStorage` via a generic
 
 | Context | Key | Fields |
 |---------|-----|--------|
-| New article | `draft:article:new` | `article[title]`, `article[body]` |
-| Edit article | `draft:article:edit:{slug}` | `article[title]`, `article[body]` |
-| Top-level comment | `draft:comment:{article_id}` | `comment[body]` |
-| Reply to comment | `draft:comment:{article_id}:reply:{comment_id}` | `comment[body]` |
+| New article | `draft:u{user_id}:article:new` | `article[title]`, `article[body]` |
+| Edit article | `draft:u{user_id}:article:edit:{slug}` | `article[title]`, `article[body]` |
+| Top-level comment | `draft:u{user_id}:comment:{article_id}` | `comment[body]` |
+| Reply to comment | `draft:u{user_id}:comment:{article_id}:reply:{comment_id}` | `comment[body]` |
 
 **Data attributes on the form element:**
 
@@ -1117,7 +1122,7 @@ Authors and admins can remove an article from specific boards via
 
 Comments are threaded via `parent_id` (self-referential) and belong to an
 article. A page of twenty root comments loads at most 300 replies, 100 under any
-one comment, and "Show more replies" adds as much again up to four times
+one comment, and "Show more replies" adds as much again, up to 1,200 in all
 ([ADR 0100](adr/0100-a-page-shows-a-bounded-number-of-replies.md)). Both articles and comments can originate locally (via `user_id`) or
 from remote ActivityPub actors (via `remote_actor_id`). Soft-delete is
 implemented via `deleted_at` timestamps on both articles and comments — and
@@ -1473,7 +1478,7 @@ recipient's own refusal is reported first.
 | Topic | Format | Events |
 |-------|--------|--------|
 | User | `"dm:user:<user_id>"` | `:dm_received`, `:dm_read`, `:dm_message_created` |
-| Conversation | `"dm:conversation:<conversation_id>"` | `:dm_message_created`, `:dm_message_deleted` |
+| Conversation | `"dm:conversation:<conversation_id>"` | `:dm_message_created`, `:dm_message_deleted`, `:link_preview_fetched` |
 
 **Navbar notification badge:** The navbar "Messages" link displays a real-time
 unread count badge when the user has unread DMs. `UnreadDmCountHook` subscribes
@@ -1583,7 +1588,7 @@ a member past their time nor lift one early. `SessionCleaner` only sends the
 "it has ended" notice.
 
 **One gate.** `Auth.ensure_can_interact/1` returns `:ok` or
-`{:error, :banned | :account_suspended | :account_silenced | :account_moved | :terms_not_accepted}`
+`{:error, :banned | :account_deleted | :account_suspended | :account_silenced | :account_moved | :terms_not_accepted}`
 in a single query, and is what every context function calls before it lets an
 account create content or interact — articles, edits, comments, timeline replies,
 likes, boosts, forwards, poll votes, follows, DMs, invites, and display name,
@@ -1941,7 +1946,7 @@ In-app notification system with real-time delivery via PubSub.
 - `article_boosted` — someone boosted your article
 - `comment_boosted` — someone boosted your comment
 - `article_forwarded` — your article was forwarded to another board
-- `moderation_report` — a new moderation report (admins only)
+- `moderation_report` — a new moderation report (admins, global moderators and the board's moderators, except anyone recused, ADR 0097)
 - `admin_announcement` — announcement from an admin
 - `security_key_added` / `security_key_removed` — a WebAuthn key was registered or removed (`data.label`)
 - `totp_enabled` / `totp_disabled` — TOTP was set up or turned off
@@ -1955,7 +1960,7 @@ In-app notification system with real-time delivery via PubSub.
 
 **Account security notices** (the account-security, account-migration and
 `data_export_*` types — `Notification.Notification.security_types/0` is the
-list, and the bullets above are a selection, not all 52 valid types)
+list, and the bullets above are a selection, not every valid type)
 are emitted by the Auth context itself: `WebAuthn.create_webauthn_credential/2`,
 `WebAuthn.delete_webauthn_credential/2`, `SecondFactor.enable_totp/2` and
 `SecondFactor.disable_totp/1` (the latter only when TOTP was on) call
@@ -2085,7 +2090,7 @@ A member deletes their own account from `/profile/account`
 
 | Stage | What happens |
 |-------|--------------|
-| Request | Step-up re-authentication inside the context (password, plus TOTP when on; TOTP itself not required). Staff, board moderators and bots are refused. Every other session is revoked, exports and moves are cancelled (`"account_deleted"`), invite codes revoked, `account_deletion_requested` sent. The page posts `account-deletion-signout-form` to `SessionController.deletion_requested/2`, which ends this session with a flash giving the date. |
+| Request | Step-up re-authentication inside the context (password, plus the second factor when the account has one; a second factor itself is not required). Staff, board moderators and bots are refused. Every other session is revoked, exports and moves are cancelled (`"account_deleted"`), invite codes revoked, `account_deletion_requested` sent. The page posts `account-deletion-signout-form` to `SessionController.deletion_requested/2`, which ends this session with a flash giving the date. |
 | Wait | Seven days. Nothing changes publicly. **Signing in cancels it**: `establish_session/3` calls `cancel_pending/2` after the IP-ban check and sends `account_deletion_cancelled`. |
 | Claim | The hourly `SessionCleaner` step claims due rows `pending → executing` and revokes every session. A sign-in against an `executing` row is refused. |
 | Withdraw | Only if the member ticked it: each live article and comment through the ordinary soft-delete path (`deleted_by: user.id`), in batches of 300 per run. |
@@ -2290,7 +2295,7 @@ regular user profile fields).
 - `update_bot/2` — update a bot
 - `delete_bot/1` — delete a bot; its account becomes a tombstone and its posts stay ([ADR 0104](adr/0104-a-deleted-bot-leaves-a-tombstone-too.md))
 - `list_due_bots/0` — bots with `next_fetch_at` nil or in the past
-- `already_posted?/2` — GUID dedup check
+- `already_posted?/3` — GUID and link dedup check
 - `record_syndication_item/3` — records a posted entry in the `bot_syndication_items` dedup ledger. This row is **not** a timeline item: deleting one republishes that entry, which is why retention never touches the table ([ADR 0040](adr/0040-retention-deletes-what-nobody-touched.md)) and why the name no longer says "feed" ([ADR 0041](adr/0041-rss-and-atom-are-syndication.md))
 - `mark_fetch_success/3` / `mark_fetch_error/2` — update fetch state with backoff; the tenth failure in a row switches the bot off and notifies the admins
 - `fetch_now/1` — make an active bot due now; `reset_bot_errors/1` also clears its errors
@@ -2457,8 +2462,9 @@ carries are the same parts) and `Content.Boards.update_board/2`. The publish
 commits with the change (`federate/2`), and there is deliberately no
 debouncing — see the function's own documentation for why.
 
-`Delete(Person)` is not sent, and ships with self-service account deletion
-(6E).
+`Delete(Person)` is sent when an account is deleted
+(`Publisher.publish_actor_deleted/2`, [ADR 0072](adr/0072-a-deleted-account-leaves-a-tombstone.md)), to its
+followers and every other server that has the account on record.
 
 **Content warnings** (ADR 0052) are `summary` + `sensitive` columns on
 `articles`, `comments`, `timeline_items` and `timeline_item_replies`.
@@ -2489,7 +2495,7 @@ wrong.
 
 **Discovery endpoints:**
 - `/.well-known/webfinger` — resolve `acct:site@host` (instance actor), `acct:user@host` (user), or `acct:board-slug@host` (board, also accepts `!` prefix for Lemmy compat); site and board responses include `properties` with actor type (`"Organization"` / `"Group"`)
-- `/.well-known/nodeinfo` → `/nodeinfo/2.1` — instance metadata
+- `/.well-known/nodeinfo` → `/nodeinfo/2.0` and `/nodeinfo/2.1` — instance metadata
 
 **Outbound endpoints** (content-negotiated: JSON-LD for AP/JSON clients, HTML redirect otherwise):
 - `/ap/users/:username` — Person actor with publicKey, inbox, outbox, published, icon
@@ -2593,6 +2599,10 @@ fetches, media cache warming, link previews).
 - `Announce` (board actor) — board announces articles to board followers
 - `Announce` / `Undo(Announce)` (user actor) — enqueued when a local user boosts/unboosts an article or comment; delivered to the **booster's** followers (not the article author's followers)
 - `Update(Article)` — enqueued when a local article is edited
+- `Create(Note)` / `Update(Note)` / `Delete` — a local comment is posted, edited or deleted
+- `Like` / `Undo(Like)` — a local user likes or unlikes an article, comment or timeline item
+- `Create(Note)` with `name` — a vote on a remote poll; a closed local poll publishes its final counts once (`Publisher.publish_poll_closed/2`)
+- `Delete(Person)` — an account is deleted (ADR 0072)
 - `Create(Note)` — DM to remote actor, delivered to personal inbox (not shared inbox) for privacy
 - `Delete(Tombstone)` — DM deletion, delivered to remote recipient's personal inbox
 - `Reject(Follow)` / `Undo(Follow)` — sent when a user blocks a remote actor, to end the actor's follow of the user and the user's follow of the actor (`Federation.sever_remote_follows/2`). No `Block` activity is ever sent (ADR 0026)
@@ -2609,17 +2619,17 @@ fetches, media cache warming, link previews).
 - Job deduplication: partial unique index on `(inbox_url, actor_uri, activity_id)` for pending/failed jobs, so the same activity is queued once per inbox while different activities are all queued. `activity_id` is the activity's `id` (SHA-256 of the JSON when absent; older pending rows may still hold the MD5 the 2026-09 backfill wrote), set by `DeliveryJob.create_changeset/2`. The index once omitted `activity_id` and silently dropped every later activity from an actor to an inbox while one job was pending or retrying
 - `KeyStore.ensure_user_keypair/1` must be called before enqueuing any signed delivery — ensures the user has an RSA keypair for HTTP Signature signing
 
-**Followers collection endpoints** (paginated with `?page=N`):
+**Followers collection endpoints** (paginated with `?page=true`, then `max_id`):
 - `/ap/users/:username/followers` — paginated `OrderedCollection` of follower URIs
 - `/ap/boards/:slug/followers` — paginated `OrderedCollection` (public boards only, 404 for private)
 
-**Following collection endpoints** (paginated with `?page=N`):
+**Following collection endpoints** (paginated with `?page=true`, then `max_id`):
 - `/ap/users/:username/following` — paginated `OrderedCollection` of accepted followed actor URIs
 - `/ap/boards/:slug/following` — paginated `OrderedCollection` of accepted board follow actor URIs
 
 **User outbound follows**:
 - `Federation.lookup_remote_actor/1` — WebFinger + actor fetch by `@user@domain` or actor URL
-- `Federation.follow_remote_actor/3` / `unfollow_remote_actor/2` (and `follow_remote_actor_as_board/2` / `unfollow_remote_actor_as_board/2`) — create or delete the follow and queue `Follow` / `Undo(Follow)` in one transaction; what the LiveViews call
+- `Federation.follow_remote_actor/3` / `unfollow_remote_actor/2` (and `follow_remote_actor_as_board/3` / `unfollow_remote_actor_as_board/2`) — create or delete the follow and queue `Follow` / `Undo(Follow)` in one transaction; what the LiveViews call
 - `Federation.create_user_follow/2` — create pending follow record, returns AP ID
 - `Federation.accept_user_follow/1` / `reject_user_follow/1` — state transitions on Accept/Reject
 - `Federation.delete_user_follow/2` — delete follow record (unfollow)
@@ -2657,7 +2667,7 @@ fetches, media cache warming, link previews).
 
 **Local user follows**:
 - `user_follows.followed_user_id` — nullable FK to `users`, with check constraint (exactly one of `remote_actor_id`/`followed_user_id`)
-- `Federation.create_local_follow/2` — auto-accepted immediately, no AP delivery
+- `Federation.create_local_follow/3` — accepted at once, or pending when the followed member approves followers (ADR 0073); no AP delivery
 - `Federation.delete_local_follow/2` / `get_local_follow/2` / `local_follows?/2`
 - `/search` — "Users" tab with local user search, follow/unfollow buttons; "Boards" tab with board search by name/description
 - `/following` — shows both local and remote follows with Local/Remote badges
@@ -2831,11 +2841,11 @@ Exposed via `Federation.fetch_remote_object/1` (preview) and `Federation.lookup_
 - Content size limits (256 KB AP payload, 64 KB article body enforced in all changesets)
 - Instance blocks, with a reason and an author, applied to inbound activities,
   outbound delivery, and every outbound fetch (ADR 0030)
-- SSRF-safe remote fetches — DNS-pinned connections prevent DNS rebinding; manual redirect following with IP validation at each hop; HTTPS only. `HTTPClient.private_ip?/1` rejects, across IPv4 and IPv6:
+- SSRF-safe remote fetches — DNS-pinned connections prevent DNS rebinding; manual redirect following with IP validation at each hop; HTTPS on port 443 only. `HTTPClient.private_ip?/1` rejects, across IPv4 and IPv6:
   - private, loopback, CGNAT, link-local, multicast and reserved space (`10/8`, `172.16/12`, `192.168/16`, `127/8`, `0/8`, `100.64/10`, `169.254/16`, `224/4` and above)
-  - IPv4 special-purpose ranges that are not globally routable: IETF protocol assignments (`192.0.0/24`), TEST-NET-1/2/3 (`192.0.2/24`, `198.51.100/24`, `203.0.113/24`), and benchmarking (`198.18/15`, which is routed to lab equipment on some networks)
-  - IPv6 `::`, `::1`, `fc00::/7`, `fe80::/10`, `ff00::/8`, the documentation prefix `2001:db8::/32`, and the discard-only prefix `100::/64`
-  - **tunnelled IPv4**, by decoding the embedded address and re-checking it: IPv4-mapped (`::ffff:0:0/96`), NAT64 (`64:ff9b::/96`), IPv4-compatible (`::a.b.c.d`), and 6to4 (`2002::/16`). Teredo (`2001::/32`) obfuscates its embedded address rather than carrying it plainly, so the prefix is refused outright — an ActivityPub peer has no business being reachable only through a Teredo relay.
+  - IPv4 special-purpose ranges that are not globally routable: IETF protocol assignments (`192.0.0/24`), TEST-NET-1/2/3 (`192.0.2/24`, `198.51.100/24`, `203.0.113/24`), 6to4 relay anycast (`192.88.99/24`), and benchmarking (`198.18/15`, which is routed to lab equipment on some networks)
+  - IPv6 `::`, `::1`, `fc00::/7`, `fe80::/10`, `fec0::/10`, `ff00::/8`, the documentation prefixes `2001:db8::/32` and `3fff::/20`, `5f00::/16`, and the discard-only prefix `100::/64`
+  - **tunnelled IPv4**, by decoding the embedded address and re-checking it: IPv4-mapped (`::ffff:0:0/96`), IPv4-translated (`::ffff:0:a.b.c.d`), NAT64 (`64:ff9b::/96`), IPv4-compatible (`::a.b.c.d`), and 6to4 (`2002::/16`). Teredo (`2001::/32`) obfuscates its embedded address rather than carrying it plainly, so the prefix is refused outright, as is the local-use NAT64 prefix `64:ff9b:1::/48` — an ActivityPub peer has no business being reachable only through a Teredo relay.
 - Per-domain rate limiting (60 req/min per remote domain)
 - Real client IP extraction — `RealIp` plug reads from configurable proxy header (e.g., `x-forwarded-for`) for accurate per-IP rate limiting behind reverse proxies; honored only when the immediate peer matches the `trusted_proxies` allow-list (exact IPs or CIDR ranges) so untrusted peers cannot spoof their IP. Fail closed: an unconfigured allow-list defaults to loopback only and an empty list trusts nobody, configurable at runtime via `BAUDRATE_TRUSTED_PROXIES`
 - Private keys encrypted at rest with AES-256-GCM
@@ -2856,7 +2866,7 @@ See [`doc/api.md`](api.md) for the full AP endpoint reference.
 - **Content negotiation** — `application/json`, `application/activity+json`, and `application/ld+json` all return JSON-LD. Content-negotiated endpoints (actors, articles) redirect `text/html` to the web UI.
 - **CORS** — all GET `/ap/*` endpoints return `Access-Control-Allow-Origin: *`. OPTIONS preflight returns 204.
 - **Vary** — content-negotiated endpoints include `Vary: Accept` for proper caching.
-- **Pagination** — outbox, followers, and search collections use AP-spec `OrderedCollectionPage` pagination with `?page=N` (20 items/page). Without `?page`, the root `OrderedCollection` contains `totalItems` and a `first` link.
+- **Pagination** — collections use AP-spec `OrderedCollectionPage` pagination, 20 items a page. The outbox, followers and following page by row id (`?page=true`, then `&max_id=<id>`; replies use `min_id`), and the older `?page=N` is still answered; search uses `?page=N`. Without `?page`, the root `OrderedCollection` contains `totalItems` and a `first` link.
 - **Rate limiting** — 120 requests/min per IP; 429 responses are JSON (`{"error": "Too Many Requests"}`).
 - **`baudrate:*` extensions** — Article objects include `baudrate:pinned`, `baudrate:locked`, `baudrate:commentCount`, `baudrate:likeCount`. Board actors include `baudrate:parentBoard` and `baudrate:subBoards`.
 - **Enriched actors** — User actors include `published`, `summary` (user bio, plaintext with hashtag linkification), `icon` (avatar as WebP, 48px size), and `attachment` (profile fields as `PropertyValue` entries, schema.org context). Board actors include parent/sub-board links.
@@ -2918,7 +2928,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 
 - Arrows move between `row-list-item` rows, and only there, so an article still scrolls with them; `j`/`k` also step through `comment-content` blocks. A row taller than the window scrolls before the arrows leave it
 - `→` follows the focused row's link (`ROW_LINK` names the classes; a row without one takes focus itself), `←` follows the last `data-key-back` link in `main` or else the site name, `/` goes to the search field or follows `data-key-search`, `?` opens the help
-- Keys are ignored in text fields, in widgets with keys of their own, while a dialog is open and during IME input; `←` and `/` also wait while a textarea holds text. They never send a LiveView event
+- Keys are ignored in text fields, in widgets with keys of their own, while a dialog is open and during IME input; `←` and `/` also wait while a textarea, or a field marked `data-unsent-text`, holds text, and `←` stays with a code block or table that scrolls sideways. They never send a LiveView event
 - `<.keyboard_help>` is a native `<dialog>` in the root layout, outside the LiveView, so no patch closes it. Any `data-keyboard-help` button opens it. Its switch is stored per browser (`phx:keys`)
 
 **Mobile Bottom Navigation:**
@@ -2939,12 +2949,15 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 - `data-focus-target` on primary content containers signals where focus should go after LiveView navigation
 - JS in `app.js` finds the first `[data-focus-target]` inside `<main>` and focuses its first interactive child
 - Skips initial page load and pages with `autofocus` inputs
-- Add `data-focus-target` to list/browse pages; do NOT add to form pages or pages with `autofocus`
+- Add `data-focus-target` to list/browse pages, not to form pages. Beside an `autofocus` input it is inert except on a `?page` change, so a paginated page with a search box carries both
 - **Pagination is shared, never per page.** `<.pagination>` builds the `?page=N` patch links; `BaudrateWeb.PaginationScrollHook`, mounted for every LiveView by `use BaudrateWeb, :live_view`, pushes `scroll-to-top` whenever the page number changes (pager, `push_patch` or back/forward; never on the initial load); the `phx:scroll-to-top` handler in `app.js` scrolls to the pager's `scroll_target` (e.g. `comments-section` on an article) or the page's `[data-focus-target]`, and the focus handler then moves focus into that same element. A new paginated page only needs `<.pagination>` plus `data-focus-target` or `scroll_target`; `test/baudrate_web/pagination_consistency_test.exs` fails without one, if a LiveView pushes `scroll-to-top` itself, or if a LiveView bypasses `use BaudrateWeb, :live_view`. Before v1.19.3 only the board and search pages scrolled, each with its own code
 - Links (`<a>`) get a 2px `focus-visible` inset ring in `base-content` (≥3:1 in every theme) plus a transparent `outline`, so the ring still shows under Windows `forced-colors`
-- **Server-driven focus:** `push_event(socket, "focus", %{id: "…"})` is handled by a global `phx:focus` listener in `app.js` (adds `tabindex="-1"` to non-focusable targets). Use it when an action removes the focused control — destructive admin row actions, setup wizard step changes — so focus lands on the page/section heading instead of `<body>`
+- **Server-driven focus:** `push_event(socket, "focus", %{id: "…"})` is handled by a global `phx:focus` listener in `app.js` (adds `tabindex="-1"` to non-focusable targets). Use it when an action removes the focused control — destructive admin row actions, setup wizard step changes — so focus lands on the page/section heading instead of `<body>`. After an image is removed or an upload cancelled, `Helpers.focus_upload/2` focuses the file input
+- `<.result_status id count>` announces how many rows a filter or search left, on the admin lists. A new filterable list renders it
+- `CoreComponents.muted?/3` says whether a muted word hides an item: an accessible label must not read out what the page has collapsed
+- `SafeHTML.demote_headings/1` moves headings in posts down one level, so `<h1>` stays the page's own
 - LiveView patches strip attributes JS set on server-rendered elements; `app.js` passes a `dom.onBeforeElUpdated` callback that carries over the theme buttons' `aria-pressed`, dropdown `aria-expanded`, the textarea autocomplete attributes, and the Markdown preview's `aria-live`/`aria-busy`
-- Contrast is measured as rendered by `layout_test.exs`, in the Aqua and text mode pairs. A semantic colour chosen as a fill gets a `--color-*-fg` twin in `app.css` when it is too faint as text (`light`, `dark`). Set such a token in a `[data-theme]` block, never in the `textmode` `@plugin` block: that theme is the stylesheet's default (what a browser without JavaScript shows), so its tokens also land on `:root` and every other theme inherits them. `text_mode_theme_test.exs` keeps that default equal to `Setup.default_light_theme/0`
+- Contrast is measured as rendered by `layout_test.exs`, in the Aqua and text mode pairs. A semantic colour chosen as a fill gets a `--color-*-fg` twin in `app.css` when it is too faint as text (`light`, `dark`). Set such a token in a `[data-theme]` block, never in the `aquaosx` `@plugin` block: that theme is the stylesheet's default (what a browser without JavaScript shows), so its tokens also land on `:root` and every other theme inherits them. `text_mode_theme_test.exs` keeps that default equal to `Setup.default_light_theme/0`
 - `prefers-reduced-motion: reduce` disables the card, scroll-to-top, and theme-indicator transitions in `app.css`, and JS scrolling uses `behavior: "auto"`
 
 **Auth hooks:**
@@ -2954,7 +2967,7 @@ The setup wizard uses a separate `:setup` layout (minimal, no navigation).
 | `:require_auth` | Requires valid session; redirects to `/login` if unauthenticated or banned |
 | `:require_admin` | Requires admin role; redirects non-admins to `/` with access denied flash. Must be used after `:require_auth` (needs `@current_user`) |
 | `:require_admin_or_moderator` | Requires admin or moderator role; redirects others to `/` with access denied flash |
-| `:require_admin_totp` | Admin re-verification (10-min sudo mode); non-admin users (e.g. moderators) pass through. Admins without TOTP are redirected to `/profile/security`; admins with expired verification are redirected to `/admin/verify` (supports both TOTP and WebAuthn) |
+| `:require_admin_totp` | Admin re-verification (10-min sudo mode); non-admin users (e.g. moderators) pass through. Admins without a second factor (TOTP or a security key) are redirected to `/profile/security`; admins with expired verification are redirected to `/admin/verify` (supports both TOTP and WebAuthn) |
 | `:optional_auth` | Loads user if session exists; assigns `nil` for guests or banned users (no redirect) |
 | `GuestEventGuard` | On `:public_browsable`, after `:optional_auth`: a guest may send only the events the page lists in `GuestEventGuard`; anything else is halted with a sign-in flash |
 | `:require_password_auth` | Requires password-level auth (for TOTP flow); redirects banned users to `/login` |
@@ -3055,8 +3068,10 @@ drops the session (`configure_session(drop: true)`), and a language preference
 that resets itself at sign-out reads as a bug rather than as privacy. Pressing
 **Match my browser** deletes it.
 
-Theme and font-size preferences are **not** cookies — they live in the
-browser's `localStorage` and never reach the server.
+Theme, font size, the keyboard switch (`phx:keys`), the collapsed Markdown
+toolbar, unsent drafts and a guest's dismissed announcements are **not** cookies:
+they live in the browser's `localStorage`. Only a draft's text reaches the
+server, when it is posted or autosaved to the account.
 
 ActivityPub GET requests use the `:activity_pub` pipeline:
 
@@ -3155,6 +3170,7 @@ Baudrate.Supervisor (one_for_one)
 ├── Baudrate.Federation.TaskSupervisor      # Delivery and inbound processing tasks, best-effort background work
 ├── Baudrate.Federation.DomainBlockCache    # ETS cache for domain blocking decisions
 ├── Baudrate.Auth.IpBanCache                # ETS cache of IP bans, read on every registration and sign-in
+├── Baudrate.Moderation.ContentFilterCache  # ETS cache of content filters, read on every post and inbound object
 ├── Baudrate.Federation.DeliveryWorker      # Delivery queue: woken on commit (own LISTEN connection), polls every 60s
 ├── Baudrate.Federation.InboundWorker       # Inbound queue: woken by the inbox, polls every 30s
 ├── Baudrate.Federation.StaleActorCleaner   # Daily stale remote actor cleanup
@@ -3212,9 +3228,9 @@ encapsulates topic naming and broadcast logic.
 | Topic | Format | Events |
 |-------|--------|--------|
 | Board | `"board:<board_id>"` | `:article_created`, `:article_deleted`, `:article_updated`, `:article_pinned`, `:article_unpinned`, `:article_locked`, `:article_unlocked` |
-| Article | `"article:<article_id>"` | `:comment_created`, `:comment_updated`, `:comment_deleted`, `:article_deleted`, `:article_updated` |
-| DM User | `"dm:user:<user_id>"` | `:dm_received`, `:dm_message_created` |
-| DM Conversation | `"dm:conversation:<conversation_id>"` | `:dm_message_created`, `:dm_message_deleted` |
+| Article | `"article:<article_id>"` | `:comment_created`, `:comment_updated`, `:comment_deleted`, `:article_deleted`, `:article_updated`, `:link_preview_fetched` |
+| DM User | `"dm:user:<user_id>"` | `:dm_received`, `:dm_read`, `:dm_message_created` |
+| DM Conversation | `"dm:conversation:<conversation_id>"` | `:dm_message_created`, `:dm_message_deleted`, `:link_preview_fetched` |
 
 **Message format:** `{event_atom, %{id_key: id}}` — only IDs are broadcast,
 no user content. Subscribers re-fetch data from the database to respect
@@ -3253,6 +3269,9 @@ end
 
 Handles client-side image cropping for avatar uploads. Attached to the crop
 container on the profile page.
+
+Buttons with `data-crop-step` move and resize the crop box, for anyone who cannot
+drag it.
 
 ### `ScrollBottomHook`
 
@@ -3336,9 +3355,10 @@ Source: `assets/js/hashtag_autocomplete_hook.js`, `lib/baudrate_web/live/autocom
 
 ### `PushManagerHook`
 
-Manages Web Push subscription lifecycle. Attached to a `<div>` on the profile
-page. On mount, registers the service worker (`/service_worker.js`), checks
-existing subscription state, and reports `push_support` to the server.
+Manages Web Push subscription lifecycle. Attached on
+`/profile/notifications`. On mount it waits for the service worker `app.js`
+registered (`navigator.serviceWorker.ready`), checks the existing subscription,
+and reports `push_support` to the server.
 
 Handles `subscribe_push` (request permission → `pushManager.subscribe` →
 POST `/api/push-subscriptions`) and `unsubscribe_push` (unsubscribe → DELETE
@@ -3376,9 +3396,9 @@ beyond OTP `:crypto`.
 
 1. Admin generates VAPID keys in Settings (stored encrypted in `settings` table)
 2. `root.html.heex` emits VAPID public key as `<meta name="vapid-public-key">`
-3. `PushManagerHook` registers service worker and subscribes to push
+3. `PushManagerHook` takes the registered service worker and subscribes to push
 4. Browser sends `PushSubscription` (endpoint, p256dh, auth) to server
-5. On notification creation, `maybe_send_push/1` checks user preferences
+5. On notification creation, `maybe_send_push/2` checks user preferences
 6. `WebPush.deliver_notification/1` encrypts the payload and POSTs to the
    push service via `Federation.HTTPClient.post_raw/3` — the same SSRF
    guard and DNS-pinned transport used for federation delivery, so a
@@ -3534,7 +3554,7 @@ many visitors cannot combine against one server.
 
 ### Syndication Feeds (RSS / Atom)
 
-RSS 2.0 and Atom 1.0 feeds are available at three scopes:
+RSS 2.0 and Atom 1.0 feeds are available at four scopes:
 
 | Endpoint | Format | Scope |
 |----------|--------|-------|
@@ -3704,6 +3724,8 @@ images ([ADR 0027](adr/0027-ci-runs-in-a-pinned-attested-image.md),
 | Test (4 partitions) | `baudrate-ci` | format check, `compile --warnings-as-errors`, `mix lint`, `mix test --partitions 4 --seed 9527` |
 | Browser tests | `baudrate-ci` | `mix assets.build`, then `mix test --only feature` (Wallaby + Selenium + headless Firefox ESR); failure screenshots and the Selenium log are uploaded |
 | Security checks | `baudrate-ci` | `mix sobelow --config`, `mix deps.audit` and `cargo audit` ([Security checks](#security-checks)) |
+| Static checks | `baudrate-ci` | `mix gettext.extract --check-up-to-date`, Dialyzer, clippy and `cargo test` for the NIF crates, `ansible-lint` |
+| Coverage | `baudrate-ci` | merges the four partitions' coverage into one report; no threshold |
 | Release build | `baudrate-build` | `ci/release/build.sh`, then `ci/release/smoke-test.sh` against PostgreSQL 17: the production release, built and started exactly as `release.yml` does before publishing one |
 
 **When it runs.** Pushes to `current`, and pull requests to `current` or
@@ -3712,7 +3734,8 @@ images ([ADR 0027](adr/0027-ci-runs-in-a-pinned-attested-image.md),
 - **Pushes to `main`.** It moves only by `--ff-only` merge from `current` at a
   release, so the SHA has already passed; a run there would only repeat it.
 - **Documentation-only pushes** (`paths-ignore`: `doc/**`, `**.md`, `LICENSE`).
-  Nothing under `test/` reads those files. The filter skips a push only when
+  Only `test/doc/` reads those files (the ADR index and the spec index), so run
+  `mix test test/doc` before a docs-only push. The filter skips a push only when
   *every* changed file matches, so a commit touching docs and code still runs —
   and a release commit runs, because it also changes `mix.exs`.
 - **Superseded runs**, cancelled by the workflow's `concurrency` group
@@ -3893,7 +3916,7 @@ run production's major version in a container and point the suite at it with
 `PGHOST` and `PGPORT`; `config/test.exs` passes both to the Repo:
 
 ```bash
-podman run -d --rm --name baudrate-pg15 -p 127.0.0.1:5433:5432 \
+podman run -d --rm --name baudrate-pg17 -p 127.0.0.1:5433:5432 \
   -e POSTGRES_USER=baudrate_db_user -e POSTGRES_PASSWORD=baudrate_database \
   postgres:17 -c max_connections=400    # 4 local partitions exceed the default 100
 

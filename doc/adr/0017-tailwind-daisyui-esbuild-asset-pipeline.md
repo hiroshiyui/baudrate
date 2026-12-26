@@ -1,6 +1,6 @@
 # 0017 — Tailwind + DaisyUI + esbuild, with no Node.js in the build
 
-- **Status:** Accepted
+- **Status:** Accepted; the "no server-side draft storage" bullet amended by [0062](0062-a-draft-is-kept-in-two-places-on-purpose.md)
 - **Date:** Recorded retroactively 2026-08-09
 
 ## Context

@@ -9,7 +9,7 @@ Ansible automation for provisioning Baudrate servers.
 - **GPG key** for encrypting/decrypting secrets
 - **Ansible collections:**
   ```bash
-  ansible-galaxy collection install community.general community.postgresql community.sops
+  ansible-galaxy collection install ansible.posix community.general community.postgresql community.sops
   ```
 - **Target server:** Debian 13 (Trixie, `debian_version`) with SSH access; see
   [Upgrading the Debian release](#upgrading-the-debian-release) to move on
@@ -45,10 +45,13 @@ Ansible automation for provisioning Baudrate servers.
    ```bash
    cd ansible
    cp inventory/group_vars/all.sops.yml.example inventory/group_vars/all.sops.yml
+   sops --encrypt --in-place inventory/group_vars/all.sops.yml
    sops inventory/group_vars/all.sops.yml
    ```
 
-   This opens your `$EDITOR` with the decrypted file. Set
+   The second command opens your `$EDITOR` with the decrypted file. Replace every
+   `CHANGE_ME`, or delete the `secret_key_base` and `installation_key` lines to have
+   them generated: a value left as `CHANGE_ME` counts as set, and is public. Set
    `postgres_db_password` to a strong value, save, and exit. SOPS
    encrypts it automatically on save.
 

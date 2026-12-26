@@ -1,6 +1,6 @@
 # 0014 — ETS caches for settings, boards and domain blocks
 
-- **Status:** Accepted
+- **Status:** Accepted; domain blocks are rows since, amended by [0030](0030-domain-blocks-are-rows-and-hiding-is-reversible.md)
 - **Date:** Recorded retroactively 2026-08-09
 
 ## Context

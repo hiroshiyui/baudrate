@@ -400,7 +400,7 @@ GET /ap/users/:username
 | `summary` | string | The user's profile **bio**, HTML-escaped with newlines as `<br>` (optional). `users.signature` is never federated |
 | `published` | ISO 8601 | Account creation timestamp |
 | `icon` | Image | Avatar as WebP (optional, present if user has avatar) |
-| `attachment` | array | Profile fields as `schema:PropertyValue` objects (optional) — which is why Person actors carry a third `@context` entry |
+| `attachment` | array | Profile fields as `schema:PropertyValue` objects (optional) — which is why every actor carries a third `@context` entry |
 | `following` | URI | Following collection URL |
 | `alsoKnownAs` | array of URIs | Account aliases, for migration (optional, ADR 0025) |
 | `movedTo` | URI | The account this one moved to (optional, ADR 0025) |
@@ -443,7 +443,8 @@ GET /ap/boards/:slug
 {
   "@context": [
     "https://www.w3.org/ns/activitystreams",
-    "https://w3id.org/security/v1"
+    "https://w3id.org/security/v1",
+    {"baudrate": "https://github.com/hiroshiyui/baudrate/ns#", "...": "..."}
   ],
   "id": "https://example.com/ap/boards/general",
   "type": "Group",
@@ -504,7 +505,8 @@ GET /ap/site
 {
   "@context": [
     "https://www.w3.org/ns/activitystreams",
-    "https://w3id.org/security/v1"
+    "https://w3id.org/security/v1",
+    {"baudrate": "https://github.com/hiroshiyui/baudrate/ns#", "...": "..."}
   ],
   "id": "https://example.com/ap/site",
   "type": "Organization",
@@ -671,7 +673,10 @@ whose `visibility` is not `public`/`unlisted`.
 
 ```json
 {
-  "@context": "https://www.w3.org/ns/activitystreams",
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    {"baudrate": "https://github.com/hiroshiyui/baudrate/ns#", "...": "..."}
+  ],
   "id": "https://example.com/ap/comments/42",
   "type": "Note",
   "url": "https://example.com/comments/42",
@@ -735,7 +740,10 @@ its own so a remote client can address a vote to it. Both carry the same `id`.
 
 ```json
 {
-  "@context": "https://www.w3.org/ns/activitystreams",
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    {"baudrate": "https://github.com/hiroshiyui/baudrate/ns#", "...": "..."}
+  ],
   "id": "https://example.com/ap/polls/7",
   "type": "Question",
   "name": "Hello World",
@@ -1174,7 +1182,7 @@ for reply-chain walks or object fetches.
 | 413 | `{"error": "Payload too large"}` | Body over 256 KB |
 | 415 | `{"error": "Unsupported Media Type"}` | `Content-Type` is not an AP JSON type |
 | 422 | `{"error": "Unprocessable"}` | Failed **admission**: malformed activity, an activity `id` on a different host from the actor, a blocked domain, a suspended actor, claiming to be a local actor, or a signer/actor mismatch |
-| 429 | `{"error": "Rate limited"}` | Per-IP or per-domain rate limit exceeded |
+| 429 | `{"error": "Too Many Requests"}` or `{"error": "Rate limited"}` | The per-IP limit, or the per-domain inbox limit, exceeded |
 
 **What a handler makes of the activity is never reported to the sender.** A
 refusal after storage — a non-federated board, a locked or deleted article, a
@@ -1230,7 +1238,7 @@ target host, and a failed fetch is not retried for ten minutes.
 
 | Activity | Object type | Effect |
 |----------|-------------|--------|
-| `Follow` | actor URI | Creates follower relationship; auto-accepted with `Accept(Follow)` |
+| `Follow` | actor URI | Creates a follower relationship, accepted at once with `Accept(Follow)` unless the member approves followers manually: then it is a pending request and no `Accept` is sent until they approve. A non-federated board, an account the member blocked, or a deleted account answers `Reject` |
 | `Undo` | `Follow` | Removes follower relationship |
 | `Create` | `Article`, `Page` or `Question` | Creates remote article in target board (a `Question` becomes an article with an attached poll; at most 20 options) |
 | `Create` | `Note` (vote) | A Note whose `name` matches an option of the poll named by `inReplyTo` is counted as a poll vote, not a comment; one vote per actor on a single-choice poll |
@@ -1244,12 +1252,12 @@ target host, and a failed fetch is not retried for ten minutes.
 | `Update` | `Question` | Refreshes a remote poll's vote and voter counts |
 | `Update` | `Person` or `Group` | Refreshes cached remote actor profile |
 | `Delete` | content URI or `Tombstone` | Soft-deletes matching article, comment, or DM (authorship verified). A post on the signer's host that quoted a local article loses its quote stamp |
-| `Delete` | actor URI | Removes all follower relationships for the deleted actor |
+| `Delete` | actor URI | Removes the deleted actor's follower relationships, soft-deletes their articles, comments and direct messages, and cleans up their timeline items |
 | `Flag` | array of URIs | Creates a moderation report |
 | `Block` | actor URI | Logged for informational purposes |
 | `Undo` | `Block` | Logged for informational purposes |
-| `Accept` | `Follow` | Marks a pending outbound user follow as accepted |
-| `Reject` | `Follow` | Marks a pending outbound user follow as rejected |
+| `Accept` | `Follow` | Marks a pending outbound user or board follow as accepted |
+| `Reject` | `Follow` | Marks a pending outbound user or board follow as rejected |
 | `QuoteRequest` | article URI (`object`), quoting post (`instrument`, a URI or an embedded object) | Approves a quote of a local article: stores a stamp and answers `Accept` with `result` naming [its URI](#quote-authorization), signed by the article's author. The quoting post must be on the signer's host. An actor the author blocked, or an article by a deleted account, gets `Reject(QuoteRequest)`. A request for an article that does not federate or is deleted is dropped without an answer |
 | `Move` | actor URI (`target`) | Migrates local users' follows to the target actor. Authorized only when the signer is the Move `actor` **and** the target's `alsoKnownAs` claims the moving actor; otherwise rejected |
 
@@ -1313,6 +1321,7 @@ switched off entirely, `/ap/*` answers 404 with an empty body.
 | 400 | Bad request (missing required parameter, invalid JSON) |
 | 401 | Unauthorized (invalid HTTP Signature, or authorized fetch enabled without signature) |
 | 404 | Not found (resource doesn't exist, private, or federation disabled) |
+| 410 | Gone: a deleted account. The actor answers with its `Tombstone`, its collections and WebFinger with `{"error": "Gone"}` |
 | 413 | Payload too large (inbox POST body exceeds 256 KB) |
 | 415 | Unsupported media type (inbox POST with non-AP content type) |
 | 422 | Unprocessable entity — the activity failed inbox admission (see [Inbox Responses](#inbox-responses)) |
@@ -1334,6 +1343,8 @@ Rate-limited responses return `429 Too Many Requests` with:
   "error": "Too Many Requests"
 }
 ```
+
+The per-domain inbox limit says `"Rate limited"` instead.
 
 **Failure mode:** Rate limiting fails open — if the rate-limit backend (ETS)
 encounters an error, the request is allowed through.

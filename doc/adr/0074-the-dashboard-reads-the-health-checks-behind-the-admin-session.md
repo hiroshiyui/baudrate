@@ -1,6 +1,6 @@
 # 0074 — The dashboard reads the health checks behind the admin session
 
-- **Status:** Accepted
+- **Status:** Accepted; "not logged" in decision 4 amended by [0106](0106-retrying-a-delivery-is-logged.md)
 - **Date:** 2026-09-24
 - **Deciders:** Baudrate maintainers
 - **Refines** [0035](0035-operational-visibility-stays-on-the-host.md): the

@@ -19,8 +19,8 @@ on:
   push:
     # `main` is never pushed to directly — it moves only by `--ff-only` merge
     # from `current` at a release, so a push run there re-tests the SHA that
-    # passed minutes earlier. Documentation carries no test (nothing under
-    # `test/` reads `doc/**` or the repository README), and `paths-ignore`
+    # passed minutes earlier. Of the tests, only `test/doc/` reads
+    # `doc/**` (run it before a docs-only push), and `paths-ignore`
     # skips a push only when *every* changed file matches it, so a commit
     # touching docs and code still runs.
     branches: [ "current" ]

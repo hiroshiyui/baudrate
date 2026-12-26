@@ -33,10 +33,10 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0011](0011-role-levels-for-board-authorization.md) | Ordered role levels plus per-board minimums for authorization | Accepted, except the configurable-capabilities half, superseded by [0042](0042-roles-are-ordered-and-capabilities-are-not-configurable.md) |
 | [0012](0012-rate-limiting-behaviour-and-failure-modes.md) | Hammer/ETS rate limiting behind a behaviour, with explicit failure modes | Accepted |
 | [0013](0013-database-backed-delivery-queue.md) | A database-backed delivery queue instead of a job framework | Accepted |
-| [0014](0014-ets-caches-for-settings-and-boards.md) | ETS caches for settings, boards and domain blocks | Accepted |
+| [0014](0014-ets-caches-for-settings-and-boards.md) | ETS caches for settings, boards and domain blocks | Accepted; amended by [0030](0030-domain-blocks-are-rows-and-hiding-is-reversible.md) |
 | [0015](0015-soft-deletion.md) | Soft deletion via `deleted_at` | Accepted; tables renamed by [0039](0039-the-personal-stream-is-a-timeline.md); articles and comments purged after 90 days by [0040](0040-retention-deletes-what-nobody-touched.md), direct messages never |
 | [0016](0016-authorization-at-the-context-boundary.md) | Enforce authorization at the context boundary, not in LiveViews | Accepted; tables renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
-| [0017](0017-tailwind-daisyui-esbuild-asset-pipeline.md) | Tailwind + DaisyUI + esbuild, with no Node.js in the build | Accepted |
+| [0017](0017-tailwind-daisyui-esbuild-asset-pipeline.md) | Tailwind + DaisyUI + esbuild, with no Node.js in the build | Accepted; amended by [0062](0062-a-draft-is-kept-in-two-places-on-purpose.md) |
 | [0018](0018-semantic-ids-and-classes-for-accessibility.md) | Every meaningful element carries a semantic `id` / `class` | Accepted |
 | [0019](0019-gettext-i18n-no-bare-strings.md) | All user-visible text goes through Gettext | Accepted |
 | [0020](0020-testing-strategy.md) | Deterministic, partitioned tests with a stubbable rate limiter | Accepted |
@@ -48,14 +48,14 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0026](0026-blocks-stop-interaction-locally.md) | A block stops interaction in both directions, enforced on this site only | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
 | [0027](0027-ci-runs-in-a-pinned-attested-image.md) | CI runs in a digest-pinned, attested image built from verified inputs | Accepted; amended by [0036](0036-production-runs-releases-built-and-attested-in-ci.md) |
 | [0028](0028-backups-are-complete-folders-with-count-based-retention.md) | Backups are complete folders with count-based retention, pulled off-host | Accepted; amended by [0038](0038-encryption-keys-are-separate-and-rotatable.md) |
-| [0029](0029-sanctions-are-rows-with-an-explicit-end.md) | Sanctions are rows with an explicit end, enforced by one gate | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md) |
+| [0029](0029-sanctions-are-rows-with-an-explicit-end.md) | Sanctions are rows with an explicit end, enforced by one gate | Accepted; names renamed by [0039](0039-the-personal-stream-is-a-timeline.md); amended by [0072](0072-a-deleted-account-leaves-a-tombstone.md) |
 | [0030](0030-domain-blocks-are-rows-and-hiding-is-reversible.md) | Domain blocks are rows, and blocking hides content instead of deleting it | Accepted; amended by [0088](0088-a-domain-block-covers-its-subdomains.md) |
-| [0031](0031-terms-acceptance-is-recorded-and-versioned.md) | Terms acceptance is recorded and versioned, and the pause runs through the interaction gate | Accepted |
+| [0031](0031-terms-acceptance-is-recorded-and-versioned.md) | Terms acceptance is recorded and versioned, and the pause runs through the interaction gate | Accepted; amended by [0032](0032-rules-are-records-and-retired-not-deleted.md) |
 | [0032](0032-rules-are-records-and-retired-not-deleted.md) | Site rules are records, retired rather than deleted, and a report may cite one | Accepted |
 | [0033](0033-baudrate-runs-on-one-node.md) | Baudrate runs on one node | Accepted; `FeedWorker` renamed by [0041](0041-rss-and-atom-are-syndication.md) |
 | [0034](0034-federation-work-is-committed-before-it-is-acknowledged.md) | Federation work is committed before it is acknowledged | Accepted |
 | [0035](0035-operational-visibility-stays-on-the-host.md) | Operational visibility stays on the host | Accepted, except decision 5 ("Baudrate does not notify"), amended by [0044](0044-the-instance-tells-its-admins-when-it-is-unwell.md); refined by [0074](0074-the-dashboard-reads-the-health-checks-behind-the-admin-session.md) |
-| [0036](0036-production-runs-releases-built-and-attested-in-ci.md) | Production runs releases built and attested in CI | Accepted; decision 3 superseded by [0037](0037-the-deploy-builds-on-the-server-again.md) |
+| [0036](0036-production-runs-releases-built-and-attested-in-ci.md) | Production runs releases built and attested in CI | Accepted; decision 3 superseded by [0037](0037-the-deploy-builds-on-the-server-again.md); amended by [0077](0077-production-moves-to-debian-13-and-postgresql-17-by-codename.md) |
 | [0037](0037-the-deploy-builds-on-the-server-again.md) | The deploy builds on the server again | Accepted |
 | [0038](0038-encryption-keys-are-separate-and-rotatable.md) | Encryption keys are separate, and rotatable | Accepted |
 | [0039](0039-the-personal-stream-is-a-timeline.md) | The personal stream is a timeline, not a feed | Accepted, except the RSS carve-out, superseded by [0041](0041-rss-and-atom-are-syndication.md) |
@@ -93,7 +93,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0071](0071-a-direct-message-stays-between-the-two-people-in-it.md) | A direct message stays between the two people in it | Accepted |
 | [0072](0072-a-deleted-account-leaves-a-tombstone.md) | A deleted account leaves a tombstone, and its words stay unless the member takes them | Accepted; extended to bots by [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md) |
 | [0073](0073-privacy-settings-shape-what-a-member-sees-and-who-finds-them.md) | A member's privacy settings shape what they see and who finds them, never what others may read | Accepted |
-| [0074](0074-the-dashboard-reads-the-health-checks-behind-the-admin-session.md) | The dashboard reads the health checks behind the admin session | Accepted |
+| [0074](0074-the-dashboard-reads-the-health-checks-behind-the-admin-session.md) | The dashboard reads the health checks behind the admin session | Accepted; amended by [0106](0106-retrying-a-delivery-is-logged.md) |
 | [0075](0075-moving-an-article-arrives-and-withdraws-only-what-changed.md) | Moving an article arrives where it goes, and withdraws only what stopped being public | Accepted |
 | [0076](0076-a-moderation-notice-names-no-moderator-and-a-block-does-not-silence-it.md) | A moderation notice names no moderator, and a block does not silence it | Accepted |
 | [0077](0077-production-moves-to-debian-13-and-postgresql-17-by-codename.md) | Production moves to Debian 13 and PostgreSQL 17, pinned by codename | Accepted |
@@ -125,6 +125,7 @@ template and conventions. ADRs 0001–0021 were written retroactively on
 | [0103](0103-exports-are-encrypted-to-the-members-verified-key.md) | Exports are encrypted to the member's verified key | Accepted |
 | [0104](0104-a-deleted-bot-leaves-a-tombstone-too.md) | A deleted bot leaves a tombstone too | Accepted |
 | [0105](0105-a-text-mode-interface-is-a-look-not-a-terminal.md) | A text-mode interface is a look, not a terminal | Accepted |
+| [0106](0106-retrying-a-delivery-is-logged.md) | Retrying a delivery is logged | Accepted |
 
 ## Writing a new ADR
 
@@ -169,7 +170,7 @@ Two statuses deliberately do **not** exist. Nothing is `Deprecated`: every
 reversal here has a replacement, and a status value nothing ever takes is the
 same false catalogue entry that
 [0042](0042-roles-are-ordered-and-capabilities-are-not-configurable.md) is
-about. Nothing is wholly `Superseded` either — all three supersessions are
+about. Nothing is wholly `Superseded` either — every supersession is
 partial, which is what rule 4 is defending.
 
 That last point refines rule 1 of

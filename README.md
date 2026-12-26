@@ -20,7 +20,7 @@ third party on your behalf.
 ### Features
 
 - **Real-time UI** with Phoenix LiveView
-- **The look and keys of a 1990s BBS** -- framed lists with ruled rows, a menu bar and a status line, in DOS blue or paper grey, with a fixed-width font in which one CJK character is as wide as two letters; arrows or `j`/`k` move, `/` searches and `?` shows the keys, which can be turned off. The frames are only styling, so a screen reader stays quiet, and an admin can choose another theme ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md))
+- **The look and keys of a 1990s BBS** -- framed lists with ruled rows, a menu bar and a status line; arrows or `j`/`k` move, `/` searches and `?` shows the keys, which can be turned off. The frames are only styling, so a screen reader stays quiet, and the optional Text Mode themes add DOS blue or paper grey and a fixed-width font in which one CJK character is as wide as two letters ([ADR 0105](doc/adr/0105-a-text-mode-interface-is-a-look-not-a-terminal.md))
 - **Hierarchical boards** -- nested board structure with breadcrumb navigation, sub-board display, per-board role-based access (`min_role_to_view`, `min_role_to_post`), and board moderator management
 - **Guest browsing** -- guest-visible boards and articles are accessible without login
 - **Cross-posted articles** -- articles can span multiple boards, with author-controlled forwarding (`forwardable` toggle) and cross-board forwarding by any user; authors can remove their articles from specific boards
@@ -103,7 +103,7 @@ runtime is all you need. See [CONTRIBUTING.md](CONTRIBUTING.md). Otherwise:
   what CI, the release build and production all install
 - PostgreSQL 17 (production's version and the one CI tests; older servers are untested)
 - libvips (for image processing)
-- Rust via rustup (to compile the scraper, Ammonia, and feed-rs NIFs;
+- Rust via rustup (to compile the scraper, Ammonia, feed-rs and OpenPGP NIFs;
   there are no precompiled binaries, on purpose). `rust-toolchain.toml` pins
   the version, and rustup installs it on the first build
 
