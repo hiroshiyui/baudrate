@@ -115,7 +115,8 @@ defmodule BaudrateWeb.Admin.InvitesLive do
                gettext("Invite code generated for %{username}.", username: target_user.username)
              )
              |> assign(user_search_query: "", user_search_results: [])
-             |> reload_page()}
+             |> reload_page()
+             |> push_event("focus", %{id: "admin-invites-user-search-input"})}
 
           {:error, :invite_quota_exceeded} ->
             {:noreply, put_flash(socket, :error, gettext("Invite quota exceeded."))}

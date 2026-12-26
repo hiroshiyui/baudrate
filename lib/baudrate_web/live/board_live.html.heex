@@ -190,7 +190,7 @@
     :for={article <- @articles}
     :key={article.id}
     id={"article-#{article.slug}"}
-    aria-labelledby={"article-title-#{article.slug}"}
+    aria-label={article_row_label(article, @muted_matchers, @current_user)}
     class="article row-list-item tappable-card relative"
   >
     <div class="board-article-body">

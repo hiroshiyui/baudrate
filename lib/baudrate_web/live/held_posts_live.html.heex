@@ -219,6 +219,7 @@
     :if={@total_pages > 1}
     page={@page}
     total_pages={@total_pages}
-    path={~p"/moderation/held?status=#{@status}"}
+    path={~p"/moderation/held"}
+    params={%{"status" => @status}}
   />
 </div>

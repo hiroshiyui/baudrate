@@ -23,8 +23,6 @@ const ROW_LINK = [
   // Not the profiles on other servers, which open in a new tab.
   "a.follow-name:not([target])",
   "a.follower-name:not([target])",
-  // A row collapsed by a muted word: its link is hidden until this is opened.
-  "summary",
 ].join(", ")
 const TYPING = "input, textarea, select, [contenteditable='true']"
 // Widgets with keys of their own.
@@ -44,7 +42,12 @@ const help = () => document.getElementById("keyboard-help")
 
 const rowTarget = (row) => {
   if (row.matches("a[href]")) return row
-  return [...row.querySelectorAll(ROW_LINK)].find(visible) || row
+  // A row collapsed by a muted word hides its link until its summary is opened.
+  return (
+    [...row.querySelectorAll(ROW_LINK)].find(visible) ||
+    [...row.querySelectorAll("summary")].find(visible) ||
+    row
+  )
 }
 
 const focusRow = (row) => {
@@ -88,9 +91,13 @@ const rowGoesOn = (step) => {
   return step > 0 ? box.bottom > bottom + 1 : box.top < top - 1
 }
 
-// ← and / leave the page, so they wait while there is unsent text on it.
+// ← and / leave the page, so they wait while there is unsent text on it. A
+// hidden textarea counts: the Markdown preview hides the one being written in.
+// Other fields say so themselves, as a search field may stay filled in.
 const unsentText = () =>
-  [...document.querySelectorAll("#main-content textarea")].some((t) => visible(t) && t.value.trim() !== "")
+  [...document.querySelectorAll("#main-content textarea, #main-content [data-unsent-text]")].some(
+    (field) => field.value.trim() !== "",
+  )
 
 const follow = (link) => {
   if (!link) return false
@@ -129,6 +136,12 @@ const showHelp = () => {
   return true
 }
 
+// A code block or a table that scrolls sideways keeps ← for itself.
+const inScroller = () => {
+  const box = document.activeElement?.closest("pre, .overflow-x-auto")
+  return !!box && box.scrollWidth > box.clientWidth
+}
+
 const ACTIONS = {
   j: () => move(1, ROW),
   k: () => move(-1, ROW),
@@ -136,7 +149,7 @@ const ACTIONS = {
   ArrowDown: () => !rowGoesOn(1) && move(1, ".row-list-item"),
   ArrowUp: () => !rowGoesOn(-1) && move(-1, ".row-list-item"),
   ArrowRight: openRow,
-  ArrowLeft: goBack,
+  ArrowLeft: () => !inScroller() && goBack(),
   "/": goSearch,
   "?": showHelp,
 }

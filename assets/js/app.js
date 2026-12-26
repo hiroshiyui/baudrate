@@ -131,10 +131,11 @@ const applyTheme = (rawPref) => {
 
 const setTheme = (rawPref) => {
   const pref = normalizeThemePref(rawPref)
-  if (pref === "system") {
-    localStorage.removeItem("phx:theme")
-  } else {
-    localStorage.setItem("phx:theme", pref)
+  try {
+    if (pref === "system") localStorage.removeItem("phx:theme")
+    else localStorage.setItem("phx:theme", pref)
+  } catch (_e) {
+    // Storage is blocked: the choice lasts until the page closes.
   }
   applyTheme(pref)
 }
@@ -174,17 +175,27 @@ const FONT_SIZE_MAX = 150
 const FONT_SIZE_STEP = 25
 const FONT_SIZE_KEY = "phx:font-size"
 
+let fontSize = 100
+
 const setFontSize = (size) => {
-  size = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, Number(size) || 100))
-  localStorage.setItem(FONT_SIZE_KEY, String(size))
+  fontSize = size = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, Number(size) || 100))
+  try {
+    localStorage.setItem(FONT_SIZE_KEY, String(size))
+  } catch (_e) {
+    // Storage is blocked: the size lasts until the page closes.
+  }
   document.documentElement.style.fontSize = size + "%"
 }
-setFontSize(localStorage.getItem(FONT_SIZE_KEY) || 100)
+try {
+  setFontSize(localStorage.getItem(FONT_SIZE_KEY) || 100)
+} catch (_e) {
+  setFontSize(100)
+}
 window.addEventListener("phx:font-size-increase", () => {
-  setFontSize((Number(localStorage.getItem(FONT_SIZE_KEY)) || 100) + FONT_SIZE_STEP)
+  setFontSize(fontSize + FONT_SIZE_STEP)
 })
 window.addEventListener("phx:font-size-decrease", () => {
-  setFontSize((Number(localStorage.getItem(FONT_SIZE_KEY)) || 100) - FONT_SIZE_STEP)
+  setFontSize(fontSize - FONT_SIZE_STEP)
 })
 window.addEventListener("storage", (e) => {
   if (e.key === FONT_SIZE_KEY) setFontSize(e.newValue || 100)
@@ -322,9 +333,15 @@ function fragmentTarget(main) {
 // Skips initial page load and pages with autofocus inputs (e.g., search).
 ;(() => {
   let isInitialLoad = true
+  let handledUrl = window.location.href
 
   window.addEventListener("phx:page-loading-stop", () => {
-    if (isInitialLoad) {
+    // This also fires when a dropped connection comes back. Nothing was
+    // navigated then, and moving focus would interrupt whoever is typing.
+    const sameUrl = window.location.href === handledUrl
+    handledUrl = window.location.href
+
+    if (isInitialLoad || sameUrl) {
       isInitialLoad = false
       return
     }
@@ -379,6 +396,8 @@ window.addEventListener("phx:focus", (e) => {
   // Click via delegation — works regardless of whether the element was patched.
   document.addEventListener("click", (e) => {
     if (e.target.closest("#scroll-to-top-btn")) {
+      // The button hides at the top and would leave the keyboard stranded.
+      document.getElementById("main-content")?.focus({ preventScroll: true })
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" })
     }
   })

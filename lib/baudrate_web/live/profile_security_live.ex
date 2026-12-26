@@ -146,7 +146,8 @@ defmodule BaudrateWeb.ProfileSecurityLive do
            socket
            |> assign(:fresh_recovery_codes, codes)
            |> assign(:unused_recovery_codes, length(codes))
-           |> put_flash(:info, gettext("New recovery codes issued. The old ones no longer work."))}
+           |> put_flash(:info, gettext("New recovery codes issued. The old ones no longer work."))
+           |> push_event("focus", %{id: "profile-recovery-codes-heading"})}
       end
     end)
   end
@@ -155,7 +156,10 @@ defmodule BaudrateWeb.ProfileSecurityLive do
   def handle_event("dismiss_recovery_codes", _params, socket) do
     # They are shown once and are not stored in readable form anywhere, so
     # this is genuinely the last chance — the button says so.
-    {:noreply, assign(socket, :fresh_recovery_codes, nil)}
+    {:noreply,
+     socket
+     |> assign(:fresh_recovery_codes, nil)
+     |> push_event("focus", %{id: "profile-recovery-codes-heading"})}
   end
 
   @impl true
@@ -177,7 +181,8 @@ defmodule BaudrateWeb.ProfileSecurityLive do
            |> put_flash(
              :info,
              gettext("Recovery contact saved. An admin has to verify it before it can be used.")
-           )}
+           )
+           |> push_event("focus", %{id: "profile-recovery-contacts-heading"})}
 
         {:error, :too_many} ->
           {:noreply,
@@ -193,7 +198,10 @@ defmodule BaudrateWeb.ProfileSecurityLive do
         # contact is an account-security action, which the sanction gate
         # leaves open (ADR 0029).
         {:error, %Ecto.Changeset{} = changeset} ->
-          {:noreply, assign(socket, :contact_form, to_form(changeset, as: :contact))}
+          {:noreply,
+           socket
+           |> assign(:contact_form, to_form(changeset, as: :contact))
+           |> push_event("focus", %{id: invalid_contact_field(changeset.errors)})}
       end
     end)
   end
@@ -208,7 +216,8 @@ defmodule BaudrateWeb.ProfileSecurityLive do
         {:noreply,
          socket
          |> assign(:recovery_contacts, Auth.list_recovery_contacts(user))
-         |> put_flash(:info, gettext("Recovery contact removed."))}
+         |> put_flash(:info, gettext("Recovery contact removed."))
+         |> push_event("focus", %{id: "profile-recovery-contacts-heading"})}
       else
         _ -> {:noreply, put_flash(socket, :error, gettext("Could not remove that contact."))}
       end
@@ -390,6 +399,14 @@ defmodule BaudrateWeb.ProfileSecurityLive do
   @doc "The translated errors of the recovery contact form for `fields`."
   def contact_errors(form, fields),
     do: for({field, error} <- form.errors, field in fields, do: translate_error(error))
+
+  defp invalid_contact_field(errors) do
+    cond do
+      errors[:email] || errors[:email_encrypted] -> "profile-recovery-contact-email"
+      errors[:pgp_public_key] -> "profile-recovery-contact-key"
+      true -> "profile-recovery-contact-label"
+    end
+  end
 
   defp empty_contact_form do
     to_form(%{"email" => "", "pgp_public_key" => "", "label" => ""}, as: :contact)

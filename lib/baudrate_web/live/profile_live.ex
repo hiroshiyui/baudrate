@@ -234,6 +234,7 @@ defmodule BaudrateWeb.ProfileLive do
               socket
               |> assign(:current_user, updated_user)
               |> put_flash(:info, gettext("Avatar removed."))
+              |> push_event("focus", %{id: "profile-avatar-change"})
 
             {:noreply, socket}
 

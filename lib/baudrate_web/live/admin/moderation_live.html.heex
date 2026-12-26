@@ -21,7 +21,7 @@
   <div
     id="admin-moderation-status-tabs"
     class="admin-moderation-status-tabs tabs tabs-boxed"
-    role="toolbar"
+    role="group"
     aria-label={gettext("Report status")}
   >
     <button
@@ -31,7 +31,7 @@
       phx-value-status="open"
       aria-pressed={to_string(@status_filter == "open")}
     >
-      {gettext("Open")}
+      {gettext("Open reports")}
     </button>
     <button
       id="admin-moderation-tab-resolved"
@@ -73,16 +73,18 @@
       />
     </label>
     <span
-      :if={MapSet.size(@selected_report_ids) > 0}
       id="admin-moderation-selected-count"
       class="admin-moderation-selected-count font-medium"
+      role="status"
     >
-      {ngettext(
-        "%{count} report selected",
-        "%{count} reports selected",
-        MapSet.size(@selected_report_ids),
-        count: MapSet.size(@selected_report_ids)
-      )}
+      <span :if={MapSet.size(@selected_report_ids) > 0}>
+        {ngettext(
+          "%{count} report selected",
+          "%{count} reports selected",
+          MapSet.size(@selected_report_ids),
+          count: MapSet.size(@selected_report_ids)
+        )}
+      </span>
     </span>
     <button
       :if={MapSet.size(@selected_report_ids) > 0}
@@ -151,11 +153,14 @@
     </div>
   </div>
 
+  <.result_status id="admin-moderation-result-status" count={@total_count} />
+
   <.pagination
     :if={@total_pages > 1}
     page={@page}
     total_pages={@total_pages}
-    path={~p"/admin/moderation?status=#{@status_filter}"}
+    path={~p"/admin/moderation"}
+    params={%{"status" => @status_filter}}
   />
 </div>
 

@@ -320,8 +320,10 @@ defmodule BaudrateWeb.CommentComponents do
               @current_user && !moved_account?(@current_user) &&
                 @comment.visibility in ["public", "unlisted"]
             }
+            id={"comment-forward-#{@comment.id}"}
             phx-click="toggle_comment_forward"
             phx-value-id={@comment.id}
+            aria-expanded={to_string(@forwarding_comment_id == @comment.id)}
             class="comment-forward-button btn btn-ghost btn-xs"
             aria-label={
               gettext("Forward comment by %{author} to a board", author: comment_author(@comment))
@@ -341,7 +343,9 @@ defmodule BaudrateWeb.CommentComponents do
               class="comment-actions-menu-toggle btn btn-ghost btn-xs btn-circle"
               aria-haspopup="true"
               aria-expanded="false"
-              aria-label={gettext("More actions")}
+              aria-label={
+                gettext("More actions for the comment by %{author}", author: comment_author(@comment))
+              }
             >
               <.icon name="hero-ellipsis-vertical" class="size-4" />
             </button>
@@ -384,6 +388,7 @@ defmodule BaudrateWeb.CommentComponents do
               class="comment-forward-search-form flex items-center gap-2"
             >
               <input
+                id={"comment-forward-input-#{@comment.id}"}
                 type="text"
                 name="query"
                 value={@comment_forward_search_query}
@@ -578,6 +583,17 @@ defmodule BaudrateWeb.CommentComponents do
   def comment_image_upload_area(assigns) do
     ~H"""
     <div class="comment-image-upload">
+      <p
+        id={"comment-image-status-#{@uploads.comment_images.ref}"}
+        class="comment-image-status sr-only"
+        role="status"
+      >
+        <span :if={@uploaded_images != []}>
+          {ngettext("%{count} image attached", "%{count} images attached", length(@uploaded_images),
+            count: length(@uploaded_images)
+          )}
+        </span>
+      </p>
       <%!-- Add images button (hidden file input + label) --%>
       <div :if={length(@uploaded_images) < 4} class="flex items-center gap-1 mb-2">
         <.live_file_input
@@ -630,7 +646,12 @@ defmodule BaudrateWeb.CommentComponents do
         class="comment-image-progress flex items-center gap-2 text-sm mb-1"
       >
         <span class="truncate max-w-48">{entry.client_name}</span>
-        <progress value={entry.progress} max="100" class="progress progress-primary w-24">
+        <progress
+          value={entry.progress}
+          max="100"
+          class="progress progress-primary w-24"
+          aria-label={gettext("Upload progress: %{percent}%", percent: entry.progress)}
+        >
           {entry.progress}%
         </progress>
         <button
@@ -681,6 +702,17 @@ defmodule BaudrateWeb.CommentComponents do
   def reply_image_upload_area(assigns) do
     ~H"""
     <div class="reply-image-upload">
+      <p
+        id={"reply-image-status-#{@uploads.reply_images.ref}"}
+        class="reply-image-status sr-only"
+        role="status"
+      >
+        <span :if={@uploaded_images != []}>
+          {ngettext("%{count} image attached", "%{count} images attached", length(@uploaded_images),
+            count: length(@uploaded_images)
+          )}
+        </span>
+      </p>
       <div :if={length(@uploaded_images) < 4} class="flex items-center gap-1 mb-2">
         <.live_file_input upload={@uploads.reply_images} class="reply-image-file-input sr-only peer" />
         <label
@@ -727,7 +759,12 @@ defmodule BaudrateWeb.CommentComponents do
         class="reply-image-progress flex items-center gap-2 text-sm mb-1"
       >
         <span class="truncate max-w-48">{entry.client_name}</span>
-        <progress value={entry.progress} max="100" class="progress progress-primary w-24">
+        <progress
+          value={entry.progress}
+          max="100"
+          class="progress progress-primary w-24"
+          aria-label={gettext("Upload progress: %{percent}%", percent: entry.progress)}
+        >
           {entry.progress}%
         </progress>
         <button
@@ -847,7 +884,7 @@ defmodule BaudrateWeb.CommentComponents do
         phx-value-id={@comment.id}
         class="comment-like-button hover:text-error cursor-pointer"
         aria-pressed={to_string(@is_liked)}
-        aria-label={gettext("Like")}
+        aria-label={gettext("Like comment by %{author}", author: comment_author(@comment))}
       >
         <.icon
           name={if @is_liked, do: "hero-heart-solid", else: "hero-heart"}
@@ -859,7 +896,12 @@ defmodule BaudrateWeb.CommentComponents do
         name="hero-heart"
         class="size-4"
       />
-      <span :if={@like_count > 0} class="comment-like-count">{@like_count}</span>
+      <span :if={@like_count > 0} class="comment-like-count">
+        <span aria-hidden="true">{@like_count}</span>
+        <span class="comment-like-count-label sr-only">
+          {ngettext("%{count} like", "%{count} likes", @like_count, count: @like_count)}
+        </span>
+      </span>
     </span>
     """
   end
@@ -889,7 +931,7 @@ defmodule BaudrateWeb.CommentComponents do
         phx-value-id={@comment.id}
         class="comment-boost-button hover:text-success cursor-pointer"
         aria-pressed={to_string(@is_boosted)}
-        aria-label={gettext("Boost")}
+        aria-label={gettext("Boost comment by %{author}", author: comment_author(@comment))}
       >
         <.icon
           name={
@@ -905,7 +947,12 @@ defmodule BaudrateWeb.CommentComponents do
         name="hero-arrow-path-rounded-square"
         class="size-4"
       />
-      <span :if={@boost_count > 0} class="comment-boost-count">{@boost_count}</span>
+      <span :if={@boost_count > 0} class="comment-boost-count">
+        <span aria-hidden="true">{@boost_count}</span>
+        <span class="comment-boost-count-label sr-only">
+          {ngettext("%{count} boost", "%{count} boosts", @boost_count, count: @boost_count)}
+        </span>
+      </span>
     </span>
     """
   end

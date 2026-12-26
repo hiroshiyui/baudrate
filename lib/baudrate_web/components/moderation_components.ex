@@ -47,6 +47,12 @@ defmodule BaudrateWeb.ModerationComponents do
   def report_card(assigns) do
     ~H"""
     <div class="card-body">
+      <h2
+        id={"#{@prefix}-report-heading-#{@report.id}"}
+        class="moderation-report-heading text-base font-semibold"
+      >
+        {gettext("Report #%{id}", id: @report.id)}
+      </h2>
       <div class="flex justify-between items-start">
         <div>
           <span class={[
@@ -146,13 +152,21 @@ defmodule BaudrateWeb.ModerationComponents do
         >
           {@report.article.title}
         </.link>
-        <p class="moderation-report-article-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto mt-1">
+        <p
+          class="moderation-report-article-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto mt-1"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
+        >
           {@report.article.body}
         </p>
         <p
           :if={@report.article.deleted_at && @report.evidence_body}
           id={"#{@prefix}-report-article-evidence-#{@report.id}"}
           class="moderation-report-evidence text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto mt-1 opacity-80"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
         >
           {gettext("Removed content, kept for 90 days:")}
           {@report.evidence_body}
@@ -177,13 +191,21 @@ defmodule BaudrateWeb.ModerationComponents do
         class="moderation-report-comment mt-2 p-3 bg-base-100 rounded-lg"
       >
         <p class="text-sm font-semibold">{gettext("Reported Comment:")}</p>
-        <p class="moderation-report-comment-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
+        <p
+          class="moderation-report-comment-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
+        >
           {@report.comment.body}
         </p>
         <p
           :if={@report.comment.deleted_at && @report.evidence_body}
           id={"#{@prefix}-report-comment-evidence-#{@report.id}"}
           class="moderation-report-evidence text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto opacity-80"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
         >
           {gettext("Removed content, kept for 90 days:")}
           {@report.evidence_body}
@@ -223,7 +245,12 @@ defmodule BaudrateWeb.ModerationComponents do
         >
           {@report.timeline_item.title}
         </p>
-        <p class="moderation-report-feed-item-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto">
+        <p
+          class="moderation-report-feed-item-body text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
+        >
           {@report.timeline_item.body}
         </p>
         <a
@@ -306,6 +333,9 @@ defmodule BaudrateWeb.ModerationComponents do
           }
           id={"#{@prefix}-report-user-evidence-#{@report.id}"}
           class="moderation-report-evidence text-sm whitespace-pre-wrap break-words max-h-64 overflow-y-auto mt-1"
+          tabindex="0"
+          role="group"
+          aria-label={gettext("Reported text")}
         >
           {gettext("The reply that matched, kept for 90 days after this report is closed:")}
           {@report.evidence_body}

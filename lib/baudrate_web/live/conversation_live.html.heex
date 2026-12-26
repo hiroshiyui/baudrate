@@ -149,6 +149,17 @@
       </span>
     </div>
 
+    <p id="conversation-image-status" class="conversation-image-status sr-only" role="status">
+      <span :if={@uploaded_dm_images != []}>
+        {ngettext(
+          "%{count} image attached",
+          "%{count} images attached",
+          length(@uploaded_dm_images),
+          count: length(@uploaded_dm_images)
+        )}
+      </span>
+    </p>
+
     <div class="card bg-base-200 shadow-sm">
       <%!-- `role="log"` carries an implicit `aria-live="polite"` with
             `aria-relevant="additions"`, which is right for a message arriving
@@ -160,7 +171,8 @@
         class="message-list card-body p-4 space-y-3 max-h-[60vh] overflow-y-auto"
         id="message-list"
         phx-hook="ScrollBottomHook"
-        aria-label={gettext("Messages")}
+        role="region"
+        aria-label={gettext("Conversation")}
         tabindex="0"
       >
         <p
@@ -195,7 +207,13 @@
           {gettext("No messages yet. Send the first one!")}
         </div>
 
-        <div id="message-log" class="message-log space-y-3" role="log">
+        <div
+          id="message-log"
+          class="message-log space-y-3"
+          role="log"
+          aria-label={gettext("Messages")}
+          aria-live={if @history_announcement == "", do: "polite", else: "off"}
+        >
           <div
             :for={msg <- @messages}
             :key={msg.id}
@@ -322,7 +340,12 @@
             id={"conversation-image-entry-#{entry.ref}"}
             class="conversation-image-entry flex items-center gap-2 text-sm mt-2"
           >
-            <progress value={entry.progress} max="100" class="progress progress-primary w-32">
+            <progress
+              value={entry.progress}
+              max="100"
+              class="progress progress-primary w-32"
+              aria-label={gettext("Upload progress: %{percent}%", percent: entry.progress)}
+            >
               {entry.progress}%
             </progress>
             <span
@@ -346,6 +369,7 @@
           <p
             :for={err <- upload_errors(@uploads.dm_images)}
             class="conversation-images-error text-error text-sm mt-1"
+            role="alert"
           >
             {BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "8 MB", max_files: 4)}
           </p>
@@ -393,6 +417,7 @@
             type="text"
             name="message[body]"
             id="conversation-compose-input"
+            data-unsent-text
             value={@message_form[:body].value}
             placeholder={gettext("Type a message...")}
             class="conversation-compose-input input input-bordered flex-1"

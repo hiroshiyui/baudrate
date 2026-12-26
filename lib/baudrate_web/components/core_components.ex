@@ -638,14 +638,26 @@ defmodule BaudrateWeb.CoreComponents do
         "so its reply composer passes a name of its own"
 
   def image_alt_input(assigns) do
+    # Ids of two kinds of upload can be equal, and the timeline shows both.
+    key =
+      if assigns.event == "save_image_alt",
+        do: assigns.image.id,
+        else: "#{assigns.event}-#{assigns.image.id}"
+
+    assigns = assign(assigns, :key, key)
+
     ~H"""
-    <div id={"image-alt-wrap-#{@image.id}"} phx-update="ignore" class={["image-alt-wrap", @class]}>
-      <label for={"image-alt-#{@image.id}"} class="image-alt-label sr-only">
+    <div
+      id={"image-alt-wrap-#{@key}"}
+      phx-update="ignore"
+      class={["image-alt-wrap", @class]}
+    >
+      <label for={"image-alt-#{@key}"} class="image-alt-label sr-only">
         {gettext("Describe this image for people who cannot see it")}
       </label>
       <input
         type="text"
-        id={"image-alt-#{@image.id}"}
+        id={"image-alt-#{@key}"}
         class="image-alt-input input input-xs w-full mt-1"
         placeholder={gettext("Describe this image")}
         value={@image.alt}
@@ -759,6 +771,21 @@ defmodule BaudrateWeb.CoreComponents do
   defp size_class(48), do: "w-12 rounded-full"
   defp size_class(36), do: "w-9 rounded-full"
   defp size_class(24), do: "w-6 rounded-full"
+
+  @doc """
+  Says how many results a filter or a search left, for screen readers: the list
+  itself changes silently. Always rendered, so a new count is announced.
+  """
+  attr :id, :string, required: true
+  attr :count, :integer, required: true
+
+  def result_status(assigns) do
+    ~H"""
+    <p id={@id} class="result-status sr-only" role="status">
+      {ngettext("%{count} result", "%{count} results", @count, count: @count)}
+    </p>
+    """
+  end
 
   @doc """
   Renders a pagination control using DaisyUI join buttons.
@@ -1179,8 +1206,7 @@ defmodule BaudrateWeb.CoreComponents do
       assign(
         assigns,
         :muted?,
-        assigns.own != true and assigns.matchers != [] and
-          PatternMatcher.any_match?(assigns.matchers, Enum.map(assigns.texts, &muted_text/1))
+        muted?(assigns.matchers, assigns.texts, assigns.own)
       )
 
     ~H"""
@@ -1202,6 +1228,17 @@ defmodule BaudrateWeb.CoreComponents do
       {render_slot(@inner_block)}
     <% end %>
     """
+  end
+
+  @doc """
+  Whether `muted_collapse/1` hides these texts. An accessible name built from
+  the same texts asks this too, or it reads out what the page hides.
+  """
+  @spec muted?(list(), [String.t() | nil | {:html, String.t() | nil}], boolean() | nil) ::
+          boolean()
+  def muted?(matchers, texts, own \\ false) do
+    own != true and matchers != [] and
+      PatternMatcher.any_match?(matchers, Enum.map(texts, &muted_text/1))
   end
 
   defp muted_text({:html, html}), do: PatternMatcher.text_of(html)
@@ -1401,7 +1438,6 @@ defmodule BaudrateWeb.CoreComponents do
       target="_blank"
       rel="nofollow noopener noreferrer"
       class="link-preview-card link-preview-failed tappable-card card bg-base-200 not-prose overflow-hidden border border-base-300 mt-3 max-w-lg block"
-      aria-label={gettext("Link preview")}
     >
       <div class="card-body p-3">
         <span class="link-preview-url text-sm text-base-content/70 truncate">{@preview.url}</span>

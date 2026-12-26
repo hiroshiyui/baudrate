@@ -136,7 +136,7 @@ defmodule BaudrateWeb.ConversationLiveTest do
       # While it wrapped the whole list, "Load older messages" prepended a page
       # of history into the live region and every message was read out — the
       # `CLAUDE.md` rule about never making a whole list live.
-      assert has_element?(view, "#message-list[aria-label='Messages']")
+      assert has_element?(view, "#message-list[role='region'][aria-label='Conversation']")
       assert has_element?(view, "#message-log[role='log']")
       refute has_element?(view, "#message-list[role='log']")
 
@@ -223,6 +223,7 @@ defmodule BaudrateWeb.ConversationLiveTest do
       |> render_click()
 
       refute render(view) =~ "Delete this"
+      assert_push_event(view, "focus", %{id: "message-log"})
     end
   end
 

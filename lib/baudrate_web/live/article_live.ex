@@ -86,6 +86,7 @@ defmodule BaudrateWeb.ArticleLive do
         |> assign(:comment_edit_form, nil)
         |> assign(:revision_counts, %{})
         |> assign(:comments_live_status, "")
+        |> assign(:comments_arrived, 0)
         |> assign(:article_images, article_images)
         |> assign(:revision_count, revision_count)
         |> assign(:page_title, article.title)
@@ -221,7 +222,8 @@ defmodule BaudrateWeb.ArticleLive do
          :article,
          Baudrate.Repo.preload(updated, [:user, :remote_actor, :link_preview, poll: :options])
        )
-       |> assign(:removable_board_ids, removable_board_ids(updated, user))}
+       |> assign(:removable_board_ids, removable_board_ids(updated, user))
+       |> push_event("focus", %{id: "article-heading"})}
     else
       {:error, :last_board} ->
         {:noreply, put_flash(socket, :error, last_board_message())}
@@ -583,7 +585,11 @@ defmodule BaudrateWeb.ArticleLive do
       Content.delete_comment_image(image)
 
       updated = Enum.reject(socket.assigns.uploaded_comment_images, &(&1.id == image_id))
-      {:noreply, assign(socket, :uploaded_comment_images, updated)}
+
+      {:noreply,
+       socket
+       |> assign(:uploaded_comment_images, updated)
+       |> BaudrateWeb.Helpers.focus_upload(:comment_images)}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Image not found."))}
     end
@@ -591,7 +597,10 @@ defmodule BaudrateWeb.ArticleLive do
 
   @impl true
   def handle_event("cancel_comment_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :comment_images, ref)}
+    {:noreply,
+     socket
+     |> cancel_upload(:comment_images, ref)
+     |> BaudrateWeb.Helpers.focus_upload(:comment_images)}
   end
 
   # Moving the article to another board (7C, ADR 0075). The options are the
@@ -663,7 +672,10 @@ defmodule BaudrateWeb.ArticleLive do
      socket
      |> assign(:forward_search_open, open)
      |> assign(:forward_search_results, [])
-     |> assign(:forward_search_query, "")}
+     |> assign(:forward_search_query, "")
+     |> push_event("focus", %{
+       id: if(open, do: "article-forward-input", else: "article-menu-trigger")
+     })}
   end
 
   @impl true
@@ -703,7 +715,8 @@ defmodule BaudrateWeb.ArticleLive do
        |> assign(:forward_search_open, false)
        |> assign(:forward_search_results, [])
        |> assign(:forward_search_query, "")
-       |> put_flash(:info, gettext("Article forwarded to board."))}
+       |> put_flash(:info, gettext("Article forwarded to board."))
+       |> push_event("focus", %{id: "article-heading"})}
     else
       {:error, :rate_limited} ->
         {:noreply,
@@ -734,13 +747,15 @@ defmodule BaudrateWeb.ArticleLive do
            socket
            |> assign(:forwarding_comment_id, nil)
            |> assign(:comment_forward_search_results, [])
-           |> assign(:comment_forward_search_query, "")}
+           |> assign(:comment_forward_search_query, "")
+           |> push_event("focus", %{id: "comment-forward-#{id}"})}
         else
           {:noreply,
            socket
            |> assign(:forwarding_comment_id, id)
            |> assign(:comment_forward_search_results, [])
-           |> assign(:comment_forward_search_query, "")}
+           |> assign(:comment_forward_search_query, "")
+           |> push_event("focus", %{id: "comment-forward-input-#{id}"})}
         end
 
       :error ->
@@ -780,7 +795,8 @@ defmodule BaudrateWeb.ArticleLive do
        |> assign(:forwarding_comment_id, nil)
        |> assign(:comment_forward_search_results, [])
        |> assign(:comment_forward_search_query, "")
-       |> put_flash(:info, gettext("Comment forwarded to board."))}
+       |> put_flash(:info, gettext("Comment forwarded to board."))
+       |> push_event("focus", %{id: "comment-forward-#{comment_id}"})}
     else
       {:error, :rate_limited} ->
         {:noreply,
@@ -828,7 +844,8 @@ defmodule BaudrateWeb.ArticleLive do
           {:noreply,
            socket
            |> assign(:poll_closed, true)
-           |> put_flash(:error, gettext("This poll has closed."))}
+           |> put_flash(:error, gettext("This poll has closed."))
+           |> push_event("focus", %{id: "poll-heading"})}
 
         {:error, reason} ->
           {:noreply,
@@ -858,7 +875,7 @@ defmodule BaudrateWeb.ArticleLive do
 
   @impl true
   def handle_event("change_vote", _params, socket) do
-    {:noreply, assign(socket, :has_voted, false)}
+    {:noreply, socket |> assign(:has_voted, false) |> push_event("focus", %{id: "poll-heading"})}
   end
 
   @impl true
@@ -1331,18 +1348,31 @@ defmodule BaudrateWeb.ArticleLive do
         socket
 
       name = comment_author_name(comment) ->
-        assign(
-          socket,
-          :comments_live_status,
-          gettext("New comment by %{name}", name: name)
-        )
+        announce_arrival(socket, gettext("New comment by %{name}", name: name))
 
       true ->
-        assign(socket, :comments_live_status, gettext("New comment"))
+        announce_arrival(socket, gettext("New comment"))
     end
   end
 
   defp announce_new_comment(socket, _payload), do: socket
+
+  # A second comment by the same person would leave the text as it was, and an
+  # unchanged live region says nothing: the count makes each one different.
+  defp announce_arrival(socket, text) do
+    count = socket.assigns.comments_arrived + 1
+
+    status =
+      if count == 1,
+        do: text,
+        else:
+          gettext("%{newest} (%{arrived} new since you opened this page)",
+            newest: text,
+            arrived: count
+          )
+
+    assign(socket, comments_arrived: count, comments_live_status: status)
+  end
 
   defp comment_author_name(%{user: %Baudrate.Setup.User{} = user}),
     do: BaudrateWeb.Helpers.display_name(user)

@@ -117,7 +117,7 @@ function renderDropdown(textarea) {
     li.setAttribute("aria-selected", i === selectedIndex ? "true" : "false")
 
     const a = document.createElement("a")
-    a.className = i === selectedIndex ? "active" : ""
+    a.className = i === selectedIndex ? "menu-active" : ""
 
     const emojiSpan = document.createElement("span")
     emojiSpan.textContent = item.emoji

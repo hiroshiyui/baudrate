@@ -242,7 +242,11 @@ defmodule BaudrateWeb.Admin.BoardsLive do
             )
 
             moderators = Content.list_board_moderators(board)
-            {:noreply, assign(socket, board_moderators: moderators)}
+
+            {:noreply,
+             socket
+             |> assign(board_moderators: moderators)
+             |> put_flash(:info, gettext("Moderator added."))}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Failed to add moderator."))}

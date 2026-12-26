@@ -204,7 +204,6 @@
             id="admin-user-detail-sanction-reason"
             name="reason"
             maxlength="1000"
-            autofocus
             value={@sanction_form.reason}
             class="admin-user-detail-sanction-reason input input-bordered w-full"
           />
@@ -830,11 +829,17 @@
               <p class="admin-user-detail-recovery-mail-subject-label text-xs font-medium">
                 {gettext("Subject")}
               </p>
-              <pre class="admin-user-detail-recovery-mail-subject text-xs whitespace-pre-wrap break-words select-all bg-base-100 rounded p-2">{mail.subject}</pre>
+              <pre
+                lang={String.replace(mail.locale, "_", "-")}
+                class="admin-user-detail-recovery-mail-subject text-xs whitespace-pre-wrap break-words select-all bg-base-100 rounded p-2"
+              >{mail.subject}</pre>
               <p class="admin-user-detail-recovery-mail-body-label text-xs font-medium">
                 {gettext("Message")}
               </p>
-              <pre class="admin-user-detail-recovery-mail-body text-xs whitespace-pre-wrap break-words select-all bg-base-100 rounded p-2">{mail.body}</pre>
+              <pre
+                lang={String.replace(mail.locale, "_", "-")}
+                class="admin-user-detail-recovery-mail-body text-xs whitespace-pre-wrap break-words select-all bg-base-100 rounded p-2"
+              >{mail.body}</pre>
             </div>
           </details>
         </div>

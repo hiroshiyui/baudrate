@@ -127,6 +127,12 @@ const AvatarCropHook = {
     // Listen for save-crop custom event from phx-click JS.dispatch
     this.el.addEventListener("avatar:save-crop", () => this.saveCrop())
 
+    // The same box without dragging (WCAG 2.5.7): buttons that nudge it.
+    this.el.addEventListener("click", (e) => {
+      const step = e.target.closest("[data-crop-step]")?.dataset.cropStep
+      if (step) this.stepCrop(step)
+    })
+
     this.handleEvent("avatar_crop_reset", () => {
       this.reset()
     })
@@ -204,6 +210,32 @@ const AvatarCropHook = {
         size,
       )
     })
+  },
+
+  // Moves or resizes the selection by a twentieth of the image, kept inside it.
+  stepCrop(step) {
+    const selection = this.cropper?.getCropperSelection()
+    const bounds = this.imageBounds()
+    if (!selection || selection.hidden || !bounds) return
+
+    const most = Math.floor(Math.min(bounds.width, bounds.height))
+    const by = Math.max(4, Math.round(most / 20))
+    let { x, y, width: size } = selection
+
+    if (step === "larger" || step === "smaller") {
+      const next = Math.min(most, Math.max(by * 2, size + (step === "larger" ? by : -by)))
+      x += (size - next) / 2
+      y += (size - next) / 2
+      size = next
+    }
+    if (step === "left") x -= by
+    if (step === "right") x += by
+    if (step === "up") y -= by
+    if (step === "down") y += by
+
+    x = Math.round(Math.min(Math.max(x, bounds.x), bounds.x + bounds.width - size))
+    y = Math.round(Math.min(Math.max(y, bounds.y), bounds.y + bounds.height - size))
+    selection.$change(x, y, size, size)
   },
 
   // The image's box on the canvas, in the selection's coordinates.

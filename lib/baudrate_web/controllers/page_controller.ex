@@ -1,13 +1,9 @@
 defmodule BaudrateWeb.PageController do
   @moduledoc """
-  Controller for static pages (home page).
+  Controller for the offline page and the feed redirect.
   """
 
   use BaudrateWeb, :controller
-
-  def home(conn, _params) do
-    render(conn, :home)
-  end
 
   @doc """
   The page the service worker serves when a navigation cannot reach us.

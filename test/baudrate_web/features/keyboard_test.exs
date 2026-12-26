@@ -84,6 +84,24 @@ defmodule BaudrateWeb.Features.KeyboardTest do
     refute js_value(session, press("ArrowLeft"))
     refute js_value(session, press("/"))
 
+    # The Markdown preview hides the field; the text in it is still unsent.
+    execute_script(
+      session,
+      "document.querySelector('#main-content textarea').classList.add('hidden')"
+    )
+
+    refute js_value(session, press("ArrowLeft"))
+
+    # A one-line field that holds a message or a title says so itself.
+    session = visit(session, "/timeline")
+
+    execute_script(session, """
+    document.querySelector("#timeline-quick-post-form [data-unsent-text]").value = "A title";
+    document.activeElement.blur();
+    """)
+
+    refute js_value(session, press("ArrowLeft"))
+
     session = visit(session, "/boards/#{board.slug}")
     refute js_value(session, press("j", "isComposing: true"))
     refute js_value(session, press("j", "ctrlKey: true"))

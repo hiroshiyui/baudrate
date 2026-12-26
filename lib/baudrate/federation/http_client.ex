@@ -28,7 +28,7 @@ defmodule Baudrate.Federation.HTTPClient do
   ## DNS Pinning
 
   DNS is resolved once before connecting and the resolved IP is pinned to
-  the connection via `:connect_options`. This prevents DNS rebinding attacks
+  the connection through `PinnedAdapter` (ADR 0089). This prevents DNS rebinding attacks
   where a malicious server returns a public IP on the first DNS lookup and
   a private IP on the second (which `Req` would use for the actual connection).
 

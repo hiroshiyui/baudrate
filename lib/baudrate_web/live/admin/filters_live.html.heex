@@ -164,8 +164,8 @@
             <td class="content-filter-action text-sm">
               <form
                 id={"content-filter-action-form-#{filter.id}"}
-                class="content-filter-action-form"
-                phx-change="set_action"
+                class="content-filter-action-form flex items-center gap-1"
+                phx-submit="set_action"
               >
                 <input type="hidden" name="filter_id" value={filter.id} />
                 <label for={"content-filter-action-#{filter.id}"} class="sr-only">
@@ -184,6 +184,16 @@
                     {BaudrateWeb.Admin.FiltersLive.action_label(action)}
                   </option>
                 </select>
+                <button
+                  id={"content-filter-action-save-#{filter.id}"}
+                  type="submit"
+                  class="content-filter-action-save btn btn-ghost btn-xs"
+                  aria-label={
+                    gettext("Save the action for “%{pattern}”", pattern: filter.pattern)
+                  }
+                >
+                  {gettext("Save")}
+                </button>
               </form>
             </td>
             <td class="content-filter-scope text-sm">

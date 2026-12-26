@@ -193,7 +193,7 @@ msgid "must be a valid HTTP or HTTPS URL"
 msgstr "必須是有效的 HTTP 或 HTTPS 網址"
 
 msgid "must be after the sanction is issued"
-msgstr "必須晚於處分的開始時間"
+msgstr "必須晚於處置的開始時間"
 
 msgid "must be an armored OpenPGP public key block"
 msgstr "必須是 ASCII 格式的 OpenPGP 公鑰區塊"
@@ -208,7 +208,7 @@ msgid "must be lowercase alphanumeric with hyphens"
 msgstr "只能使用小寫英文字母、數字與連字號"
 
 msgid "must be public or unlisted"
-msgstr "必須是公開或不公開列出"
+msgstr "必須是公開或不列出"
 
 msgid "must end with the armored block's footer"
 msgstr "必須以公鑰區塊的結尾行結束"

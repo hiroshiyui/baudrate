@@ -120,11 +120,11 @@
     </summary>
     <div class="collapse-content">
       <div class="overflow-x-auto">
-        <table class="table table-sm" role="table">
+        <table id="search-operators-table" class="search-operators-table table table-sm">
           <thead>
             <tr>
-              <th>{gettext("Operator")}</th>
-              <th>{gettext("Description")}</th>
+              <th scope="col">{gettext("Operator")}</th>
+              <th scope="col">{gettext("Description")}</th>
             </tr>
           </thead>
           <tbody>
@@ -196,6 +196,9 @@
     aria-live="polite"
     aria-atomic="true"
   >
+    <span :if={@remote_actor_outcome} class="search-remote-actor-outcome sr-only">
+      {@remote_actor_outcome}
+    </span>
     <div
       :if={@remote_actor_loading}
       id="search-remote-actor-loading"
@@ -280,6 +283,11 @@
           <% @follow_state == "accepted" -> %>
             <button
               id="search-actor-unfollow"
+              aria-label={
+                gettext("Unfollow %{username}",
+                  username: "#{@remote_actor.username}@#{@remote_actor.domain}"
+                )
+              }
               phx-click="unfollow"
               phx-value-id={@remote_actor.id}
               data-confirm={gettext("Unfollow this actor?")}
@@ -290,6 +298,11 @@
           <% @follow_state == "rejected" -> %>
             <button
               id="search-actor-follow"
+              aria-label={
+                gettext("Follow %{username}",
+                  username: "#{@remote_actor.username}@#{@remote_actor.domain}"
+                )
+              }
               phx-click="follow"
               phx-value-id={@remote_actor.id}
               class="search-actor-follow-btn btn btn-sm btn-primary"
@@ -299,6 +312,11 @@
           <% true -> %>
             <button
               id="search-actor-follow"
+              aria-label={
+                gettext("Follow %{username}",
+                  username: "#{@remote_actor.username}@#{@remote_actor.domain}"
+                )
+              }
               phx-click="follow"
               phx-value-id={@remote_actor.id}
               class="search-actor-follow-btn btn btn-sm btn-primary"
@@ -321,6 +339,9 @@
     aria-live="polite"
     aria-atomic="true"
   >
+    <span :if={@remote_object_outcome} class="search-remote-object-outcome sr-only">
+      {@remote_object_outcome}
+    </span>
     <div
       :if={@remote_object_loading}
       id="search-remote-object-loading"
@@ -505,18 +526,16 @@
     </div>
   <% end %>
 
-  <div
+  <nav
     :if={@query != ""}
     id="search-tabs"
-    role="tablist"
     aria-label={gettext("Search results")}
     class="search-tabs tabs tabs-bordered mb-4"
   >
     <.link
       id="tab-articles"
       patch={~p"/search?#{%{q: @query, tab: "articles", sort: @sort}}"}
-      role="tab"
-      aria-selected={to_string(@tab == "articles")}
+      aria-current={@tab == "articles" && "page"}
       class={"search-tab tab #{if @tab == "articles", do: "tab-active"}"}
     >
       {gettext("Articles")}
@@ -524,8 +543,7 @@
     <.link
       id="tab-comments"
       patch={~p"/search?#{%{q: @query, tab: "comments", sort: @sort}}"}
-      role="tab"
-      aria-selected={to_string(@tab == "comments")}
+      aria-current={@tab == "comments" && "page"}
       class={"search-tab tab #{if @tab == "comments", do: "tab-active"}"}
     >
       {gettext("Comments")}
@@ -533,8 +551,7 @@
     <.link
       id="tab-boards"
       patch={~p"/search?#{%{q: @query, tab: "boards", sort: @sort}}"}
-      role="tab"
-      aria-selected={to_string(@tab == "boards")}
+      aria-current={@tab == "boards" && "page"}
       class={"search-tab tab #{if @tab == "boards", do: "tab-active"}"}
     >
       {gettext("Boards")}
@@ -542,13 +559,12 @@
     <.link
       id="tab-users"
       patch={~p"/search?#{%{q: @query, tab: "users", sort: @sort}}"}
-      role="tab"
-      aria-selected={to_string(@tab == "users")}
+      aria-current={@tab == "users" && "page"}
       class={"search-tab tab #{if @tab == "users", do: "tab-active"}"}
     >
       {gettext("Users")}
     </.link>
-  </div>
+  </nav>
 
   <%!--
     A query that names nothing to search within is refused rather than
@@ -559,7 +575,6 @@
   <div
     :if={@no_scope}
     id="search-no-scope"
-    role="status"
     class="search-no-scope alert alert-info"
   >
     <.icon name="hero-information-circle" class="size-5 shrink-0" />
@@ -573,7 +588,7 @@
   <div
     :if={@query != "" && !@no_scope && @tab == "articles" && @articles == []}
     id="search-empty-articles"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-articles"
     class="search-empty text-base-content/70 text-center py-8"
   >
@@ -583,7 +598,7 @@
   <div
     :if={@query != "" && !@no_scope && @tab == "comments" && @comments == []}
     id="search-empty-comments"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-comments"
     class="search-empty text-base-content/70 text-center py-8"
   >
@@ -593,7 +608,7 @@
   <div
     :if={@query != "" && @tab == "boards" && @boards == []}
     id="search-empty-boards"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-boards"
     class="search-empty text-base-content/70 text-center py-8"
   >
@@ -603,7 +618,7 @@
   <div
     :if={@query != "" && @tab == "users" && @local_users == []}
     id="search-empty-users"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-users"
     class="search-empty text-base-content/70 text-center py-8"
   >
@@ -631,12 +646,18 @@
         {ngettext("%{count} result", "%{count} results", @total, count: @total)}
       <% end %>
     <% end %>
+    <%!-- What the page shows below, said here because only this node is announced. --%>
+    <span :if={@query != "" and @total == 0} class="search-result-none sr-only">
+      {if @no_scope,
+        do: gettext("The search was not run. Add a word, or an author, board or tag."),
+        else: gettext("No results.")}
+    </span>
   </div>
 
   <div
     :if={@tab == "articles" && @articles != []}
     id="search-results-articles"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-articles"
     class="search-results-articles row-list"
     data-focus-target
@@ -702,7 +723,7 @@
   <div
     :if={@tab == "comments" && @comments != []}
     id="search-results-comments"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-comments"
     class="search-results-comments row-list"
     data-focus-target
@@ -759,7 +780,7 @@
   <div
     :if={@tab == "boards" && @boards != []}
     id="search-results-boards"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-boards"
     class="search-results-boards row-list"
     data-focus-target
@@ -796,7 +817,7 @@
   <div
     :if={@tab == "users" && @local_users != []}
     id="search-results-users"
-    role="tabpanel"
+    role="region"
     aria-labelledby="tab-users"
     class="search-results-users row-list"
     data-focus-target
@@ -840,6 +861,7 @@
             <% @local_user_follow_states[user.id] == "accepted" -> %>
               <button
                 id={"search-user-unfollow-#{user.username}"}
+                aria-label={gettext("Unfollow %{username}", username: user.username)}
                 phx-click="unfollow_user"
                 phx-value-id={user.id}
                 data-confirm={gettext("Unfollow this user?")}
@@ -850,6 +872,11 @@
             <% @local_user_follow_states[user.id] == "pending" -> %>
               <button
                 id={"search-user-requested-#{user.username}"}
+                aria-label={
+                  gettext("Follow requested — withdraw request to %{username}",
+                    username: user.username
+                  )
+                }
                 phx-click="unfollow_user"
                 phx-value-id={user.id}
                 data-confirm={gettext("Withdraw your follow request?")}
@@ -860,6 +887,7 @@
             <% true -> %>
               <button
                 id={"search-user-follow-#{user.username}"}
+                aria-label={gettext("Follow %{username}", username: user.username)}
                 phx-click="follow_user"
                 phx-value-id={user.id}
                 class="search-user-follow-btn btn btn-sm btn-primary"
@@ -879,7 +907,6 @@
   <div
     :if={@users_capped}
     id="search-users-capped"
-    role="status"
     class="search-users-capped text-base-content/70 text-center text-sm py-4"
   >
     {gettext("More people match than are shown here. Try a more specific name.")}

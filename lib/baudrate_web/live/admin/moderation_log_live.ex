@@ -38,13 +38,14 @@ defmodule BaudrateWeb.Admin.ModerationLogLive do
           else: opts
       end)
 
-    %{logs: logs, page: page, total_pages: total_pages} =
+    %{logs: logs, page: page, total_pages: total_pages, total: total} =
       Moderation.list_moderation_logs(opts)
 
     {:noreply,
      assign(socket,
        logs: logs,
        page: page,
+       total_count: total,
        total_pages: total_pages,
        action_filter: action_filter
      )}
@@ -70,10 +71,70 @@ defmodule BaudrateWeb.Admin.ModerationLogLive do
   def format_detail(value) when is_map(value) do
     value
     |> Enum.sort()
-    |> Enum.map_join("; ", fn {key, item} -> "#{key}: #{format_detail(item)}" end)
+    |> Enum.map_join("; ", fn {key, item} ->
+      "#{translate_detail_key(key)}: #{format_detail(item)}"
+    end)
   end
 
   def format_detail(value), do: to_string(value)
+
+  @doc """
+  The label of one `details` key. A key with no clause here shows its
+  identifier in every language; `moderation_log_live_test.exs` checks the keys
+  the code logs.
+  """
+  @spec translate_detail_key(term()) :: String.t()
+  def translate_detail_key("action"), do: gettext("Action")
+  def translate_detail_key("active"), do: gettext("Active")
+  def translate_detail_key("actor"), do: gettext("Account")
+  def translate_detail_key("ap_enabled"), do: gettext("Federation enabled")
+  def translate_detail_key("applies_to"), do: gettext("Applies to")
+  def translate_detail_key("article_title"), do: gettext("Article")
+  def translate_detail_key("author_id"), do: gettext("Author ID")
+  def translate_detail_key("banned"), do: gettext("Banned")
+  def translate_detail_key("board"), do: gettext("Board")
+  def translate_detail_key("board_id"), do: gettext("Board ID")
+  def translate_detail_key("board_name"), do: gettext("Board")
+  def translate_detail_key("bulk"), do: gettext("Bulk action")
+  def translate_detail_key("chain_root_id"), do: gettext("Invite chain of user ID")
+  def translate_detail_key("contact_id"), do: gettext("Contact ID")
+  def translate_detail_key("count"), do: gettext("Count")
+  def translate_detail_key("direction"), do: gettext("Direction")
+  def translate_detail_key("domain"), do: gettext("Domain")
+  def translate_detail_key("domains"), do: gettext("Domains")
+  def translate_detail_key("enabled"), do: gettext("Enabled")
+  def translate_detail_key("expires_at"), do: gettext("Expires at")
+  def translate_detail_key("feed_url"), do: gettext("Feed URL")
+  def translate_detail_key("from"), do: gettext("From")
+  def translate_detail_key("held_post_id"), do: gettext("Held post ID")
+  def translate_detail_key("kind"), do: gettext("Kind")
+  def translate_detail_key("name"), do: gettext("Name")
+  def translate_detail_key("new_role"), do: gettext("New role")
+  def translate_detail_key("note"), do: gettext("Note")
+  def translate_detail_key("notified"), do: gettext("Members notified")
+  def translate_detail_key("old_role"), do: gettext("Old role")
+  def translate_detail_key("pattern"), do: gettext("Pattern")
+  def translate_detail_key("phrase"), do: gettext("Verification phrase")
+  def translate_detail_key("range"), do: gettext("Address range")
+  def translate_detail_key("reason"), do: gettext("Reason")
+  def translate_detail_key("refused"), do: gettext("Refused")
+  def translate_detail_key("report_id"), do: gettext("Report ID")
+  def translate_detail_key("revoked_invites"), do: gettext("Revoked invites")
+  def translate_detail_key("rule"), do: gettext("Rule")
+  def translate_detail_key("sanction_id"), do: gettext("Sanction ID")
+  def translate_detail_key("slug"), do: gettext("Slug")
+  def translate_detail_key("source"), do: gettext("Source")
+  def translate_detail_key("title"), do: gettext("Title")
+  def translate_detail_key("to"), do: gettext("To")
+  def translate_detail_key("trips"), do: gettext("Failures")
+  def translate_detail_key("truncated"), do: gettext("List cut short")
+  def translate_detail_key("type"), do: gettext("Type")
+  def translate_detail_key("user_id"), do: gettext("User ID")
+  def translate_detail_key("username"), do: gettext("Username")
+  def translate_detail_key("version"), do: gettext("Version")
+  def translate_detail_key("why"), do: gettext("Why refused")
+  def translate_detail_key("via"), do: gettext("Made through")
+  def translate_detail_key(other), do: to_string(other)
 
   @doc """
   The label an action is listed under. Every name in

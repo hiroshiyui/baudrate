@@ -40,13 +40,14 @@ defmodule BaudrateWeb.Admin.LoginAttemptsLive do
           else: opts
       end)
 
-    %{attempts: attempts, page: page, total_pages: total_pages} =
+    %{attempts: attempts, page: page, total_pages: total_pages, total: total} =
       Auth.paginate_login_attempts(opts)
 
     {:noreply,
      assign(socket,
        attempts: attempts,
        page: page,
+       total_count: total,
        total_pages: total_pages,
        username_filter: username_filter
      )}

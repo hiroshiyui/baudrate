@@ -354,13 +354,21 @@ defmodule BaudrateWeb.Admin.ModerationLive do
             {:noreply,
              socket
              |> put_flash(:info, gettext("Article deleted."))
-             |> load_reports()}
+             |> load_reports()
+             |> focus_report(report)}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Failed to delete article."))}
         end
     end
   end
+
+  # The delete button is gone and the report is still open: on to resolving it.
+  defp focus_report(socket, %{id: id}),
+    do: push_event(socket, "focus", %{id: "admin-moderation-resolve-note-#{id}"})
+
+  defp focus_report(socket, _no_report),
+    do: push_event(socket, "focus", %{id: "admin-moderation-heading"})
 
   defp do_delete_comment(socket, comment_id, params) do
     user = socket.assigns.current_user
@@ -417,7 +425,8 @@ defmodule BaudrateWeb.Admin.ModerationLive do
             {:noreply,
              socket
              |> put_flash(:info, gettext("Comment deleted."))
-             |> load_reports()}
+             |> load_reports()
+             |> focus_report(report)}
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, gettext("Failed to delete comment."))}
@@ -465,7 +474,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
   end
 
   defp load_reports(socket) do
-    %{reports: reports, page: page, total_pages: total_pages} =
+    %{reports: reports, page: page, total_pages: total_pages, total: total} =
       Moderation.paginate_reports(
         status: socket.assigns.status_filter,
         page: socket.assigns.page,
@@ -475,6 +484,7 @@ defmodule BaudrateWeb.Admin.ModerationLive do
     assign(socket,
       reports: reports,
       page: page,
+      total_count: total,
       total_pages: total_pages,
       other_reports: Moderation.other_open_report_counts(reports)
     )

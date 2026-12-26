@@ -38,8 +38,13 @@ defmodule BaudrateWeb.Admin.SettingsLive do
       |> assign(terms_version: Setup.current_terms_version())
       |> assign(privacy_form: to_form(%{"text" => privacy}, as: :privacy_policy))
       |> assign(timezone_options: timezone_options)
-      |> assign(light_theme_options: Setup.light_theme_options())
-      |> assign(dark_theme_options: Setup.dark_theme_options())
+      |> assign(
+        light_theme_options:
+          theme_options(Setup.light_theme_options(), Setup.default_light_theme())
+      )
+      |> assign(
+        dark_theme_options: theme_options(Setup.dark_theme_options(), Setup.default_dark_theme())
+      )
       |> assign(vapid_configured: vapid_public_key != nil)
       |> assign(vapid_public_key: vapid_public_key)
       |> assign(system_info: system_info())
@@ -131,7 +136,8 @@ defmodule BaudrateWeb.Admin.SettingsLive do
      socket
      |> assign(vapid_configured: true)
      |> assign(vapid_public_key: public_key_b64)
-     |> put_flash(:info, gettext("VAPID keys generated successfully."))}
+     |> put_flash(:info, gettext("VAPID keys generated successfully."))
+     |> push_event("focus", %{id: "admin-settings-vapid-heading"})}
   end
 
   # A save is a quiet edit unless the admin says otherwise. Bumping the version
@@ -233,4 +239,12 @@ defmodule BaudrateWeb.Admin.SettingsLive do
 
   @impl true
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp theme_options(options, default) do
+    for {label, name} <- options do
+      if name == default,
+        do: {gettext("%{theme} (default)", theme: label), name},
+        else: {label, name}
+    end
+  end
 end

@@ -41,13 +41,32 @@ defmodule BaudrateWeb.Admin.ModerationLogLiveTest do
     assert untranslated == [], "shown as a bare identifier in the log: #{inspect(untranslated)}"
   end
 
+  test "every detail key a caller logs has a label" do
+    keys =
+      Path.wildcard("lib/**/*.ex")
+      |> Enum.flat_map(
+        &Regex.scan(~r/details: %\{([^{}]*)\}/, File.read!(&1), capture: :all_but_first)
+      )
+      |> List.flatten()
+      |> Enum.flat_map(&Regex.scan(~r/"([a-z_]+)" =>/, &1, capture: :all_but_first))
+      |> List.flatten()
+      |> Enum.uniq()
+
+    assert "reason" in keys
+
+    untranslated =
+      Enum.filter(keys, &(BaudrateWeb.Admin.ModerationLogLive.translate_detail_key(&1) == &1))
+
+    assert untranslated == [], "shown as a bare identifier in the log: #{inspect(untranslated)}"
+  end
+
   test "admin can view moderation log", %{conn: conn} do
     admin = setup_user("admin")
     conn = log_in_admin(conn, admin)
 
     {:ok, _lv, html} = live(conn, "/admin/moderation-log")
     assert html =~ "Moderation Log"
-    assert html =~ ~s(role="toolbar")
+    assert html =~ ~s(role="group")
     assert html =~ ~s(aria-label="Filter by action")
     assert html =~ ~s(aria-pressed="true")
   end
@@ -114,7 +133,7 @@ defmodule BaudrateWeb.Admin.ModerationLogLiveTest do
     {:ok, _lv, html} = conn |> log_in_admin(admin) |> live("/admin/moderation-log")
     assert html =~ "a.example, b.example"
     assert html =~ "added: c.example"
-    assert html =~ "reason: rank; username: sam"
+    assert html =~ "Reason: rank; Username: sam"
   end
 
   test "the next page keeps the filter", %{conn: conn} do

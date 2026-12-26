@@ -132,13 +132,15 @@ defmodule BaudrateWeb.UserProfileLive do
                  gettext("Follow request sent. %{name} approves followers.",
                    name: display_name(profile_user)
                  )
-               )}
+               )
+               |> push_event("focus", %{id: "user-profile-follow-requested"})}
 
             {:ok, _follow} ->
               {:noreply,
                socket
                |> assign(:is_following, true)
-               |> put_flash(:info, gettext("Followed successfully."))}
+               |> put_flash(:info, gettext("Followed successfully."))
+               |> push_event("focus", %{id: "user-profile-unfollow"})}
 
             {:error, :self_follow} ->
               {:noreply, put_flash(socket, :error, gettext("You cannot follow yourself."))}
@@ -188,7 +190,8 @@ defmodule BaudrateWeb.UserProfileLive do
           {:noreply,
            socket
            |> assign(is_following: false, is_requested: false)
-           |> put_flash(:info, gettext("Unfollowed successfully."))}
+           |> put_flash(:info, gettext("Unfollowed successfully."))
+           |> push_event("focus", %{id: after_unfollow_focus(socket.assigns)})}
 
         {:error, _} ->
           {:noreply, put_flash(socket, :error, gettext("Could not unfollow user."))}
@@ -216,7 +219,8 @@ defmodule BaudrateWeb.UserProfileLive do
               {:noreply,
                socket
                |> assign(:is_muted, true)
-               |> put_flash(:info, gettext("User muted."))}
+               |> put_flash(:info, gettext("User muted."))
+               |> push_event("focus", %{id: "user-profile-unmute"})}
 
             {:error, _} ->
               {:noreply, put_flash(socket, :error, gettext("Failed to mute user."))}
@@ -239,7 +243,8 @@ defmodule BaudrateWeb.UserProfileLive do
       {:noreply,
        socket
        |> assign(:is_muted, false)
-       |> put_flash(:info, gettext("User unmuted."))}
+       |> put_flash(:info, gettext("User unmuted."))
+       |> push_event("focus", %{id: "user-profile-mute"})}
     else
       {:noreply, socket}
     end
@@ -432,4 +437,8 @@ defmodule BaudrateWeb.UserProfileLive do
 
   @impl true
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  # A moved account has no Follow button to go back to.
+  defp after_unfollow_focus(%{moved_to: nil}), do: "user-profile-follow"
+  defp after_unfollow_focus(_assigns), do: "user-profile-heading"
 end

@@ -215,6 +215,8 @@ defmodule BaudrateWeb.RegisterLive do
          socket
          |> put_flash(:info, flash_msg)
          |> assign(:recovery_codes, codes)
+         |> assign(:page_title, gettext("Recovery Codes"))
+         |> push_event("focus", %{id: "recovery-codes-heading"})
          |> assign(:registered, %{
            user_id: user.id,
            stamp: BaudrateWeb.HalfLogin.stamp(user)

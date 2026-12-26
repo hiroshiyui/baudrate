@@ -492,6 +492,34 @@ defmodule BaudrateWeb.Admin.BotsLiveTest do
 
       assert html =~ "Notice"
       assert html =~ "Unofficial feed."
+      assert_push_event(lv, "focus", %{id: "admin-bots-form-title"})
+    end
+
+    test "each bot's fields sit in a container of their own", %{conn: conn} do
+      conn = log_in_admin(conn, setup_user("admin"))
+
+      [first, second] =
+        for n <- 1..2 do
+          {:ok, bot} =
+            Bots.create_bot(%{
+              "username" => "fields#{n}_#{System.unique_integer([:positive])}",
+              "feed_url" => "https://example.com/feed#{n}.xml",
+              "board_ids" => []
+            })
+
+          bot
+        end
+
+      {:ok, lv, _html} = live(conn, "/admin/bots")
+
+      # The container is `phx-update="ignore"`: with one id for every bot, the
+      # first bot's fields stayed on the page and were saved to the second.
+      render_click(lv, "edit", %{"id" => to_string(first.id)})
+      assert has_element?(lv, "#bot-profile-fields-#{first.id}")
+
+      render_click(lv, "edit", %{"id" => to_string(second.id)})
+      assert has_element?(lv, "#bot-profile-fields-#{second.id}")
+      refute has_element?(lv, "#bot-profile-fields-#{first.id}")
     end
   end
 

@@ -337,7 +337,7 @@ defmodule BaudrateWeb.Helpers do
   Translates a user status to a localized display string.
   """
   def translate_status("active"), do: gettext("active")
-  def translate_status("pending"), do: gettext("pending")
+  def translate_status("pending"), do: gettext("awaiting approval")
   def translate_status("banned"), do: gettext("banned")
   def translate_status("deleted"), do: gettext("deleted")
   def translate_status(other), do: other
@@ -1158,5 +1158,15 @@ defmodule BaudrateWeb.Helpers do
       "/admin/" <> _ = local -> if String.contains?(local, "//"), do: "/admin", else: local
       _ -> "/admin"
     end
+  end
+
+  @doc """
+  Moves focus to an upload's file input, for the handlers that remove an image
+  or cancel an upload: the button that was pressed is gone, and focus would
+  fall back to the top of the page.
+  """
+  def focus_upload(socket, name) do
+    ref = socket.assigns.uploads[name].ref
+    Phoenix.LiveView.push_event(socket, "focus", %{id: ref})
   end
 end

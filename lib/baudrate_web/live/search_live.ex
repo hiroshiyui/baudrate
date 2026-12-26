@@ -82,6 +82,7 @@ defmodule BaudrateWeb.SearchLive do
      |> assign(:peer_ip, peer_ip)
      |> assign(:remote_actor, nil)
      |> assign(:remote_actor_loading, false)
+     |> assign(remote_actor_outcome: nil, remote_object_outcome: nil)
      |> assign(:follow_state, nil)
      |> assign(:remote_object, nil)
      |> assign(:remote_object_loading, false)
@@ -105,6 +106,7 @@ defmodule BaudrateWeb.SearchLive do
       socket
       |> assign(:remote_actor, nil)
       |> assign(:remote_actor_loading, false)
+      |> assign(remote_actor_outcome: nil, remote_object_outcome: nil)
       |> assign(:follow_state, nil)
       |> assign(:remote_object, nil)
       |> assign(:remote_object_loading, false)
@@ -239,7 +241,8 @@ defmodule BaudrateWeb.SearchLive do
           {:noreply,
            socket
            |> assign(:follow_state, "pending")
-           |> put_flash(:info, gettext("Follow request sent."))}
+           |> put_flash(:info, gettext("Follow request sent."))
+           |> push_event("focus", %{id: "search-actor-pending"})}
         else
           {:error, :rate_limited} ->
             {:noreply,
@@ -276,7 +279,8 @@ defmodule BaudrateWeb.SearchLive do
           {:noreply,
            socket
            |> assign(:follow_state, nil)
-           |> put_flash(:info, gettext("Unfollowed successfully."))}
+           |> put_flash(:info, gettext("Unfollowed successfully."))
+           |> push_event("focus", %{id: "search-actor-follow"})}
         else
           _ ->
             {:noreply, put_flash(socket, :error, gettext("Could not unfollow actor."))}
@@ -300,15 +304,16 @@ defmodule BaudrateWeb.SearchLive do
           follow_states =
             Map.put(socket.assigns.local_user_follow_states, followed_user_id, follow.state)
 
-          message =
+          {message, button} =
             if follow.state == "pending",
-              do: gettext("Follow request sent."),
-              else: gettext("Followed successfully.")
+              do: {gettext("Follow request sent."), "requested"},
+              else: {gettext("Followed successfully."), "unfollow"}
 
           {:noreply,
            socket
            |> assign(:local_user_follow_states, follow_states)
-           |> put_flash(:info, message)}
+           |> put_flash(:info, message)
+           |> push_event("focus", %{id: "search-user-#{button}-#{followed_user.username}"})}
         else
           {:error, :self_follow} ->
             {:noreply, put_flash(socket, :error, gettext("You cannot follow yourself."))}
@@ -351,7 +356,8 @@ defmodule BaudrateWeb.SearchLive do
           {:noreply,
            socket
            |> assign(:local_user_follow_states, follow_states)
-           |> put_flash(:info, gettext("Unfollowed successfully."))}
+           |> put_flash(:info, gettext("Unfollowed successfully."))
+           |> push_event("focus", %{id: "search-user-follow-#{followed_user.username}"})}
         else
           _ ->
             {:noreply, put_flash(socket, :error, gettext("Could not unfollow user."))}
@@ -409,6 +415,7 @@ defmodule BaudrateWeb.SearchLive do
         {:noreply,
          socket
          |> assign(:remote_actor, remote_actor)
+         |> assign(:remote_actor_outcome, gettext("Remote account found."))
          |> assign(:remote_actor_loading, false)
          |> assign(:follow_state, follow_state)}
 
@@ -416,6 +423,7 @@ defmodule BaudrateWeb.SearchLive do
         {:noreply,
          socket
          |> assign(:remote_actor, nil)
+         |> assign(:remote_actor_outcome, gettext("No remote account found."))
          |> assign(:remote_actor_loading, false)}
     end
   end
@@ -433,18 +441,21 @@ defmodule BaudrateWeb.SearchLive do
         {:noreply,
          socket
          |> assign(:remote_object, existing)
+         |> assign(:remote_object_outcome, object_outcome(existing))
          |> assign(:remote_object_loading, false)}
 
       {:ok, preview} ->
         {:noreply,
          socket
          |> assign(:remote_object, {:preview, preview})
+         |> assign(:remote_object_outcome, object_outcome(preview))
          |> assign(:remote_object_loading, false)}
 
       {:error, _} ->
         {:noreply,
          socket
          |> assign(:remote_object, nil)
+         |> assign(:remote_object_outcome, object_outcome(nil))
          |> assign(:remote_object_loading, false)}
     end
   end
@@ -586,4 +597,7 @@ defmodule BaudrateWeb.SearchLive do
     |> assign(:page, result.page)
     |> assign(:total_pages, result.total_pages)
   end
+
+  defp object_outcome(nil), do: gettext("No remote post found.")
+  defp object_outcome(_found), do: gettext("Remote post found.")
 end

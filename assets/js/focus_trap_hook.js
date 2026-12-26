@@ -68,6 +68,18 @@ const FocusTrapHook = {
     // Restore focus to trigger element
     if (this._previousFocus && this._previousFocus.isConnected) {
       this._previousFocus.focus()
+      // An item of a menu that has closed cannot take focus: its button can.
+      if (document.activeElement !== this._previousFocus) {
+        // Focus alone would open the menu again, so it stays closed, as it does
+        // after Escape, until the button is pressed (`reopenDropdown`, app.js).
+        const dropdown = this._previousFocus.closest(".dropdown")
+        const trigger = dropdown?.querySelector("[aria-haspopup]")
+        if (trigger) {
+          dropdown.classList.add("dropdown-close")
+          trigger.focus()
+          trigger.setAttribute("aria-expanded", "false")
+        }
+      }
     }
   },
 }

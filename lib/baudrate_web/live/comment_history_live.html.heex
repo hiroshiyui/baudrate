@@ -145,11 +145,11 @@
             <span :if={tag == :eq}>{text}</span>
             <ins
               :if={tag == :ins}
-              class="comment-history-diff-ins bg-success/30 text-success-content"
+              class="comment-history-diff-ins bg-success/30 text-base-content"
             ><span class="comment-history-diff-ins-label sr-only">{gettext("Added:")} </span>{text}</ins>
             <del
               :if={tag == :del}
-              class="comment-history-diff-del bg-error/30 text-error-content"
+              class="comment-history-diff-del bg-error/30 text-base-content"
             ><span class="comment-history-diff-del-label sr-only">{gettext("Removed:")} </span>{text}</del>
           <% end %>
           <span
@@ -169,11 +169,11 @@
               <span :if={tag == :eq}>{text}</span>
               <ins
                 :if={tag == :ins}
-                class="comment-history-diff-ins bg-success/30 text-success-content"
+                class="comment-history-diff-ins bg-success/30 text-base-content"
               ><span class="comment-history-diff-ins-label sr-only">{gettext("Added:")} </span>{text}</ins>
               <del
                 :if={tag == :del}
-                class="comment-history-diff-del bg-error/30 text-error-content"
+                class="comment-history-diff-del bg-error/30 text-base-content"
               ><span class="comment-history-diff-del-label sr-only">{gettext("Removed:")} </span>{text}</del>
             <% end %>
           <% else %>

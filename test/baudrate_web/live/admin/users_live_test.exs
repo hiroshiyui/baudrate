@@ -143,7 +143,7 @@ defmodule BaudrateWeb.Admin.UsersLiveTest do
 
       {:ok, lv, _html} = live(conn, "/admin/users")
 
-      assert has_element?(lv, "#admin-users-filter-toolbar[role=\"toolbar\"]")
+      assert has_element?(lv, "#admin-users-filter-toolbar[role=\"group\"]")
       refute has_element?(lv, "[role=\"tab\"]")
       refute has_element?(lv, "[role=\"tablist\"]")
       assert has_element?(lv, "#admin-users-filter-all[aria-pressed=\"true\"]")

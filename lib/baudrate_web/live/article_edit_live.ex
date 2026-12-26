@@ -87,7 +87,11 @@ defmodule BaudrateWeb.ArticleEditLive do
       %{article_id: aid} = image when aid == article.id ->
         Content.delete_article_image(image)
         updated = Enum.reject(socket.assigns.article_images, &(&1.id == image.id))
-        {:noreply, assign(socket, :article_images, updated)}
+
+        {:noreply,
+         socket
+         |> assign(:article_images, updated)
+         |> BaudrateWeb.Helpers.focus_upload(:article_images)}
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Image not found."))}
@@ -96,7 +100,10 @@ defmodule BaudrateWeb.ArticleEditLive do
 
   @impl true
   def handle_event("cancel_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :article_images, ref)}
+    {:noreply,
+     socket
+     |> cancel_upload(:article_images, ref)
+     |> BaudrateWeb.Helpers.focus_upload(:article_images)}
   end
 
   @impl true
@@ -114,7 +121,8 @@ defmodule BaudrateWeb.ArticleEditLive do
       {:noreply,
        socket
        |> assign(:article, updated_article)
-       |> put_flash(:info, gettext("Article removed from board."))}
+       |> put_flash(:info, gettext("Article removed from board."))
+       |> push_event("focus", %{id: "article-edit-heading"})}
     else
       {:error, :unauthorized} ->
         {:noreply, put_flash(socket, :error, gettext("Not authorized."))}

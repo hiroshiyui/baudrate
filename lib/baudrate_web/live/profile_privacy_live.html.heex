@@ -227,14 +227,20 @@
           value={@domain_form[:domain].value}
           placeholder="example.social"
           class="profile-muted-domain-input input input-bordered input-sm w-full max-w-xs"
+          aria-invalid={@domain_form.errors != [] && "true"}
+          aria-describedby={@domain_form.errors != [] && "profile-muted-domain-error"}
           autocomplete="off"
           required
         />
         <p
-          :for={msg <- Keyword.get_values(@domain_form.errors, :domain)}
+          :if={@domain_form.errors != []}
+          id="profile-muted-domain-error"
           class="profile-muted-domain-error text-error text-xs mt-1"
+          role="alert"
         >
-          {translate_error(msg)}
+          {Enum.map_join(@domain_form.errors, gettext(", "), fn {_field, msg} ->
+            translate_error(msg)
+          end)}
         </p>
       </div>
       <button

@@ -153,6 +153,11 @@
             <% else %>
               <button
                 id="board-follows-follow-submit"
+                aria-label={
+                  gettext("Follow %{username}",
+                    username: "#{@search_result.username}@#{@search_result.domain}"
+                  )
+                }
                 phx-click="follow"
                 phx-value-id={@search_result.id}
                 class="board-follows-follow-submit btn btn-sm btn-primary"
@@ -235,6 +240,11 @@
             </span>
             <button
               id={"board-follow-unfollow-#{follow.remote_actor.id}"}
+              aria-label={
+                gettext("Unfollow %{username}",
+                  username: "#{follow.remote_actor.username}@#{follow.remote_actor.domain}"
+                )
+              }
               phx-click="unfollow"
               phx-value-id={follow.remote_actor.id}
               data-confirm={gettext("Unfollow this actor?")}

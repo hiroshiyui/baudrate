@@ -60,7 +60,8 @@ defmodule BaudrateWeb.TimelineLive do
         forward_search_results: [],
         forward_search_query: "",
         uploaded_reply_images: [],
-        timeline_live_status: ""
+        timeline_live_status: "",
+        timeline_arrived: 0
       )
       |> SafetyActions.assign_report_modal()
       |> then(fn s ->
@@ -178,11 +179,14 @@ defmodule BaudrateWeb.TimelineLive do
 
   # `#timeline-items` is deliberately not a live region (a whole re-rendered feed
   # would be read out); arrivals are summarised in `#timeline-live-status` instead.
-  defp announce_new_items(socket, count) when count > 0 do
-    assign(
-      socket,
-      :timeline_live_status,
-      ngettext("%{count} new timeline item", "%{count} new timeline items", count, count: count)
+  # The count adds up: the same sentence twice would not be announced again.
+  defp announce_new_items(socket, new) when new > 0 do
+    count = socket.assigns.timeline_arrived + new
+
+    assign(socket,
+      timeline_arrived: count,
+      timeline_live_status:
+        ngettext("%{count} new timeline item", "%{count} new timeline items", count, count: count)
     )
   end
 
@@ -330,14 +334,21 @@ defmodule BaudrateWeb.TimelineLive do
       Content.delete_article_image(image)
 
       updated = Enum.reject(socket.assigns.uploaded_images, &(&1.id == image_id))
-      {:noreply, assign(socket, :uploaded_images, updated)}
+
+      {:noreply,
+       socket
+       |> assign(:uploaded_images, updated)
+       |> BaudrateWeb.Helpers.focus_upload(:article_images)}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Image not found."))}
     end
   end
 
   def handle_event("cancel_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :article_images, ref)}
+    {:noreply,
+     socket
+     |> cancel_upload(:article_images, ref)
+     |> BaudrateWeb.Helpers.focus_upload(:article_images)}
   end
 
   def handle_event("toggle_poll", _params, socket) do
@@ -348,7 +359,10 @@ defmodule BaudrateWeb.TimelineLive do
     options = socket.assigns.poll_options
 
     if length(options) < PollComposer.max_options() do
-      {:noreply, assign(socket, :poll_options, options ++ [""])}
+      {:noreply,
+       socket
+       |> assign(:poll_options, options ++ [""])
+       |> push_event("focus", %{id: "timeline-poll-option-#{length(options)}"})}
     else
       {:noreply, socket}
     end
@@ -364,7 +378,13 @@ defmodule BaudrateWeb.TimelineLive do
       end
 
     if length(options) > 2 do
-      {:noreply, assign(socket, :poll_options, List.delete_at(options, idx))}
+      # The next option takes the place of the removed one.
+      next = idx |> min(length(options) - 2) |> max(0)
+
+      {:noreply,
+       socket
+       |> assign(:poll_options, List.delete_at(options, idx))
+       |> push_event("focus", %{id: "timeline-poll-option-#{next}"})}
     else
       {:noreply, socket}
     end
@@ -553,14 +573,21 @@ defmodule BaudrateWeb.TimelineLive do
       Federation.delete_reply_image(image)
 
       updated = Enum.reject(socket.assigns.uploaded_reply_images, &(&1.id == image_id))
-      {:noreply, assign(socket, :uploaded_reply_images, updated)}
+
+      {:noreply,
+       socket
+       |> assign(:uploaded_reply_images, updated)
+       |> BaudrateWeb.Helpers.focus_upload(:reply_images)}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Image not found."))}
     end
   end
 
   def handle_event("cancel_reply_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :reply_images, ref)}
+    {:noreply,
+     socket
+     |> cancel_upload(:reply_images, ref)
+     |> BaudrateWeb.Helpers.focus_upload(:reply_images)}
   end
 
   def handle_event(
@@ -573,17 +600,15 @@ defmodule BaudrateWeb.TimelineLive do
         if socket.assigns.forwarding_item_id == id and socket.assigns.forwarding_item_type == type do
           {:noreply,
            socket
-           |> assign(:forwarding_item_id, nil)
-           |> assign(:forwarding_item_type, nil)
-           |> assign(:forward_search_results, [])
-           |> assign(:forward_search_query, "")}
+           |> close_forward_search()}
         else
           {:noreply,
            socket
            |> assign(:forwarding_item_id, id)
            |> assign(:forwarding_item_type, type)
            |> assign(:forward_search_results, [])
-           |> assign(:forward_search_query, "")}
+           |> assign(:forward_search_query, "")
+           |> push_event("focus", %{id: forward_input_id(type, id)})}
         end
 
       :error ->
@@ -592,12 +617,7 @@ defmodule BaudrateWeb.TimelineLive do
   end
 
   def handle_event("cancel_forward_search", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:forwarding_item_id, nil)
-     |> assign(:forwarding_item_type, nil)
-     |> assign(:forward_search_results, [])
-     |> assign(:forward_search_query, "")}
+    {:noreply, close_forward_search(socket)}
   end
 
   def handle_event("search_forward_board", %{"query" => query}, socket) do
@@ -646,10 +666,7 @@ defmodule BaudrateWeb.TimelineLive do
         {:ok, _article} ->
           {:noreply,
            socket
-           |> assign(:forwarding_item_id, nil)
-           |> assign(:forwarding_item_type, nil)
-           |> assign(:forward_search_results, [])
-           |> assign(:forward_search_query, "")
+           |> close_forward_search()
            |> put_flash(:info, gettext("Forwarded to board."))}
 
         {:error, :rate_limited} ->
@@ -931,39 +948,63 @@ defmodule BaudrateWeb.TimelineLive do
   defp attachment_name(%{"name" => name}) when is_binary(name), do: name
   defp attachment_name(_), do: nil
 
-  defp timeline_item_label(item) do
-    actor_name =
-      case item.source do
-        :remote ->
-          item.timeline_item.remote_actor.display_name || item.timeline_item.remote_actor.username
+  # Focus goes back to the button that opened the panel.
+  defp close_forward_search(socket) do
+    %{forwarding_item_id: id, forwarding_item_type: type} = socket.assigns
 
-        :local ->
-          item.article.user && item.article.user.username
+    socket
+    |> assign(:forwarding_item_id, nil)
+    |> assign(:forwarding_item_type, nil)
+    |> assign(:forward_search_results, [])
+    |> assign(:forward_search_query, "")
+    |> push_event("focus", %{id: forward_button_id(type, id)})
+  end
 
-        :local_comment ->
-          cond do
-            item.comment.user ->
-              item.comment.user.username
+  defp forward_input_id("comment", id), do: "timeline-forward-input-comment-#{id}"
+  defp forward_input_id(_type, id), do: "timeline-forward-input-#{id}"
 
-            item.comment.remote_actor ->
-              item.comment.remote_actor.display_name || item.comment.remote_actor.username
+  defp forward_button_id("comment", id), do: "timeline-comment-forward-#{id}"
+  defp forward_button_id(_type, id), do: "timeline-item-forward-#{id}"
 
-            true ->
-              nil
-          end
-      end
+  defp forwarding?(assigns, type, id),
+    do: assigns.forwarding_item_type == type and assigns.forwarding_item_id == id
 
-    title =
-      case item.source do
-        :remote -> item.timeline_item.title
-        :local -> item.article.title
-        :local_comment -> item.comment.article && item.comment.article.title
-      end
+  # The name a screen reader gives the whole item: who, what, and when. A title
+  # the reader's muted words hide on the page is left out here too (ADR 0073).
+  defp timeline_item_label(item, matchers, viewer_id) do
+    {author, title, texts, at, own?} = label_parts(item, viewer_id)
+    title = if muted?(matchers, texts, own?), do: nil, else: title
 
-    [actor_name, title]
-    |> Enum.reject(&is_nil/1)
+    [author && display_name(author), title, booster_label(item), format_datetime(at)]
+    |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" — ")
   end
+
+  defp label_parts(%{source: :remote, timeline_item: post}, _viewer_id) do
+    {post.remote_actor, post.title,
+     [post.title, post.summary, {:html, post.body_html || post.body}], post.published_at, false}
+  end
+
+  defp label_parts(%{source: :local, article: article}, viewer_id) do
+    {article.user, article.title, [article.title, article.summary, {:html, article.body}],
+     article.inserted_at, article.user_id == viewer_id}
+  end
+
+  defp label_parts(%{source: :local_comment, comment: comment}, viewer_id) do
+    title = comment.article && comment.article.title
+
+    {comment.user || comment.remote_actor, title && gettext("Comment on %{title}", title: title),
+     [title, comment.summary, {:html, comment.body_html || comment.body}], comment.inserted_at,
+     comment.user_id == viewer_id}
+  end
+
+  defp booster_label(%{
+         source: :remote,
+         timeline_item: %{activity_type: "Announce", boosted_by_actor: %{} = booster}
+       }),
+       do: gettext("boosted by %{name}", name: display_name(booster))
+
+  defp booster_label(_item), do: nil
 
   defp reply_count(assigns, timeline_item_id) do
     Map.get(assigns.reply_counts, timeline_item_id, 0)

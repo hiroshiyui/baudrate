@@ -450,9 +450,10 @@ defmodule BaudrateWeb.Admin.UsersLive do
       ]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
 
-    %{users: users, page: page, total_pages: total_pages} = Auth.paginate_users(opts)
+    %{users: users, page: page, total_pages: total_pages, total: total} =
+      Auth.paginate_users(opts)
 
-    assign(socket, users: users, page: page, total_pages: total_pages)
+    assign(socket, users: users, page: page, total_count: total, total_pages: total_pages)
   end
 
   # The current filters, with `overrides` applied. Keeping every filter in the

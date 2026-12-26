@@ -60,9 +60,9 @@
       <table id="profile-notification-prefs-table" class="table table-sm">
         <thead>
           <tr>
-            <th>{gettext("Type")}</th>
-            <th class="text-center">{gettext("In-App")}</th>
-            <th :if={@push_subscribed} class="text-center">{gettext("Push")}</th>
+            <th scope="col">{gettext("Type")}</th>
+            <th scope="col" class="text-center">{gettext("In-App")}</th>
+            <th :if={@push_subscribed} scope="col" class="text-center">{gettext("Push")}</th>
           </tr>
         </thead>
         <tbody>

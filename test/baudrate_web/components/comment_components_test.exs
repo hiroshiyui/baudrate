@@ -5,7 +5,7 @@ defmodule BaudrateWeb.CommentComponentsTest do
 
   alias BaudrateWeb.CommentComponents
 
-  @comment %{id: 10, user_id: 1}
+  @comment %{id: 10, user_id: 1, user: %Baudrate.Setup.User{username: "alice"}, remote_actor: nil}
   @viewer %{id: 2}
 
   describe "comment_like_button/1" do
@@ -19,7 +19,7 @@ defmodule BaudrateWeb.CommentComponentsTest do
         )
 
       assert html =~ ~s(aria-pressed="false")
-      assert html =~ ~s(aria-label="Like")
+      assert html =~ ~s(aria-label="Like comment by alice")
     end
 
     test "reports aria-pressed=true when liked and keeps the visible count" do
@@ -32,8 +32,8 @@ defmodule BaudrateWeb.CommentComponentsTest do
         )
 
       assert html =~ ~s(aria-pressed="true")
-      assert html =~ ~s(aria-label="Like")
-      assert html =~ ~r/class="comment-like-count">3</
+      assert html =~ ~s(aria-label="Like comment by alice")
+      assert html =~ ~r/class="comment-like-count">\s*<span aria-hidden="true">3</
     end
   end
 
@@ -48,7 +48,7 @@ defmodule BaudrateWeb.CommentComponentsTest do
         )
 
       assert html =~ ~s(aria-pressed="true")
-      assert html =~ ~s(aria-label="Boost")
+      assert html =~ ~s(aria-label="Boost comment by alice")
     end
 
     test "renders no toggle for the comment author" do

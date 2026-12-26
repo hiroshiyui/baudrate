@@ -210,7 +210,11 @@ defmodule BaudrateWeb.ArticleNewLive do
       Content.delete_article_image(image)
 
       updated = Enum.reject(socket.assigns.uploaded_images, &(&1.id == image_id))
-      {:noreply, assign(socket, :uploaded_images, updated)}
+
+      {:noreply,
+       socket
+       |> assign(:uploaded_images, updated)
+       |> BaudrateWeb.Helpers.focus_upload(:article_images)}
     else
       _ -> {:noreply, put_flash(socket, :error, gettext("Image not found."))}
     end
@@ -218,7 +222,10 @@ defmodule BaudrateWeb.ArticleNewLive do
 
   @impl true
   def handle_event("cancel_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :article_images, ref)}
+    {:noreply,
+     socket
+     |> cancel_upload(:article_images, ref)
+     |> BaudrateWeb.Helpers.focus_upload(:article_images)}
   end
 
   @impl true
@@ -231,7 +238,10 @@ defmodule BaudrateWeb.ArticleNewLive do
     options = socket.assigns.poll_options
 
     if length(options) < PollComposer.max_options() do
-      {:noreply, assign(socket, :poll_options, options ++ [""])}
+      {:noreply,
+       socket
+       |> assign(:poll_options, options ++ [""])
+       |> push_event("focus", %{id: "article-new-poll-option-#{length(options)}"})}
     else
       {:noreply, socket}
     end
@@ -248,7 +258,13 @@ defmodule BaudrateWeb.ArticleNewLive do
       end
 
     if length(options) > 2 do
-      {:noreply, assign(socket, :poll_options, List.delete_at(options, idx))}
+      # The next option takes the place of the removed one.
+      next = idx |> min(length(options) - 2) |> max(0)
+
+      {:noreply,
+       socket
+       |> assign(:poll_options, List.delete_at(options, idx))
+       |> push_event("focus", %{id: "article-new-poll-option-#{next}"})}
     else
       {:noreply, socket}
     end

@@ -92,6 +92,16 @@
         </div>
       </div>
 
+      <p id="article-edit-image-status" class="article-edit-image-status sr-only" role="status">
+        <span :if={@article_images != []}>
+          {ngettext(
+            "%{count} image attached",
+            "%{count} images attached",
+            length(@article_images),
+            count: length(@article_images)
+          )}
+        </span>
+      </p>
       <%!-- Upload input (only show if under max) --%>
       <div :if={length(@article_images) < 4}>
         <div class="space-y-2">
@@ -178,7 +188,7 @@
             phx-click="remove_board"
             phx-value-board-id={board.id}
             class="article-edit-remove-board btn btn-ghost btn-xs"
-            aria-label={gettext("Remove from board")}
+            aria-label={gettext("Remove from %{board}", board: board.name)}
           >
             <.icon name="hero-x-mark" class="size-3" />
           </button>

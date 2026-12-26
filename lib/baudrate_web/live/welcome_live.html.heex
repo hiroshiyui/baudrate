@@ -53,7 +53,12 @@
         maxlength="64"
         placeholder={@current_user.username}
         class="welcome-display-name input input-bordered w-full"
-        aria-describedby="welcome-display-name-help"
+        aria-invalid={@form[:display_name].errors != [] && "true"}
+        aria-describedby={
+          if @form[:display_name].errors != [],
+            do: "welcome-display-name-error welcome-display-name-help",
+            else: "welcome-display-name-help"
+        }
       />
       <p
         id="welcome-display-name-help"
@@ -64,10 +69,12 @@
         )}
       </p>
       <p
-        :for={msg <- Enum.map(@form[:display_name].errors, &translate_error/1)}
+        :if={@form[:display_name].errors != []}
+        id="welcome-display-name-error"
         class="welcome-field-error text-error text-sm mt-1"
+        role="alert"
       >
-        {msg}
+        {Enum.map_join(@form[:display_name].errors, gettext(", "), &translate_error/1)}
       </p>
     </div>
 
@@ -80,24 +87,28 @@
         <.live_file_input
           upload={@uploads.avatar}
           id="welcome-avatar-input"
+          aria-describedby="welcome-avatar-help welcome-avatar-errors"
           class="welcome-avatar-input file-input file-input-bordered file-input-sm flex-1 min-w-0"
         />
       </div>
       <p id="welcome-avatar-help" class="welcome-field-help text-xs text-base-content/70 mt-1">
         {gettext("Square works best. You can crop it properly later in your profile.")}
       </p>
-      <p
-        :for={err <- upload_errors(@uploads.avatar)}
-        class="welcome-avatar-error text-error text-sm mt-1"
-      >
-        {BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "5 MB")}
-      </p>
+      <div id="welcome-avatar-errors" class="welcome-avatar-errors" role="alert">
+        <p
+          :for={err <- avatar_errors(@uploads.avatar)}
+          class="welcome-avatar-error text-error text-sm mt-1"
+        >
+          {BaudrateWeb.Helpers.upload_error_to_string(err, max_size: "5 MB")}
+        </p>
+      </div>
     </div>
 
     <div class="welcome-actions flex gap-2">
       <button
         type="submit"
         id="welcome-save"
+        disabled={avatar_errors(@uploads.avatar) != []}
         class="welcome-save btn btn-primary flex-1"
         phx-disable-with={gettext("Saving...")}
       >

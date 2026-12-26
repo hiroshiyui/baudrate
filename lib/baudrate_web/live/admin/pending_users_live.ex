@@ -58,8 +58,14 @@ defmodule BaudrateWeb.Admin.PendingUsersLive do
   # can review later, so the reason is asked for before the act, not after.
   def handle_event("refuse_prompt", %{"id" => id}, socket) do
     case parse_id(id) do
-      {:ok, user_id} -> {:noreply, assign(socket, :refusing, user_id)}
-      :error -> {:noreply, socket}
+      {:ok, user_id} ->
+        {:noreply,
+         socket
+         |> assign(:refusing, user_id)
+         |> push_event("focus", %{id: "admin-pending-users-refuse-reason-#{user_id}"})}
+
+      :error ->
+        {:noreply, socket}
     end
   end
 

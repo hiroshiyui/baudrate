@@ -45,7 +45,10 @@ defmodule BaudrateWeb.ArticleHistoryLive do
   def handle_event("select_revision", %{"index" => index_str}, socket) do
     case Integer.parse(index_str) do
       {index, ""} when index in 0..(length(socket.assigns.revisions) - 1)//1 ->
-        {:noreply, assign(socket, :selected_index, index)}
+        {:noreply,
+         socket
+         |> assign(:selected_index, index)
+         |> push_event("focus", %{id: "article-history-diff-heading"})}
 
       _ ->
         {:noreply, socket}

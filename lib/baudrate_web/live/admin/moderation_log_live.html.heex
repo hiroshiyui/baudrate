@@ -6,7 +6,7 @@
   <div
     id="admin-moderation-log-filters"
     class="admin-moderation-log-filters flex flex-wrap gap-2"
-    role="toolbar"
+    role="group"
     aria-label={gettext("Filter by action")}
   >
     <button
@@ -89,13 +89,15 @@
           </td>
           <td class="admin-moderation-log-details text-sm wrap-anywhere">
             <span :for={{key, val} <- log.details || %{}} class="mr-2">
-              <span class="font-semibold">{key}:</span> {format_detail(val)}
+              <span class="font-semibold">{translate_detail_key(key)}:</span> {format_detail(val)}
             </span>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
+
+  <.result_status id="admin-moderation-log-result-status" count={@total_count} />
 
   <.pagination
     :if={@logs != []}

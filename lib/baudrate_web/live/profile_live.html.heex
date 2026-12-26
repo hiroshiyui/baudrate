@@ -79,11 +79,84 @@
               class="max-w-full"
             />
           </div>
+          <div
+            id="crop-steps"
+            class="crop-steps flex flex-wrap justify-center gap-1 mt-2"
+            role="group"
+            aria-label={gettext("Adjust the crop")}
+          >
+            <button
+              id="crop-step-left"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="left"
+              aria-label={gettext("Move the crop left")}
+              title={gettext("Move the crop left")}
+            >
+              <.icon name="hero-arrow-left" class="size-4" />
+            </button>
+            <button
+              id="crop-step-right"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="right"
+              aria-label={gettext("Move the crop right")}
+              title={gettext("Move the crop right")}
+            >
+              <.icon name="hero-arrow-right" class="size-4" />
+            </button>
+            <button
+              id="crop-step-up"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="up"
+              aria-label={gettext("Move the crop up")}
+              title={gettext("Move the crop up")}
+            >
+              <.icon name="hero-arrow-up" class="size-4" />
+            </button>
+            <button
+              id="crop-step-down"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="down"
+              aria-label={gettext("Move the crop down")}
+              title={gettext("Move the crop down")}
+            >
+              <.icon name="hero-arrow-down" class="size-4" />
+            </button>
+            <button
+              id="crop-step-larger"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="larger"
+              aria-label={gettext("Make the crop larger")}
+              title={gettext("Make the crop larger")}
+            >
+              <.icon name="hero-plus" class="size-4" />
+            </button>
+            <button
+              id="crop-step-smaller"
+              type="button"
+              class="crop-step btn btn-ghost btn-sm"
+              data-crop-step="smaller"
+              aria-label={gettext("Make the crop smaller")}
+              title={gettext("Make the crop smaller")}
+            >
+              <.icon name="hero-minus" class="size-4" />
+            </button>
+          </div>
           <div class="modal-action">
-            <button type="button" class="btn btn-ghost" phx-click="cancel_crop">
+            <button
+              id="crop-modal-cancel"
+              type="button"
+              class="btn btn-ghost"
+              phx-click="cancel_crop"
+            >
               {gettext("Cancel")}
             </button>
             <button
+              id="crop-modal-save"
               type="button"
               class="btn btn-primary"
               phx-click={JS.dispatch("avatar:save-crop", to: "#avatar-crop-hook")}

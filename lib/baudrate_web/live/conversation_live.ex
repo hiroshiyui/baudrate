@@ -225,11 +225,12 @@ defmodule BaudrateWeb.ConversationLive do
          true <- Enum.any?(socket.assigns.uploaded_dm_images, &(&1.id == image_id)),
          :ok <- Messaging.delete_unsent_dm_image(user, image_id) do
       {:noreply,
-       assign(
-         socket,
+       socket
+       |> assign(
          :uploaded_dm_images,
          Enum.reject(socket.assigns.uploaded_dm_images, &(&1.id == image_id))
-       )}
+       )
+       |> BaudrateWeb.Helpers.focus_upload(:dm_images)}
     else
       _ -> {:noreply, socket}
     end
@@ -237,7 +238,8 @@ defmodule BaudrateWeb.ConversationLive do
 
   @impl true
   def handle_event("cancel_dm_image_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :dm_images, ref)}
+    {:noreply,
+     socket |> cancel_upload(:dm_images, ref) |> BaudrateWeb.Helpers.focus_upload(:dm_images)}
   end
 
   @impl true
@@ -297,7 +299,8 @@ defmodule BaudrateWeb.ConversationLive do
              added,
              count: added
            )
-         )}
+         )
+         |> focus_when_all_loaded()}
 
       _ ->
         {:noreply, socket}
@@ -355,7 +358,7 @@ defmodule BaudrateWeb.ConversationLive do
       message ->
         case Messaging.soft_delete_message(message, user) do
           {:ok, _} ->
-            {:noreply, reload_messages(socket)}
+            {:noreply, socket |> reload_messages() |> push_event("focus", %{id: "message-log"})}
 
           {:error, :unauthorized} ->
             {:noreply,
@@ -447,6 +450,10 @@ defmodule BaudrateWeb.ConversationLive do
         assign(socket, other_muted: false, other_blocked: false)
     end
   end
+
+  # The "Load older messages" button goes away with the last page.
+  defp focus_when_all_loaded(%{assigns: %{has_older_messages: true}} = socket), do: socket
+  defp focus_when_all_loaded(socket), do: push_event(socket, "focus", %{id: "message-list"})
 
   defp assign_messages(socket, messages) do
     has_older =

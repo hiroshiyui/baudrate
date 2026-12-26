@@ -48,7 +48,7 @@
   curl -sLO https://github.com/saadeghi/daisyui/releases/latest/download/daisyui-theme.js
   We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
   on Elixir colors. Build your own at: https://daisyui.com/theme-generator/
-  The instance defaults are the text mode pair (see themes/textmode.css and
+  The instance defaults are the Mac OS X (Aqua) pair (see themes/aquaosx*.css and
   Baudrate.Setup.default_light_theme/0, default_dark_theme/0); "light"/"dark" remain
   selectable under Admin → Settings → Theme. */
 @plugin "../vendor/daisyui-theme" {
@@ -75,7 +75,7 @@
   --color-warning: oklch(77.482% 0.115 81.519);
   --color-warning-content: oklch(15.496% 0.023 81.519);
   --color-error: oklch(51.61% 0.146 29.674);
-  --color-error-content: oklch(90.322% 0.029 29.674);
+  --color-error-content: oklch(94% 0.02 29.674);
   --radius-selector: 0rem;
   --radius-field: 0.25rem;
   --radius-box: 0.25rem;
@@ -110,7 +110,7 @@
   --color-warning: oklch(79% 0.184 86.047);
   --color-warning-content: oklch(28% 0.066 53.813);
   --color-error: oklch(64% 0.246 16.439);
-  --color-error-content: oklch(27% 0.105 12.094);
+  --color-error-content: oklch(23% 0.09 12.094);
   --radius-selector: 1rem;
   --radius-field: 2rem;
   --radius-box: 1rem;
@@ -220,6 +220,17 @@ a:focus-visible {
   outline-offset: -2px;
 }
 
+/* Controls that paint their own shadow or fill would hide that ring, or draw an
+   outline in the fill's own colour (1.4:1 in `light`): a plain outline in the
+   text colour, outside the control. */
+.btn:focus-visible,
+a.card:focus-visible,
+a.tab:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: 2px;
+}
+
 /* The footer language switcher is a <details> dropdown, so the browser gives
    it open/close and keyboard support with no JavaScript. The cost is the
    disclosure triangle, which would sit inside the button styling; both vendor
@@ -235,7 +246,8 @@ a:focus-visible {
 /* `<button>` does not match the `a:focus-visible` rule above, and the menu
    items here are buttons because they submit the form. Same ring, so keyboard
    focus looks the same wherever it lands. */
-.locale-option:focus-visible {
+.locale-option:focus-visible,
+.menu :is(button, summary):focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-base-content);
   border-radius: var(--radius-box);
   outline: 2px solid transparent;

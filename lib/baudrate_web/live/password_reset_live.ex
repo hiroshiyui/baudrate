@@ -22,6 +22,7 @@ defmodule BaudrateWeb.PasswordResetLive do
     socket =
       socket
       |> assign(:form, to_form(%{}, as: :reset))
+      |> assign(password_errors: [], confirmation_errors: [])
       |> assign(:password_strength, password_strength(""))
       |> assign(:peer_ip, peer_ip)
       |> assign(:page_title, gettext("Password Reset"))
@@ -124,20 +125,16 @@ defmodule BaudrateWeb.PasswordResetLive do
         {:noreply, put_flash(socket, :error, gettext("Invalid username or recovery code."))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        # Through the errors domain, so the policy speaks the reader's
-        # language; the confirmation's own error is shown too, which it
-        # was not.
-        error_msg =
-          (CoreComponents.translate_errors(changeset.errors, :password) ++
-             CoreComponents.translate_errors(changeset.errors, :password_confirmation))
-          |> Enum.join(gettext(", "))
-
+        # Each error beside its field, in the reader's language.
         {:noreply,
-         put_flash(
-           socket,
-           :error,
-           if(error_msg != "", do: error_msg, else: gettext("Password reset failed."))
-         )}
+         socket
+         |> assign(
+           password_errors: CoreComponents.translate_errors(changeset.errors, :password),
+           confirmation_errors:
+             CoreComponents.translate_errors(changeset.errors, :password_confirmation)
+         )
+         |> put_flash(:error, gettext("Password reset failed."))
+         |> push_event("focus", %{id: "reset_new_password"})}
     end
   end
 

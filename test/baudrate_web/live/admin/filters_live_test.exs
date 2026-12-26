@@ -76,7 +76,7 @@ defmodule BaudrateWeb.Admin.FiltersLiveTest do
 
     lv
     |> form("#content-filter-action-form-#{filter.id}", %{"filter_action" => "block"})
-    |> render_change()
+    |> render_submit()
 
     assert Repo.get(ContentFilter, filter.id).action == "block"
 

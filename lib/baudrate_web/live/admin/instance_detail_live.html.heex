@@ -96,7 +96,9 @@
                   {actor.display_name}
                 </span>
               </th>
-              <td class="admin-instance-actor-type text-sm">{actor.actor_type}</td>
+              <td class="admin-instance-actor-type text-sm">
+                {translate_actor_type(actor.actor_type)}
+              </td>
               <td>
                 <span
                   :if={actor.suspended_at}
@@ -133,7 +135,7 @@
                   class="admin-instance-suspend-btn btn btn-error btn-sm"
                   aria-label={gettext("Suspend %{actor}", actor: handle(actor))}
                 >
-                  {gettext("Suspend")}
+                  {gettext("Suspend account")}
                 </button>
 
                 <button
@@ -165,6 +167,7 @@
                       id={"suspend-reason-#{actor.id}"}
                       name="reason"
                       value={@suspend_reason}
+                      required
                       class="admin-instance-suspend-reason input input-sm input-bordered block"
                     />
                   </label>

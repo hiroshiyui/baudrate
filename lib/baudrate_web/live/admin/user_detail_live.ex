@@ -276,7 +276,8 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
       {:noreply,
        socket
        |> load(Auth.get_user(socket.assigns.user.id))
-       |> put_flash(:info, verification_flash(status))}
+       |> put_flash(:info, verification_flash(status))
+       |> push_event("focus", %{id: verification_button(status, contact_id)})}
     else
       {:error, :unauthorized} ->
         {:noreply, put_flash(socket, :error, gettext("You are not allowed to do that."))}
@@ -351,7 +352,8 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
          socket
          |> assign(:issued_reset_token, nil)
          |> load(Auth.get_user(socket.assigns.user.id))
-         |> put_flash(:info, gettext("Reset link revoked."))}
+         |> put_flash(:info, gettext("Reset link revoked."))
+         |> push_event("focus", %{id: "admin-user-detail-recovery-heading"})}
 
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, reset_refusal(reason))}
@@ -360,17 +362,22 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
 
   @impl true
   def handle_event("dismiss_reset_token", _params, socket) do
-    {:noreply, assign(socket, :issued_reset_token, nil)}
+    {:noreply,
+     socket
+     |> assign(:issued_reset_token, nil)
+     |> push_event("focus", %{id: "admin-user-detail-recovery-heading"})}
   end
 
   @impl true
   def handle_event("sanction_prompt", %{"kind" => kind}, socket) when kind in @kinds do
     {:noreply,
-     assign(socket, :sanction_form, %{
+     socket
+     |> assign(:sanction_form, %{
        kind: kind,
        reason: "",
        days: default_days(kind, socket.assigns.max_expiry)
-     })}
+     })
+     |> push_event("focus", %{id: "admin-user-detail-sanction-reason"})}
   end
 
   def handle_event("sanction_cancel", _params, socket) do
@@ -440,7 +447,11 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
 
   def handle_event("chain_ban_open", _params, socket) do
     tree = Auth.invite_tree(socket.assigns.user.id)
-    {:noreply, assign(socket, :chain_ban, %{tree: tree, selected: MapSet.new(), reason: ""})}
+
+    {:noreply,
+     socket
+     |> assign(:chain_ban, %{tree: tree, selected: MapSet.new(), reason: ""})
+     |> push_event("focus", %{id: "admin-user-detail-chain-ban-heading"})}
   end
 
   def handle_event("chain_ban_cancel", _params, socket) do
@@ -571,6 +582,10 @@ defmodule BaudrateWeb.Admin.UserDetailLive do
   end
 
   defp sanction_error(_), do: gettext("That did not work.")
+
+  # Each button is replaced by the other.
+  defp verification_button("verified", id), do: "admin-user-detail-recovery-unverify-#{id}"
+  defp verification_button("pending", id), do: "admin-user-detail-recovery-verify-#{id}"
 
   defp focus_heading(socket),
     do: push_event(socket, "focus", %{id: "admin-user-detail-heading"})

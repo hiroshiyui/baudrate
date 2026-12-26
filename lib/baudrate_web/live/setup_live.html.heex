@@ -187,6 +187,11 @@
     </div>
 
     <div class="flex justify-between">
+      <p id="setup-check-status" class="setup-check-status sr-only" role="status">
+        {if match?({:ok, _}, @db_status) and match?({:ok, _}, @migrations_status),
+          do: gettext("The database is ready."),
+          else: gettext("The database is not ready yet.")}
+      </p>
       <.button phx-click="check_database">
         <.icon name="hero-arrow-path" class="size-4" />
         {gettext("Retry")}

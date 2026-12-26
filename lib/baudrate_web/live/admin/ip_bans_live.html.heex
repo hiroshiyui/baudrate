@@ -39,6 +39,7 @@
             spellcheck="false"
             class="ip-bans-address input input-bordered w-full font-mono"
             aria-describedby="ip-bans-preview"
+            required
           />
           <p id="ip-bans-preview" class="ip-bans-preview text-sm text-base-content/70 mt-1">
             <span :if={@preview}>
@@ -102,7 +103,7 @@
         </label>
 
         <button id="ip-bans-submit" type="submit" class="ip-bans-submit btn btn-error btn-sm">
-          {gettext("Ban")}
+          {gettext("Ban IP Address")}
         </button>
       </form>
     </div>
@@ -130,7 +131,13 @@
         </thead>
         <tbody>
           <tr :for={row <- @bans} id={"ip-ban-#{row.ban.id}"} class="ip-ban">
-            <td class="ip-ban-range font-mono text-sm">{row.cidr}</td>
+            <th
+              id={"ip-ban-range-#{row.ban.id}"}
+              scope="row"
+              class="ip-ban-range font-mono text-sm font-normal"
+            >
+              {row.cidr}
+            </th>
             <td class="ip-ban-reason text-sm break-words">{row.ban.reason || "—"}</td>
             <td class="ip-ban-ends text-sm whitespace-nowrap">
               <span :if={is_nil(row.ban.expires_at)}>{gettext("Never")}</span>
@@ -150,6 +157,7 @@
             <td class="text-right">
               <button
                 id={"ip-ban-delete-#{row.ban.id}"}
+                aria-labelledby={"ip-ban-delete-#{row.ban.id} ip-ban-range-#{row.ban.id}"}
                 type="button"
                 phx-click="delete"
                 phx-value-id={row.ban.id}

@@ -209,7 +209,7 @@ const HashtagAutocompleteHook = {
 
       const a = document.createElement("a")
       a.textContent = item.display
-      a.className = i === this.selectedIndex ? "active" : ""
+      a.className = i === this.selectedIndex ? "menu-active" : ""
       a.addEventListener("mousedown", (e) => {
         e.preventDefault()
         this.acceptSuggestion(item)

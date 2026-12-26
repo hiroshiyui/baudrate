@@ -107,6 +107,11 @@ defmodule BaudrateWeb.WelcomeLive do
   @impl true
   def handle_info(_msg, socket), do: {:noreply, socket}
 
+  # A refused file carries its error on the entry, not on the upload.
+  defp avatar_errors(upload) do
+    upload_errors(upload) ++ Enum.flat_map(upload.entries, &upload_errors(upload, &1))
+  end
+
   defp finish(socket) do
     {:ok, _user} = Auth.mark_onboarded(socket.assigns.current_user)
     {:noreply, push_navigate(socket, to: ~p"/")}

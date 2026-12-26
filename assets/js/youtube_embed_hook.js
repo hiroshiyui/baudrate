@@ -44,7 +44,6 @@ export default {
 
     // The control that had focus has just been removed, so move focus into the
     // player rather than letting it fall to <body>.
-    iframe.setAttribute("tabindex", "-1")
     iframe.focus()
   }
 }

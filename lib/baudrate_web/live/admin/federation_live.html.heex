@@ -159,6 +159,7 @@
           label={gettext("Domain")}
           placeholder="spam.example"
           autocomplete="off"
+          required
         />
         <.input
           field={@block_form[:reason]}
@@ -167,6 +168,7 @@
           type="text"
           label={gettext("Reason (staff only)")}
           placeholder={gettext("Why is this domain being blocked?")}
+          required
         />
         <div class="sm:col-span-2">
           <.input

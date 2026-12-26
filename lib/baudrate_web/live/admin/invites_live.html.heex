@@ -36,6 +36,17 @@
         phx-debounce="300"
       />
     </form>
+    <p
+      id="admin-invites-user-search-status"
+      class="admin-invites-user-search-status text-sm text-base-content/70"
+      role="status"
+    >
+      <span :if={String.length(@user_search_query) >= 2}>
+        {ngettext("%{count} user found", "%{count} users found", length(@user_search_results),
+          count: length(@user_search_results)
+        )}
+      </span>
+    </p>
     <form
       :if={@user_search_results != []}
       id="admin-invites-generate-for-user-form"

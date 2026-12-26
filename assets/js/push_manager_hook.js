@@ -57,15 +57,17 @@ const PushManagerHook = {
   },
 
   setLoading(loading) {
+    this.loading = loading
     this.el.querySelectorAll("button").forEach((btn) => {
-      btn.disabled = loading
+      // Not `disabled`, which would drop keyboard focus.
+      btn.setAttribute("aria-disabled", String(loading))
       if (loading) btn.classList.add("loading")
       else btn.classList.remove("loading")
     })
   },
 
   subscribe() {
-    if (!this.registration) return
+    if (!this.registration || this.loading) return
 
     this.setLoading(true)
     const applicationServerKey = urlBase64ToUint8Array(this.vapidKey)
@@ -92,7 +94,7 @@ const PushManagerHook = {
   },
 
   unsubscribe() {
-    if (!this.registration) return
+    if (!this.registration || this.loading) return
 
     this.setLoading(true)
 

@@ -68,14 +68,18 @@
             <p class="text-sm opacity-70 mb-2">
               {gettext("Add up to 4 custom fields (e.g. disclaimer, website).")}
             </p>
-            <div id="bot-profile-fields" class="space-y-2" phx-update="ignore">
+            <div
+              id={"bot-profile-fields-#{@editing_bot.id}"}
+              class="space-y-2"
+              phx-update="ignore"
+            >
               <div
                 :for={{field, i} <- Enum.with_index(@editing_bot_profile_fields)}
-                id={"admin-bots-profile-field-#{i}"}
+                id={"admin-bots-profile-field-#{@editing_bot.id}-#{i}"}
                 class="admin-bots-profile-field flex flex-wrap gap-2"
               >
                 <input
-                  id={"admin-bots-profile-field-name-#{i}"}
+                  id={"admin-bots-profile-field-name-#{@editing_bot.id}-#{i}"}
                   type="text"
                   name={"bot[profile_fields][#{i}][name]"}
                   value={field["name"]}
@@ -85,7 +89,7 @@
                   aria-label={gettext("Field %{n} label", n: i + 1)}
                 />
                 <input
-                  id={"admin-bots-profile-field-value-#{i}"}
+                  id={"admin-bots-profile-field-value-#{@editing_bot.id}-#{i}"}
                   type="text"
                   name={"bot[profile_fields][#{i}][value]"}
                   value={field["value"]}
@@ -289,7 +293,7 @@
                   {format_datetime(bot.last_fetched_at)}
                 </time>
               <% else %>
-                {gettext("Never")}
+                {gettext("Not fetched yet")}
               <% end %>
             </td>
             <td

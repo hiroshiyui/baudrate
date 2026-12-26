@@ -86,7 +86,7 @@ defmodule BaudrateWeb.Admin.FederationLive do
     {:noreply,
      socket
      |> assign(unblocking_id: nil, unblock_reason: "")
-     |> push_event("focus", %{id: "domain-blocks-heading"})}
+     |> push_event("focus", %{id: "domain-unblock-#{socket.assigns.unblocking_id}"})}
   end
 
   @impl true
@@ -157,7 +157,18 @@ defmodule BaudrateWeb.Admin.FederationLive do
   def handle_event("audit_blocklist", _params, socket) do
     case BlocklistAudit.audit() do
       {:ok, result} ->
-        {:noreply, assign(socket, audit_result: result)}
+        {:noreply,
+         socket
+         |> assign(audit_result: result)
+         |> put_flash(
+           :info,
+           ngettext(
+             "The audit found %{count} domain missing from your blocklist.",
+             "The audit found %{count} domains missing from your blocklist.",
+             length(result.missing),
+             count: length(result.missing)
+           )
+         )}
 
       {:error, :no_audit_url} ->
         {:noreply,

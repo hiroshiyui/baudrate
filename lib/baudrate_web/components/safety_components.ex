@@ -34,7 +34,7 @@ defmodule BaudrateWeb.SafetyComponents do
         data-confirm={
           gettext("Mute %{handle}? Their content will be hidden from you.", handle: @handle)
         }
-        aria-label={gettext("Mute %{handle}", handle: @handle)}
+        aria-label={gettext("Mute account %{handle}", handle: @handle)}
       >
         <.icon name="hero-speaker-x-mark" class="size-4" />
         {gettext("Mute account")}
@@ -47,7 +47,7 @@ defmodule BaudrateWeb.SafetyComponents do
         class="remote-actor-unmute"
         phx-click="unmute_remote_actor"
         phx-value-id={@actor.id}
-        aria-label={gettext("Unmute %{handle}", handle: @handle)}
+        aria-label={gettext("Unmute account %{handle}", handle: @handle)}
       >
         <.icon name="hero-speaker-wave" class="size-4" />
         {gettext("Unmute account")}
@@ -66,7 +66,7 @@ defmodule BaudrateWeb.SafetyComponents do
             handle: @handle
           )
         }
-        aria-label={gettext("Block %{handle}", handle: @handle)}
+        aria-label={gettext("Block account %{handle}", handle: @handle)}
       >
         <.icon name="hero-no-symbol" class="size-4" />
         {gettext("Block account")}
@@ -79,7 +79,7 @@ defmodule BaudrateWeb.SafetyComponents do
         class="remote-actor-unblock"
         phx-click="unblock_remote_actor"
         phx-value-id={@actor.id}
-        aria-label={gettext("Unblock %{handle}", handle: @handle)}
+        aria-label={gettext("Unblock account %{handle}", handle: @handle)}
       >
         <.icon name="hero-check-circle" class="size-4" />
         {gettext("Unblock account")}
@@ -94,7 +94,7 @@ defmodule BaudrateWeb.SafetyComponents do
         phx-value-type="remote_actor"
         phx-value-id={@actor.id}
         phx-value-label={@handle}
-        aria-label={gettext("Report %{handle}", handle: @handle)}
+        aria-label={gettext("Report account %{handle}", handle: @handle)}
       >
         <.icon name="hero-flag" class="size-4" />
         {gettext("Report account")}

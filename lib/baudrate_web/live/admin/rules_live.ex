@@ -76,7 +76,7 @@ defmodule BaudrateWeb.Admin.RulesLive do
     {:noreply,
      socket
      |> assign(editing_id: nil, edit_form: nil)
-     |> push_event("focus", %{id: "admin-rules-heading"})}
+     |> push_event("focus", %{id: "admin-rule-edit-#{socket.assigns.editing_id}"})}
   end
 
   @impl true
@@ -114,10 +114,24 @@ defmodule BaudrateWeb.Admin.RulesLive do
          {:ok, moved} <- Setup.move_rule(rule, move_direction(direction)) do
       log(socket, "reorder_rules", %{rule: moved.id, direction: direction})
 
+      socket = load_rules(socket)
+      position = Enum.find_index(socket.assigns.rules, &(&1.id == moved.id)) || 0
+
+      # At either end the pressed button is disabled and cannot hold focus.
+      button =
+        cond do
+          position == 0 -> "down"
+          position == length(socket.assigns.rules) - 1 -> "up"
+          true -> direction
+        end
+
       {:noreply,
        socket
-       |> load_rules()
-       |> push_event("focus", %{id: "rule-move-#{moved.id}-#{direction}"})}
+       |> put_flash(
+         :info,
+         gettext("%{title} is now number %{number}.", title: moved.title, number: position + 1)
+       )
+       |> push_event("focus", %{id: "rule-move-#{moved.id}-#{button}"})}
     else
       # Already at the top or bottom: nothing to say, the button simply does
       # not apply.

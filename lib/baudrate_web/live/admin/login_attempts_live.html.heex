@@ -100,6 +100,8 @@
     </table>
   </div>
 
+  <.result_status id="admin-login-attempts-result-status" count={@total_count} />
+
   <.pagination
     :if={@attempts != []}
     page={@page}

@@ -177,7 +177,8 @@ defmodule BaudrateWeb.BoardFollowsLive do
        |> assign(:follows, follows)
        |> assign(:search_result, nil)
        |> assign(:search_query, "")
-       |> put_flash(:info, gettext("Board follow request sent."))}
+       |> put_flash(:info, gettext("Board follow request sent."))
+       |> push_event("focus", %{id: "current-follows-heading"})}
     else
       nil ->
         {:noreply, put_flash(socket, :error, gettext("Remote actor not found."))}

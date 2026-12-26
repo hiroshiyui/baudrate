@@ -248,12 +248,12 @@
     class="profile-recovery-codes"
     aria-labelledby="profile-recovery-codes-heading"
   >
-    <h3
+    <h2
       id="profile-recovery-codes-heading"
       class="profile-recovery-codes-heading profile-field-label text-sm text-base-content/70"
     >
       {gettext("Recovery codes")}
-    </h3>
+    </h2>
 
     <p id="profile-recovery-codes-count" class="profile-recovery-codes-count text-sm mb-2">
       {ngettext(
@@ -314,12 +314,12 @@
     class="profile-recovery-contacts"
     aria-labelledby="profile-recovery-contacts-heading"
   >
-    <h3
+    <h2
       id="profile-recovery-contacts-heading"
       class="profile-recovery-contacts-heading profile-field-label text-sm text-base-content/70"
     >
       {gettext("Recovery contact")}
-    </h3>
+    </h2>
 
     <p id="profile-recovery-contacts-hint" class="profile-recovery-contacts-hint text-sm mb-3">
       {gettext(
@@ -357,6 +357,7 @@
           :if={@security_reauth_until}
           type="button"
           id={"profile-recovery-contact-remove-#{contact.id}"}
+          aria-label={gettext("Remove %{name}", name: contact.email || gettext("(unreadable)"))}
           phx-click="remove_recovery_contact"
           phx-value-id={contact.id}
           data-confirm={gettext("Remove this recovery contact?")}
@@ -393,6 +394,8 @@
         <input
           type="email"
           id="profile-recovery-contact-email"
+          autocomplete="email"
+          required
           name="contact[email]"
           aria-invalid={
             to_string(contact_errors(@contact_form, [:email, :email_encrypted]) != [])
@@ -409,7 +412,7 @@
           id="profile-recovery-contact-email-error"
           class="profile-recovery-contact-error text-error text-sm mt-1"
         >
-          {contact_errors(@contact_form, [:email, :email_encrypted]) |> Enum.join(", ")}
+          {contact_errors(@contact_form, [:email, :email_encrypted]) |> Enum.join(gettext(", "))}
         </p>
       </div>
       <div>
@@ -418,6 +421,7 @@
         </label>
         <textarea
           id="profile-recovery-contact-key"
+          required
           name="contact[pgp_public_key]"
           aria-invalid={to_string(contact_errors(@contact_form, [:pgp_public_key]) != [])}
           aria-describedby={
@@ -433,7 +437,7 @@
           id="profile-recovery-contact-key-error"
           class="profile-recovery-contact-error text-error text-sm mt-1"
         >
-          {contact_errors(@contact_form, [:pgp_public_key]) |> Enum.join(", ")}
+          {contact_errors(@contact_form, [:pgp_public_key]) |> Enum.join(gettext(", "))}
         </p>
       </div>
       <div>
@@ -458,7 +462,7 @@
           id="profile-recovery-contact-label-error"
           class="profile-recovery-contact-error text-error text-sm mt-1"
         >
-          {contact_errors(@contact_form, [:label]) |> Enum.join(", ")}
+          {contact_errors(@contact_form, [:label]) |> Enum.join(gettext(", "))}
         </p>
       </div>
       <button

@@ -118,7 +118,13 @@ defmodule BaudrateWeb.BoardLive do
 
     Content.mark_board_read(current_user.id, board.id)
 
-    with_access(socket, &load_articles(&1, &1.assigns.page))
+    # The button goes away with the last unread article.
+    with_access(socket, fn socket ->
+      socket
+      |> load_articles(socket.assigns.page)
+      |> put_flash(:info, gettext("All articles marked as read."))
+      |> push_event("focus", %{id: "board-heading"})
+    end)
   end
 
   @impl true
@@ -237,5 +243,15 @@ defmodule BaudrateWeb.BoardLive do
       new_article_count: 0,
       new_articles_status: ""
     )
+  end
+
+  # A title hidden by the reader's muted words is not read out as the row's name.
+  defp article_row_label(article, matchers, viewer) do
+    own? = viewer != nil and article.user_id == viewer.id
+    texts = [article.title, article.summary, {:html, article.body}]
+
+    if muted?(matchers, texts, own?),
+      do: gettext("Hidden by your muted words"),
+      else: article.title
   end
 end

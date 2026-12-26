@@ -124,12 +124,13 @@ defmodule BaudrateWeb.ProfileNotificationsLiveTest do
     end
 
     test "push column visible only when subscribed", %{conn: conn} do
-      {:ok, lv, html} = live(conn, "/profile/notifications")
-      # Not subscribed: no Push column header in notification prefs table
-      refute html =~ ~s(<th class="text-center">Push</th>)
+      column = "#profile-notification-prefs-table th[scope=col]"
+      {:ok, lv, _html} = live(conn, "/profile/notifications")
+      assert has_element?(lv, column, "In-App")
+      refute has_element?(lv, column, "Push")
 
-      html = render_hook(lv, "push_support", %{"supported" => true, "subscribed" => true})
-      assert html =~ ~s(<th class="text-center">Push</th>)
+      render_hook(lv, "push_support", %{"supported" => true, "subscribed" => true})
+      assert has_element?(lv, column, "Push")
     end
 
     test "toggle_web_push_pref updates preferences", %{conn: conn, user: user} do

@@ -203,6 +203,17 @@
             phx-debounce="300"
           />
         </form>
+        <p
+          id="admin-boards-mod-search-status"
+          class="admin-boards-mod-search-status text-sm text-base-content/70"
+          role="status"
+        >
+          <span :if={String.length(@mod_search_query) >= 2}>
+            {ngettext("%{count} user found", "%{count} users found", length(@active_users),
+              count: length(@active_users)
+            )}
+          </span>
+        </p>
         <form
           :if={@active_users != []}
           id="admin-boards-add-moderator-form"
@@ -404,6 +415,7 @@
                 phx-value-id={board.id}
                 class="admin-boards-moderators-btn btn btn-sm btn-ghost"
                 aria-label={gettext("Moderators of board %{name}", name: board.name)}
+                aria-controls="board-moderators-panel"
                 aria-expanded={
                   to_string(
                     @managing_moderators_board != nil and

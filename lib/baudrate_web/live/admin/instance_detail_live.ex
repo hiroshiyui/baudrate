@@ -16,7 +16,7 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
   alias Baudrate.Federation
   alias Baudrate.Federation.{DomainBlock, DomainBlocks, RemoteActors}
   alias Baudrate.Moderation
-  import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1]
+  import BaudrateWeb.Helpers, only: [parse_id: 1, parse_page: 1, translate_actor_type: 1]
 
   @impl true
   def mount(%{"domain" => domain}, _session, socket) do
@@ -52,7 +52,7 @@ defmodule BaudrateWeb.Admin.InstanceDetailLive do
     {:noreply,
      socket
      |> assign(suspending_id: nil, suspend_reason: "")
-     |> push_event("focus", %{id: "instance-actors-heading"})}
+     |> push_event("focus", %{id: "instance-actor-suspend-#{socket.assigns.suspending_id}"})}
   end
 
   @impl true

@@ -373,7 +373,7 @@ defmodule BaudrateWeb.Admin.ModerationLiveTest do
 
       {:ok, lv, _html} = live(conn, "/admin/moderation")
 
-      assert has_element?(lv, "#admin-moderation-status-tabs[role=\"toolbar\"]")
+      assert has_element?(lv, "#admin-moderation-status-tabs[role=\"group\"]")
       refute has_element?(lv, "[role=\"tab\"]")
       refute has_element?(lv, "[role=\"tablist\"]")
       assert has_element?(lv, "#admin-moderation-tab-open[aria-pressed=\"true\"]")
@@ -840,5 +840,28 @@ defmodule BaudrateWeb.Admin.ModerationLiveTest do
 
     assert Repo.reload!(other).deleted_at
     refute Repo.reload!(reported).evidence_body
+  end
+
+  test "the page links keep the status filter, and read as its name", %{conn: conn} do
+    reporter = setup_user("user")
+    {report, _article} = create_report_with_article(reporter)
+    fields = Map.take(report, [:category, :reason, :reporter_id, :article_id])
+    now = DateTime.utc_now(:second)
+
+    rows =
+      for _ <- 1..21,
+          do: Map.merge(fields, %{status: "resolved", inserted_at: now, updated_at: now})
+
+    Repo.insert_all(Baudrate.Moderation.Report, rows)
+
+    conn = log_in_admin(conn, setup_user("admin"))
+    {:ok, lv, _html} = live(conn, "/admin/moderation?status=resolved")
+
+    lv |> element("a.pagination-next") |> render_click()
+    path = assert_patch(lv)
+
+    assert URI.decode_query(URI.parse(path).query) == %{"page" => "2", "status" => "resolved"}
+    assert has_element?(lv, ".pagination-current", "2")
+    assert has_element?(lv, "#admin-moderation-tab-resolved[aria-pressed=true]")
   end
 end

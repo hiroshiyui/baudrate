@@ -94,7 +94,10 @@ defmodule BaudrateWeb.Features.SafetyTest do
              )
            )
 
+    # Focus returns to the menu's button, and the menu stays closed.
     session
+    |> assert_has(Query.css("#timeline-item-actions-menu-toggle-#{item.id}:focus"))
+    |> assert_has(Query.css("#timeline-item-actions-menu-#{item.id}.dropdown-close"))
     |> accept_confirms()
     |> click(Query.css("#timeline-item-actions-menu-toggle-#{item.id}"))
     |> click(Query.css("#timeline-item-#{item.id}-mute-actor"))

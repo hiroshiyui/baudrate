@@ -70,7 +70,9 @@ defmodule BaudrateWeb.Admin.BotsLive do
     changeset = Bot.create_changeset(%Bot{}, %{})
 
     {:noreply,
-     assign(socket, show_form: true, editing_bot: nil, form: to_form(changeset, as: :bot))}
+     socket
+     |> assign(show_form: true, editing_bot: nil, form: to_form(changeset, as: :bot))
+     |> push_event("focus", %{id: "admin-bots-form-title"})}
   end
 
   @impl true
@@ -88,12 +90,14 @@ defmodule BaudrateWeb.Admin.BotsLive do
           |> Bot.update_changeset(%{})
 
         {:noreply,
-         assign(socket,
+         socket
+         |> assign(
            show_form: true,
            editing_bot: bot,
            editing_bot_profile_fields: pad_profile_fields(bot.user.profile_fields),
            form: to_form(changeset, as: :bot)
-         )}
+         )
+         |> push_event("focus", %{id: "admin-bots-form-title"})}
 
       :error ->
         {:noreply, socket}
@@ -103,7 +107,9 @@ defmodule BaudrateWeb.Admin.BotsLive do
   @impl true
   def handle_event("cancel", _params, socket) do
     {:noreply,
-     assign(socket, show_form: false, editing_bot: nil, editing_bot_profile_fields: [], form: nil)}
+     socket
+     |> assign(show_form: false, editing_bot: nil, editing_bot_profile_fields: [], form: nil)
+     |> push_event("focus", %{id: "bots-heading"})}
   end
 
   @impl true
@@ -371,7 +377,8 @@ defmodule BaudrateWeb.Admin.BotsLive do
          socket
          |> assign(show_form: false, editing_bot: nil, form: nil)
          |> put_flash(:info, gettext("Bot created successfully."))
-         |> reload_bots()}
+         |> reload_bots()
+         |> push_event("focus", %{id: "bots-heading"})}
 
       {:error, :role_not_found} ->
         {:noreply,
@@ -411,7 +418,8 @@ defmodule BaudrateWeb.Admin.BotsLive do
          socket
          |> assign(show_form: false, editing_bot: nil, editing_bot_profile_fields: [], form: nil)
          |> put_flash(:info, gettext("Bot updated successfully."))
-         |> reload_bots()}
+         |> reload_bots()
+         |> push_event("focus", %{id: "bots-heading"})}
 
       {:error, changeset} ->
         {:noreply, assign(socket, form: to_form(changeset, as: :bot))}

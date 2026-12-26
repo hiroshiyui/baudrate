@@ -62,6 +62,7 @@
           <.follow_state_badge state={follow.state} />
           <button
             id={"follow-unfollow-user-#{follow.id}"}
+            aria-label={gettext("Unfollow %{username}", username: follow.followed_user.username)}
             phx-click="unfollow_user"
             phx-value-id={follow.followed_user.id}
             data-confirm={gettext("Unfollow this user?")}
@@ -114,6 +115,11 @@
           <.follow_state_badge state={follow.state} />
           <button
             id={"follow-unfollow-actor-#{follow.id}"}
+            aria-label={
+              gettext("Unfollow %{username}",
+                username: "#{follow.remote_actor.username}@#{follow.remote_actor.domain}"
+              )
+            }
             phx-click="unfollow"
             phx-value-id={follow.remote_actor.id}
             data-confirm={gettext("Unfollow this actor?")}

@@ -129,7 +129,7 @@ defmodule BaudrateWeb.ProfileAccountLive do
     if locale in current do
       {:noreply, socket}
     else
-      save_locales(socket, current ++ [locale])
+      save_locales(socket, current ++ [locale], "profile-locale-remove-#{locale}")
     end
   end
 

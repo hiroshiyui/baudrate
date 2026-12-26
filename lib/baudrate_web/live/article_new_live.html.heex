@@ -97,13 +97,14 @@
         class="article-new-image-input sr-only peer"
       />
       <label
-        :if={length(@uploaded_images) < 4}
         id="article-new-add-images"
         for={@uploads.article_images.ref}
         class="article-new-add-images btn btn-sm btn-ghost gap-1 cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
       >
         <.icon name="hero-photo" class="size-5" />
-        {gettext("Add Images")}
+        {if length(@uploaded_images) < 4,
+          do: gettext("Add Images"),
+          else: gettext("All %{max} images added", max: 4)}
       </label>
       <button
         id="article-new-toggle-poll"
@@ -123,6 +124,16 @@
 
     <%!-- Image Upload Section --%>
     <div id="article-images-section" class="article-new-images-section">
+      <p id="article-new-image-status" class="article-new-image-status sr-only" role="status">
+        <span :if={@uploaded_images != []}>
+          {ngettext(
+            "%{count} image attached",
+            "%{count} images attached",
+            length(@uploaded_images),
+            count: length(@uploaded_images)
+          )}
+        </span>
+      </p>
       <%!-- Uploaded image thumbnails --%>
       <div :if={@uploaded_images != []} class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
         <div

@@ -154,7 +154,7 @@ msgid "has too many options"
 msgstr "選択肢が多すぎます"
 
 msgid "is already banned"
-msgstr "すでに禁止されています"
+msgstr "すでにBANされています"
 
 msgid "is already blocked"
 msgstr "すでにブロックされています"
@@ -193,7 +193,7 @@ msgid "must be a valid HTTP or HTTPS URL"
 msgstr "有効な HTTP または HTTPS の URL を入力してください"
 
 msgid "must be after the sanction is issued"
-msgstr "処分の開始より後の日時にしてください"
+msgstr "処置の開始より後の日時にしてください"
 
 msgid "must be an armored OpenPGP public key block"
 msgstr "ASCII 形式の OpenPGP 公開鍵ブロックを入力してください"

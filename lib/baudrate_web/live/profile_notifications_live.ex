@@ -43,7 +43,8 @@ defmodule BaudrateWeb.ProfileNotificationsLive do
     {:noreply,
      socket
      |> assign(:push_subscribed, true)
-     |> put_flash(:info, gettext("Push notifications enabled."))}
+     |> put_flash(:info, gettext("Push notifications enabled."))
+     |> push_event("focus", %{id: "profile-push-disable"})}
   end
 
   @impl true
@@ -51,7 +52,8 @@ defmodule BaudrateWeb.ProfileNotificationsLive do
     {:noreply,
      socket
      |> assign(:push_subscribed, false)
-     |> put_flash(:info, gettext("Push notifications disabled."))}
+     |> put_flash(:info, gettext("Push notifications disabled."))
+     |> push_event("focus", %{id: "profile-push-enable"})}
   end
 
   @impl true
@@ -65,6 +67,13 @@ defmodule BaudrateWeb.ProfileNotificationsLive do
   end
 
   @impl true
+  def handle_event("push_subscribe_error", %{"reason" => "unsubscribe_failed"}, socket) do
+    {:noreply,
+     socket
+     |> put_flash(:error, gettext("Failed to disable push notifications."))
+     |> push_event("focus", %{id: "profile-push-disable"})}
+  end
+
   def handle_event("push_subscribe_error", _params, socket) do
     {:noreply, put_flash(socket, :error, gettext("Failed to enable push notifications."))}
   end

@@ -75,7 +75,7 @@ pages, the hooks in `assets/js/`, `app.css` and the text mode and Aqua themes.
 - DOM order = visual order.
 
 ## 6. Colour, themes, motion
-- The text mode pair (the default), the Aqua pair and `light`/`dark` must pass AA (4.5:1 text; 3:1 large text, UI
+- The Aqua pair (the default), the text mode pair and `light`/`dark` must pass AA (4.5:1 text; 3:1 large text, UI
   boundaries, focus); upstream daisyUI themes are reported as Minor. Theme tokens only.
 - The `dark` custom variant in `app.css` lists every dark theme.
 - Never colour alone: unread, pinned/locked/deleted, visibility, follow state, roles,

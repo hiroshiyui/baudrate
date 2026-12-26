@@ -2,8 +2,8 @@ defmodule BaudrateWeb.SafeHTML do
   @moduledoc """
   Renders stored, already-sanitized HTML.
 
-  Use this instead of a bare `raw/1` for any `body_html` column. Two passes run
-  on the way out:
+  Use this instead of a bare `raw/1` for any `body_html` column. Three passes
+  run on the way out:
 
     * `Baudrate.Media.Rewriter` — so a remote `<img>` stored before the media
       proxy existed, or written by any future ingest path that forgets to proxy,
@@ -12,8 +12,10 @@ defmodule BaudrateWeb.SafeHTML do
       announced rather than skipped. `alt=""` claims the image is decorative
       (ADR 0061), and the fallback is translated, which only has a correct
       answer once there is a reader to translate for.
+    * Headings move one level down, so `# Title` in a post is an `<h2>` and the
+      page keeps its own `<h1>` as the only one (WCAG 1.3.1).
 
-  Applying both at render rather than at ingest is what makes them
+  Applying them at render rather than at ingest is what makes them
   backfill-free: every existing row is covered, the canonical remote URL is
   preserved so a failed fetch stays retryable, and the stored HTML keeps saying
   what the peer or the member actually wrote.
@@ -31,6 +33,7 @@ defmodule BaudrateWeb.SafeHTML do
     html
     |> Baudrate.Media.Rewriter.rewrite_img_src()
     |> BaudrateWeb.ImageAltFallback.fill()
+    |> demote_headings()
     |> Phoenix.HTML.raw()
   end
 
@@ -49,7 +52,7 @@ defmodule BaudrateWeb.SafeHTML do
   `raw/1` requires. What it cannot do is the accessible-name fallback: it lives
   in the Content context and the fallback is translated, so it belongs on this
   side of the boundary. Routing both kinds of column through this module is
-  what keeps the two render-time passes travelling together — the media proxy
+  what keeps the render-time passes travelling together — the media proxy
   and the `alt` fallback are applied to the same strings by the same layer,
   rather than one of them reaching only half the pages.
   """
@@ -59,6 +62,7 @@ defmodule BaudrateWeb.SafeHTML do
     text
     |> Baudrate.Content.Markdown.to_html()
     |> BaudrateWeb.ImageAltFallback.fill()
+    |> demote_headings()
     |> Phoenix.HTML.raw()
   end
 
@@ -80,10 +84,19 @@ defmodule BaudrateWeb.SafeHTML do
       text
       |> Baudrate.Content.Markdown.to_html()
       |> BaudrateWeb.ImageAltFallback.fill()
+      |> demote_headings()
 
     case Baudrate.HtmlParser.Native.split_lead(html) do
       {lead, ""} -> {Phoenix.HTML.raw(lead), nil}
       {lead, rest} -> {Phoenix.HTML.raw(lead), Phoenix.HTML.raw(rest)}
     end
+  end
+
+  # The input is sanitizer output: a literal "<h1" in text is escaped there, so
+  # only real tags match.
+  defp demote_headings(html) do
+    Regex.replace(~r/<(\/?)h([1-5])(?=[\s>])/, html, fn _, slash, level ->
+      "<#{slash}h#{String.to_integer(level) + 1}"
+    end)
   end
 end

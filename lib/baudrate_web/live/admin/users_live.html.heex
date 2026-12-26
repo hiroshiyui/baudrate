@@ -24,7 +24,7 @@
       </div>
     </div>
     <div class="stat">
-      <div class="stat-title">{gettext("Pending")}</div>
+      <div class="stat-title">{gettext("Awaiting approval")}</div>
       <div
         id="admin-users-stat-pending"
         class="admin-users-stat-value admin-users-stat-value-warning stat-value text-lg"
@@ -50,7 +50,7 @@
   >
     <div
       id="admin-users-filter-toolbar"
-      role="toolbar"
+      role="group"
       aria-label={gettext("Filter by status")}
       class="admin-users-filter-toolbar tabs tabs-boxed"
     >
@@ -79,7 +79,7 @@
         phx-click="filter"
         phx-value-status="pending"
       >
-        {gettext("Pending")}
+        {gettext("Awaiting approval")}
       </button>
       <button
         id="admin-users-filter-banned"
@@ -126,7 +126,14 @@
     </form>
   </div>
 
-  <%!-- Bulk action bar --%>
+  <%!-- Bulk action bar. The count is announced here: the bar comes and goes. --%>
+  <p id="admin-users-selection-status" class="admin-users-selection-status sr-only" role="status">
+    <span :if={MapSet.size(@selected_ids) > 0}>
+      {ngettext("%{count} user selected", "%{count} users selected", MapSet.size(@selected_ids),
+        count: MapSet.size(@selected_ids)
+      )}
+    </span>
+  </p>
   <div
     :if={MapSet.size(@selected_ids) > 0}
     id="admin-users-bulk-actions"
@@ -303,6 +310,8 @@
       </tbody>
     </table>
   </div>
+
+  <.result_status id="admin-users-result-status" count={@total_count} />
 
   <.pagination
     page={@page}

@@ -70,6 +70,7 @@
     :if={@total_pages > 1}
     page={@page}
     total_pages={@total_pages}
-    path={~p"/moderation?status=#{@status_filter}"}
+    path={~p"/moderation"}
+    params={%{"status" => @status_filter}}
   />
 </div>
