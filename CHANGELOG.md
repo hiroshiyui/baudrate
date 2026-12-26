@@ -11,15 +11,14 @@ Older releases: [1.2.x](CHANGELOG-1.2.md) | [1.1.x](CHANGELOG-1.1.md) | [1.0.x](
 
 ## [3.0.1] — 2026-12-26
 
-The Aqua themes are the default again, and a full review of the interface, the
-translations and the manuals is fixed throughout. No migrations.
+The Aqua themes are the default again. This release also fixes most of what a review
+of the interface, the translations and the manuals found. No migrations.
 
 ### Changed
 
 - **Mac OS X (Aqua) is the default theme pair again**, in place of Text Mode, which
   can still be chosen under *Admin → Settings*. A site that has saved its settings
   keeps the themes it has. A site that never did goes back to Aqua on upgrade.
-
 - **A mistyped new password no longer uses up an account reset link.** The page
   says what is wrong and the link still works.
 - **A content filter's new action is saved with a button**, not the moment the menu

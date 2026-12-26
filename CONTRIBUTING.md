@@ -31,7 +31,7 @@ has to be installed on your machine.
   read it). They are the versions CI, the dev container and production run;
   CI fails when any of them differs.
 - **Rust** at the version in `rust-toolchain.toml` (rustup installs it, with
-  rustfmt and clippy, on first use): three NIF crates
+  rustfmt and clippy, on first use): four NIF crates
   in `native/` are compiled from source by `mix compile`. There are no
   precompiled binaries, on purpose (decision P8-D1 in `doc/TODOs.md`).
 - **PostgreSQL 17** (production's version; newer servers work for
